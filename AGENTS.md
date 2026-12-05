@@ -95,11 +95,12 @@ All local config is the root `.env`. Never create `backend/.env`: with it,
 
 ```bash
 # first run (fresh clone)
-cp .env.example .env                                   # then set DB_PASSWORD
+cp .env.example .env                                   # then set DB_PASSWORD and TEST_PASSWORD_*
 docker compose run --rm --no-deps backend composer install
 docker compose run --rm --no-deps backend php artisan key:generate --show   # paste into APP_KEY in .env
 docker compose up -d                                   # db (PostgreSQL 16) + backend on http://127.0.0.1:${API_PORT}
 docker compose exec backend php artisan migrate
+docker compose exec backend php artisan db:seed       # test accounts <role>@cake.test (set TEST_PASSWORD_* in .env first)
 
 # day to day
 docker compose up -d
