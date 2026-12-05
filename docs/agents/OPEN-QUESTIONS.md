@@ -10,9 +10,9 @@
 
 ## Index
 - Q-001 · Which real shop is the client, and who is the contact for the interview?
-- Q-002 · Which stack: backend framework, frontend, language?
-- Q-003 · Which relational database (PostgreSQL, MySQL or MariaDB)?
-- Q-004 · Which host serves the live HTTPS URL (AWS, Render, Railway, Fly.io, VPS…)?
+- Q-002 · Which stack: backend framework, frontend, language? · _answered_
+- Q-003 · Which relational database (PostgreSQL, MySQL or MariaDB)? · _answered_
+- Q-004 · Which host serves the live HTTPS URL (AWS, Render, Railway, Fly.io, VPS…)? · _answered_
 - Q-005 · How many capacity units does each product consume, and what is the daily capacity per category?
 - Q-006 · Which products are perishable, and what is their maximum transport time?
 - Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered?
@@ -31,19 +31,25 @@
 - **Who answers:** user
 
 ## Q-002 · Which stack: backend framework, frontend, language?
-- **Status:** open
+- **Status:** answered 2026-12-05
 - **Blocks:** every command in AGENTS.md section 2, the layout, CI, tests
 - **Who answers:** user
+- **Answer:** Laravel REST API backend, React SPA frontend.
+- **Recorded as:** D-001
 
 ## Q-003 · Which relational database (PostgreSQL, MySQL or MariaDB)?
-- **Status:** open
+- **Status:** answered 2026-12-05
 - **Blocks:** schema, migrations, transactional capacity check, docker compose
 - **Who answers:** user
+- **Answer:** PostgreSQL without PostGIS.
+- **Recorded as:** D-002
 
 ## Q-004 · Which host serves the live HTTPS URL (AWS, Render, Railway, Fly.io, VPS…)?
-- **Status:** open
+- **Status:** answered 2026-12-05
 - **Blocks:** deploy, AGENTS.md section 5, the live-URL gate
 - **Who answers:** user
+- **Answer:** An Azure VM with Docker Compose and Caddy.
+- **Recorded as:** D-003
 
 ## Q-005 · How many capacity units does each product consume, and what is the daily capacity per category?
 - **Status:** open

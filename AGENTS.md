@@ -84,20 +84,36 @@ Project P34 (Web Avansat, round 2): an ordering system for a real cake shop.
 Customers order configurable products for a feasible date and delivery window.
 The shop plans production against daily capacity; a courier delivers by zone on an
 ordered route. Roles: customer, confectioner, courier, owner. Runs on a public
-HTTPS URL (host: Q-004). No code yet; the brief is in `catalog-de-proiecte-web.md`.
+HTTPS URL on an Azure VM (D-003). The brief is in `catalog-de-proiecte-web.md`.
 
 ## 2. Stack and commands
-Stack: not chosen yet (Q-002, Q-003). The user decides; record it as a D- proposal.
+Stack: Laravel (PHP) REST API + React SPA (D-001), PostgreSQL without PostGIS (D-002).
+
+PHP is not installed on the host: every PHP command runs in the `backend` container.
+All local config is the root `.env`. Never create `backend/.env`: with it,
+`artisan serve` ignores the container's variables.
 
 ```bash
-python3 docs/agents/tools/ledger-lint.py --fix   # rebuild ledger indexes
-python3 docs/agents/tools/ledger-lint.py         # check the ledger (CI runs this too)
-# install / run / test / lint / build: add when the stack exists (Q-002)
-# docker compose up: local DB and services (required by the course)
+# first run (fresh clone)
+cp .env.example .env                                   # then set DB_PASSWORD
+docker compose run --rm --no-deps backend composer install
+docker compose run --rm --no-deps backend php artisan key:generate --show   # paste into APP_KEY in .env
+docker compose up -d                                   # db (PostgreSQL 16) + backend on http://127.0.0.1:${API_PORT}
+docker compose exec backend php artisan migrate
+
+# day to day
+docker compose up -d
+docker compose exec backend php vendor/bin/phpunit     # tests, on PostgreSQL database app_test
+curl http://127.0.0.1:${API_PORT}/api/health           # {"status":"ok","db":"ok"}
+python3 docs/agents/tools/ledger-lint.py --fix         # rebuild ledger indexes
+python3 docs/agents/tools/ledger-lint.py               # check the ledger
+# frontend, lint, build: added by later plans
 # screenshot: not defined yet (Q-012)
 ```
 
 ## 3. Layout
+- `backend/` — Laravel 13 REST API (PHP 8.5): `app/`, `routes/api.php`, `tests/`.
+- `docker-compose.yml`, `docker/` — local dev stack; `.env.example` lists its variables.
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` — agent rules and project vocabulary.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design rules, registry, mocks and screenshots.
@@ -122,13 +138,12 @@ Course rules from `catalog-de-proiecte-web.md` (sections 2, 4, 5) and `updated-w
 
 ## 5. Release
 - Branch `main` is the default; feature branches `feat|fix|chore/<name>` merge into it.
-- Deploy: automatic from `main` to the live HTTPS host (not set up yet, Q-004).
+- Deploy: automatic from `main` to the Azure VM (D-003); not set up yet.
 - No tags or versions yet. Push, deploy and merge need the user's go.
 
 ## 6. Definition of done
 - `python3 docs/agents/tools/ledger-lint.py` passes.
-- The test command passes (not defined yet, Q-002); CI is green.
-- The build / type-check command passes (not defined yet, Q-002).
+- `docker compose exec backend php vendor/bin/phpunit` passes; CI is green (CI: plan 2).
 - UI changes: screenshots of every changed screen, light and dark, compared with
   `docs/design/DESIGN.md` (command: Q-012).
 - New practices recorded as candidate patterns; open points recorded as Q- entries.
