@@ -14,6 +14,10 @@ class AuthController extends Controller
 {
     public function login(Request $request): JsonResponse
     {
+        // Session login works only for requests from our SPA (Sanctum stateful
+        // domains). Others get no session: refuse before touching the password.
+        abort_unless($request->hasSession(), 403, 'Log in from the app.');
+
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
