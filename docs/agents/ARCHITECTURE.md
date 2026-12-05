@@ -42,6 +42,10 @@ browser ──HTTP──▶ backend (Laravel, php artisan serve :8000) ──SQL
 ## Build, deploy, runtime
 Local: `docker compose up -d` (AGENTS.md section 2). Production and deploy: not set up yet (D-003, plan 5).
 
+CI (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-latest`, on every push and pull request):
+- `backend`: PHP 8.5 + `pdo_pgsql`, `composer install`, `pint --test`, `composer audit`, PHPUnit against a `postgres:16` service (`app_test`). No secrets: `APP_KEY` and the DB password are throwaway per run.
+- `ledger`: `python3 docs/agents/tools/ledger-lint.py`.
+
 ## Boundaries
 Not set up yet. Price, feasible dates and capacity are computed on the server
 (AGENTS.md section 4). Contracts go in CONTRACTS.md.
