@@ -84,10 +84,10 @@ Project P34 (Web Avansat, round 2): an ordering system for a real cake shop.
 Customers order configurable products for a feasible date and delivery window.
 The shop plans production against daily capacity; a courier delivers by zone on an
 ordered route. Roles: customer, confectioner, courier, owner. Runs on a public
-HTTPS URL (host: Q-004). No code yet; the brief is in `catalog-de-proiecte-web.md`.
+HTTPS URL on an Azure VM (D-003). No code yet; the brief is in `catalog-de-proiecte-web.md`.
 
 ## 2. Stack and commands
-Stack: not chosen yet (Q-002, Q-003). The user decides; record it as a D- proposal.
+Stack: Laravel (PHP) REST API + React SPA (D-001), PostgreSQL without PostGIS (D-002).
 
 ```bash
 python3 docs/agents/tools/ledger-lint.py --fix   # rebuild ledger indexes
@@ -122,7 +122,7 @@ Course rules from `catalog-de-proiecte-web.md` (sections 2, 4, 5) and `updated-w
 
 ## 5. Release
 - Branch `main` is the default; feature branches `feat|fix|chore/<name>` merge into it.
-- Deploy: automatic from `main` to the live HTTPS host (not set up yet, Q-004).
+- Deploy: automatic from `main` to the Azure VM (D-003); not set up yet.
 - No tags or versions yet. Push, deploy and merge need the user's go.
 
 ## 6. Definition of done
