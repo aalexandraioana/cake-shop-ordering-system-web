@@ -19,9 +19,10 @@
 - Q-008 · Which holidays block or raise capacity, and by how much?
 - Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
 - Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)?
-- Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)?
+- Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)? · _answered_
 - Q-012 · How do we take screenshots of the app?
 - Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)?
+- Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)? · _investigating_
 
 ---
 
@@ -82,9 +83,11 @@
 - **Who answers:** user
 
 ## Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)?
-- **Status:** open
+- **Status:** answered 2026-12-05
 - **Blocks:** auth, protected routes, roles
 - **Who answers:** user
+- **Answer:** Sanctum SPA session cookies; bcrypt.
+- **Recorded as:** D-004
 
 ## Q-012 · How do we take screenshots of the app?
 - **Status:** open
@@ -95,3 +98,10 @@
 - **Status:** open
 - **Blocks:** design tokens in docs/design/DESIGN.md, every screen
 - **Who answers:** user / the shop owner
+
+## Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)?
+- **Status:** investigating
+- **Blocks:** whether users.role stays one column or becomes a roles table
+- **Who answers:** the shop owner (interview, 2026-12-06)
+- **Proposed answer:** one role per user, as built in plan 3; the user confirmed it for now.
+

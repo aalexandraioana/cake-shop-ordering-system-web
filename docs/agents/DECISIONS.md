@@ -10,6 +10,7 @@
 - D-001 · Laravel REST API backend, React SPA frontend
 - D-002 · PostgreSQL without PostGIS; zone check in PHP
 - D-003 · Host on an Azure VM with Docker Compose and Caddy
+- D-004 · Sanctum session cookies for login; bcrypt passwords
 
 ---
 
@@ -40,5 +41,14 @@
 - **Why:** The user's choice. It follows the Lab 2 VPS recipe, never sleeps, keeps a persistent disk, and runs the worker and scheduler the twist needs in one place.
 - **Rejected:** Azure App Service + managed PostgreSQL (worker and scheduler need extra pieces, costs are easier to miss); Render, Railway, Fly.io.
 - **Evidence:** user decision 2026-12-05; no code yet
+- **Source:** user · confidence high
+
+## D-004 · Sanctum session cookies for login; bcrypt passwords
+- **Status:** approved
+- **Date:** 2026-12-05
+- **Rule:** The SPA logs in with Laravel Sanctum's SPA mode: a session cookie (HttpOnly, SameSite=Lax, Secure in production) plus a CSRF token, on one domain. Only requests from the SPA's origins (SANCTUM_STATEFUL_DOMAINS) can log in; others get 403. Passwords are hashed with bcrypt (Laravel default).
+- **Why:** The user's choice. Nothing sensitive is readable by JavaScript (an XSS bug cannot steal a token), SameSite=Lax blocks most CSRF before the token check, and one domain needs no CORS rules.
+- **Rejected:** Sanctum API tokens and JWT (a token in browser storage can be stolen through XSS; JWT also adds a dependency and makes logout harder); separate frontend and API domains (CORS and cross-site cookies).
+- **Evidence:** backend/bootstrap/app.php:18, backend/app/Http/Controllers/AuthController.php:19, backend/tests/Feature/AuthTest.php
 - **Source:** user · confidence high
 
