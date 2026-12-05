@@ -9,11 +9,21 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- C-001 · GET /api/health — liveness and database check · provided
 
 ---
 
 ## Provided
-<!-- The app's HTTP API becomes a C- entry with a link to its docs (OpenAPI or API.md), as the course requires. -->
+<!-- The app's HTTP API: one C- entry per area, with a link to its docs (OpenAPI or API.md) once they exist. -->
+
+### C-001 · GET /api/health — liveness and database check
+- **Status:** approved
+- **Interface:** HTTP `GET /api/health`, no auth
+- **Consumers:** `scripts/smoke.sh` (plan 5), uptime checks
+- **Shape:** 200 `{"status":"ok","db":"ok"}` when the database answers a query; 503 `{"status":"error","db":"down"}` when it does not. No other fields.
+- **Rules:** never requires auth; never returns error details (they go to the log).
+- **Evidence:** backend/app/Http/Controllers/HealthController.php:18, backend/routes/api.php:7, backend/tests/Feature/HealthTest.php
+- **Source:** user (plan 1 approved 2026-12-05) · confidence high
 
 ## Consumed
 
