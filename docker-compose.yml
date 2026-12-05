@@ -19,8 +19,15 @@ services:
   backend:
     build: ./backend
     user: "${UID:-1000}:${GID:-1000}"
+    # All config comes from the root .env. Don't create backend/.env: with it,
+    # artisan serve ignores these variables and reads that file instead.
     environment:
       COMPOSER_HOME: /tmp/composer
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${APP_KEY}  # empty on a fresh clone until you run the key step (AGENTS.md section 2)
+      APP_URL: http://localhost:${API_PORT:-8000}
+      LOG_CHANNEL: stderr
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
