@@ -104,16 +104,20 @@ docker compose exec backend php artisan migrate
 # day to day
 docker compose up -d
 docker compose exec backend php vendor/bin/phpunit     # tests, on PostgreSQL database app_test
+docker compose exec backend vendor/bin/pint --test      # lint (vendor/bin/pint to fix)
+docker compose exec backend composer audit             # known-vulnerable dependencies
+gh run list -L 3                                       # CI runs (.github/workflows/ci.yml)
 curl http://127.0.0.1:${API_PORT}/api/health           # {"status":"ok","db":"ok"}
 python3 docs/agents/tools/ledger-lint.py --fix         # rebuild ledger indexes
 python3 docs/agents/tools/ledger-lint.py               # check the ledger
-# frontend, lint, build: added by later plans
+# frontend: added by a later plan
 # screenshot: not defined yet (Q-012)
 ```
 
 ## 3. Layout
 - `backend/` — Laravel 13 REST API (PHP 8.5): `app/`, `routes/api.php`, `tests/`.
 - `docker-compose.yml`, `docker/` — local dev stack; `.env.example` lists its variables.
+- `.github/workflows/ci.yml` — CI: lint, audit, tests on PostgreSQL, ledger-lint.
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` — agent rules and project vocabulary.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design rules, registry, mocks and screenshots.
@@ -143,7 +147,8 @@ Course rules from `catalog-de-proiecte-web.md` (sections 2, 4, 5) and `updated-w
 
 ## 6. Definition of done
 - `python3 docs/agents/tools/ledger-lint.py` passes.
-- `docker compose exec backend php vendor/bin/phpunit` passes; CI is green (CI: plan 2).
+- `docker compose exec backend php vendor/bin/phpunit` and `vendor/bin/pint --test` pass.
+- CI (`.github/workflows/ci.yml`) is green on the last commit. Never merge on red.
 - UI changes: screenshots of every changed screen, light and dark, compared with
   `docs/design/DESIGN.md` (command: Q-012).
 - New practices recorded as candidate patterns; open points recorded as Q- entries.

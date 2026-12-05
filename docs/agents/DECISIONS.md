@@ -21,6 +21,7 @@
 - **Rejected:** Laravel + Inertia (no REST API between UI and server), Laravel + Livewire (weak fit for the courier app and zone map), NestJS / Express + React, Next.js full-stack (background jobs need a separate worker), Django, ASP.NET Core.
 - **Evidence:** user decision 2026-12-05; no code yet
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-05
 
 ## D-002 · PostgreSQL without PostGIS; zone check in PHP
 - **Status:** approved
@@ -30,6 +31,7 @@
 - **Rejected:** PostGIS (one more dependency for a single check); MySQL / MariaDB (course examples and CI assume PostgreSQL).
 - **Evidence:** user decision 2026-12-05; no code yet
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-05
 
 ## D-003 · Host on an Azure VM with Docker Compose and Caddy
 - **Status:** approved

@@ -24,6 +24,7 @@
 - **Rules:** never requires auth; never returns error details (they go to the log).
 - **Evidence:** backend/app/Http/Controllers/HealthController.php:18, backend/routes/api.php:7, backend/tests/Feature/HealthTest.php
 - **Source:** user (plan 1 approved 2026-12-05) · confidence high
+- **Confirmed:** 2026-12-05
 
 ## Consumed
 
