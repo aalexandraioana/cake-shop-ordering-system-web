@@ -28,6 +28,12 @@ services:
       APP_KEY: ${APP_KEY}  # empty on a fresh clone until you run the key step (AGENTS.md section 2)
       APP_URL: http://localhost:${API_PORT:-8000}
       LOG_CHANNEL: stderr
+      # Origins whose requests get session cookies (Sanctum SPA mode, D-004): the Vite dev server.
+      SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:-localhost:5173,127.0.0.1:5173}
+      TEST_PASSWORD_OWNER: ${TEST_PASSWORD_OWNER:-}
+      TEST_PASSWORD_CONFECTIONER: ${TEST_PASSWORD_CONFECTIONER:-}
+      TEST_PASSWORD_COURIER: ${TEST_PASSWORD_COURIER:-}
+      TEST_PASSWORD_CUSTOMER: ${TEST_PASSWORD_CUSTOMER:-}
       DB_CONNECTION: pgsql
       DB_HOST: db
       DB_PORT: 5432
