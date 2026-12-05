@@ -1,0 +1,91 @@
+# Open questions — cake-ordering-web
+
+<!-- graffino-agentic:begin v1 -->
+> Unknowns. Work that depends on an open question is out of scope until it is
+> answered. Only the user answers; an agent never answers by guessing. An agent may
+> write a `Proposed answer` the evidence supports; the question stays
+> `investigating` until the user confirms it.
+> Answered entries stay, with the answer and date, and usually become a D- or PATTERN-.
+<!-- graffino-agentic:end -->
+
+## Index
+- Q-001 · Which real shop is the client, and who is the contact for the interview?
+- Q-002 · Which stack: backend framework, frontend, language?
+- Q-003 · Which relational database (PostgreSQL, MySQL or MariaDB)?
+- Q-004 · Which host serves the live HTTPS URL (AWS, Render, Railway, Fly.io, VPS…)?
+- Q-005 · How many capacity units does each product consume, and what is the daily capacity per category?
+- Q-006 · Which products are perishable, and what is their maximum transport time?
+- Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered?
+- Q-008 · Which holidays block or raise capacity, and by how much?
+- Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
+- Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)?
+- Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)?
+- Q-012 · How do we take screenshots of the app?
+- Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)?
+
+---
+
+## Q-001 · Which real shop is the client, and who is the contact for the interview?
+- **Status:** open
+- **Blocks:** the catalog, options, capacity units, zones, holidays, seed data (INTERVIEW.md, ORDERS.md)
+- **Who answers:** user
+
+## Q-002 · Which stack: backend framework, frontend, language?
+- **Status:** open
+- **Blocks:** every command in AGENTS.md section 2, the layout, CI, tests
+- **Who answers:** user
+
+## Q-003 · Which relational database (PostgreSQL, MySQL or MariaDB)?
+- **Status:** open
+- **Blocks:** schema, migrations, transactional capacity check, docker compose
+- **Who answers:** user
+
+## Q-004 · Which host serves the live HTTPS URL (AWS, Render, Railway, Fly.io, VPS…)?
+- **Status:** open
+- **Blocks:** deploy, AGENTS.md section 5, the live-URL gate
+- **Who answers:** user
+
+## Q-005 · How many capacity units does each product consume, and what is the daily capacity per category?
+- **Status:** open
+- **Blocks:** the capacity rule (twist), its tests
+- **Who answers:** the shop owner (interview)
+
+## Q-006 · Which products are perishable, and what is their maximum transport time?
+- **Status:** open
+- **Blocks:** route ordering, its tests
+- **Who answers:** the shop owner (interview)
+
+## Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered?
+- **Status:** open
+- **Blocks:** zone validation, feasible windows, route
+- **Who answers:** the shop owner (interview)
+
+## Q-008 · Which holidays block or raise capacity, and by how much?
+- **Status:** open
+- **Blocks:** holiday capacity, the 8 March simulation
+- **Who answers:** the shop owner (interview)
+
+## Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
+- **Status:** open
+- **Blocks:** address validation, route ordering, External contracts
+- **Who answers:** user
+
+## Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)?
+- **Status:** open
+- **Blocks:** confirmation, in-production and courier-on-the-way notices
+- **Who answers:** user
+
+## Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)?
+- **Status:** open
+- **Blocks:** auth, protected routes, roles
+- **Who answers:** user
+
+## Q-012 · How do we take screenshots of the app?
+- **Status:** open
+- **Blocks:** UI definition of done, docs/design/screens/
+- **Who answers:** user (after Q-002)
+
+## Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)?
+- **Status:** open
+- **Blocks:** design tokens in docs/design/DESIGN.md, every screen
+- **Who answers:** user / the shop owner
