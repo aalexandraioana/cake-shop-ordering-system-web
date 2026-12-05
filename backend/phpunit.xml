@@ -33,6 +33,8 @@
         <env name="DB_URL" value=""/>
         <env name="LOG_CHANNEL" value="null" force="true"/>
         <server name="LOG_CHANNEL" value="null" force="true"/>
+        <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost" force="true"/>
+        <server name="SANCTUM_STATEFUL_DOMAINS" value="localhost" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

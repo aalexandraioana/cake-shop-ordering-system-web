@@ -74,6 +74,18 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_from_outside_the_app_is_refused_before_checking_the_password(): void
+    {
+        $this->makeUser();
+
+        // No Origin/Referer from the SPA: Sanctum gives no session, so no login.
+        $this->withoutHeader('Origin')
+            ->login()
+            ->assertForbidden();
+
+        $this->assertGuest();
+    }
+
     public function test_missing_or_invalid_fields_return_field_errors(): void
     {
         $this->postJson('/api/login', ['email' => 'not-an-email'])
