@@ -87,6 +87,65 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+  # Builds the production images and runs the production stack on the runner,
+  # then scripts/smoke.sh against it (plan 5a). Proves production config before any deploy.
+  prod-check:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      IMAGE_TAG: ci
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build production images
+        run: |
+          docker build --target prod -t ghcr.io/aalexandraioana/cake-shop-ordering-system-web/backend:ci backend
+          docker build -f deploy/Dockerfile.web -t ghcr.io/aalexandraioana/cake-shop-ordering-system-web/web:ci .
+
+      - name: Write a throwaway production .env
+        run: |
+          cp .env.production.example .env
+          sed -i "s|^APP_DOMAIN=.*|APP_DOMAIN=localhost|; s|^APP_URL=.*|APP_URL=https://localhost|; s|^SANCTUM_STATEFUL_DOMAINS=.*|SANCTUM_STATEFUL_DOMAINS=localhost|" .env
+          sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|; s|^DB_PASSWORD=.*|DB_PASSWORD=$(openssl rand -hex 16)|" .env
+          for role in OWNER CONFECTIONER COURIER CUSTOMER; do
+            password=$(openssl rand -hex 12)
+            echo "::add-mask::$password"
+            sed -i "s|^TEST_PASSWORD_$role=.*|TEST_PASSWORD_$role=$password|" .env
+            echo "TEST_PASSWORD_$role=$password" >> "$GITHUB_ENV"
+          done
+
+      - name: Start the production stack
+        run: docker compose -f docker-compose.prod.yml up -d
+
+      - name: Wait for the app
+        run: |
+          for i in $(seq 1 30); do
+            curl -skf https://localhost/api/health && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: Migrate and seed
+        run: |
+          docker compose -f docker-compose.prod.yml exec -T app php artisan migrate --force
+          docker compose -f docker-compose.prod.yml exec -T app php artisan db:seed --force
+
+      - name: Smoke test
+        run: scripts/smoke.sh https://localhost --insecure
+
+      - name: Worker and scheduler keep running
+        run: |
+          sleep 15
+          running=$(docker compose -f docker-compose.prod.yml ps --status running --services)
+          echo "$running"
+          for service in web app worker scheduler db; do
+            echo "$running" | grep -qx "$service" || { echo "$service is not running"; exit 1; }
+          done
+
+      - name: Logs (on failure)
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 100
+
   ledger:
     runs-on: ubuntu-latest
     steps:

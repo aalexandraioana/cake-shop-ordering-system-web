@@ -1,0 +1,15 @@
+# Web image: Caddy serving the built React SPA and passing API calls to php-fpm (D-003, D-004).
+# Build from the repo root: docker build -f deploy/Dockerfile.web .
+
+FROM node:26 AS spa
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-fund --no-audit
+COPY frontend/ ./
+RUN npm run build
+
+FROM caddy:2
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=spa /app/dist /srv/spa
+# Caddy checks that public/index.php exists before passing a request to php-fpm.
+COPY backend/public /var/www/public
