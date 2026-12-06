@@ -87,7 +87,9 @@ ordered route. Roles: customer, confectioner, courier, owner. Runs on a public
 HTTPS URL on an Azure VM (D-003). The brief is in `catalog-de-proiecte-web.md`.
 
 ## 2. Stack and commands
-Stack: Laravel (PHP) REST API + React SPA (D-001), PostgreSQL without PostGIS (D-002).
+Stack: Laravel (PHP) REST API + React SPA in TypeScript with Vite (D-001), PostgreSQL without PostGIS (D-002).
+The UI is bilingual, Romanian by default and English (D-005): every UI string goes in both
+`frontend/src/i18n/ro.ts` and `en.ts`.
 
 PHP is not installed on the host: every PHP command runs in the `backend` container.
 All local config is the root `.env`. Never create `backend/.env`: with it,
@@ -98,7 +100,7 @@ All local config is the root `.env`. Never create `backend/.env`: with it,
 cp .env.example .env                                   # then set DB_PASSWORD and TEST_PASSWORD_*
 docker compose run --rm --no-deps backend composer install
 docker compose run --rm --no-deps backend php artisan key:generate --show   # paste into APP_KEY in .env
-docker compose up -d                                   # db (PostgreSQL 16) + backend on http://127.0.0.1:${API_PORT}
+docker compose up -d                                   # db (PostgreSQL 16), backend (127.0.0.1:${API_PORT}), frontend (http://localhost:${WEB_PORT})
 docker compose exec backend php artisan migrate
 docker compose exec backend php artisan db:seed       # test accounts <role>@cake.test (set TEST_PASSWORD_* in .env first)
 
@@ -111,14 +113,17 @@ gh run list -L 3                                       # CI runs (.github/workfl
 curl http://127.0.0.1:${API_PORT}/api/health           # {"status":"ok","db":"ok"}
 python3 docs/agents/tools/ledger-lint.py --fix         # rebuild ledger indexes
 python3 docs/agents/tools/ledger-lint.py               # check the ledger
-# frontend: added by a later plan
+docker compose exec frontend npm test                  # frontend tests (Vitest); also: npm run lint | typecheck | build
+docker compose exec frontend npm audit --audit-level=high
+# without Docker: cd frontend && npm ci && API_PROXY_TARGET=http://127.0.0.1:${API_PORT} npm run dev
 # screenshot: not defined yet (Q-012)
 ```
 
 ## 3. Layout
 - `backend/` — Laravel 13 REST API (PHP 8.5): `app/`, `routes/api.php`, `tests/`.
+- `frontend/` — React 19 + TypeScript SPA (Vite 8): `src/api.ts` (C-002 client), `src/pages/`, `src/i18n/`.
 - `docker-compose.yml`, `docker/` — local dev stack; `.env.example` lists its variables.
-- `.github/workflows/ci.yml` — CI: lint, audit, tests on PostgreSQL, ledger-lint.
+- `.github/workflows/ci.yml` — CI: backend (lint, audit, tests on PostgreSQL), frontend (lint, typecheck, tests, build, audit), ledger-lint.
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` — agent rules and project vocabulary.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design rules, registry, mocks and screenshots.
@@ -149,6 +154,7 @@ Course rules from `catalog-de-proiecte-web.md` (sections 2, 4, 5) and `updated-w
 ## 6. Definition of done
 - `python3 docs/agents/tools/ledger-lint.py` passes.
 - `docker compose exec backend php vendor/bin/phpunit` and `vendor/bin/pint --test` pass.
+- Frontend: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass.
 - CI (`.github/workflows/ci.yml`) is green on the last commit. Never merge on red.
 - UI changes: screenshots of every changed screen, light and dark, compared with
   `docs/design/DESIGN.md` (command: Q-012).

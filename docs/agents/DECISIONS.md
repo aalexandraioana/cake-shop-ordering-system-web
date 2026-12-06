@@ -60,6 +60,6 @@
 - **Rule:** Every screen offers a RO | EN toggle; Romanian is the default on a first visit. All UI text lives in two dictionaries with identical, type-checked keys (no i18n library). The choice is saved in localStorage and sets <html lang>. Server error texts are never shown; the client maps each error case to its own translated message.
 - **Why:** The user's requirement: the shop's customers are Romanian, English is one click away. Two languages and a few strings need no library; type-checked keys make a missing translation a build error.
 - **Rejected:** react-i18next (two dependencies for ~15 strings); showing the backend's English error texts.
-- **Evidence:** user decision 2026-12-06 (plan 4); code: frontend/src/i18n/ (plan 4)
+- **Evidence:** frontend/src/i18n/en.ts:4 (keys typed from ro.ts), frontend/src/i18n/index.tsx, frontend/src/i18n/i18n.test.tsx
 - **Source:** user · confidence high
 
