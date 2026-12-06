@@ -81,8 +81,9 @@ a { color: inherit; }
 
 /* ---------- motion ---------- */
 /* the script word appears as if written, left to right */
-.write { clip-path: inset(0 100% 0 0); animation: write var(--duration-reveal) var(--ease-elegant) 0.2s forwards; }
-@keyframes write { to { clip-path: inset(0 -10% 0 0); } }
+/* the clip reaches past the word's box so descenders (g, j) and swashes are never cut */
+.write { clip-path: inset(-40% 100% -40% -10%); animation: write var(--duration-reveal) var(--ease-elegant) 0.2s forwards; }
+@keyframes write { to { clip-path: inset(-40% -10% -40% -10%); } }
 /* line art draws itself (paths have pathLength="1") */
 .draw path, .draw line, .draw circle, .draw rect { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--duration-reveal) var(--ease-elegant) var(--d, 0.3s) forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
