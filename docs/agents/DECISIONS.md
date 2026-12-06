@@ -12,6 +12,7 @@
 - D-003 · Host on an Azure VM with Docker Compose and Caddy
 - D-004 · Sanctum session cookies for login; bcrypt passwords
 - D-005 · Bilingual UI: Romanian (default) and English
+- D-006 · Deploy pipeline: green CI on main → GHCR → restricted SSH deploy → live smoke test
 
 ---
 
@@ -62,5 +63,14 @@
 - **Why:** The user's requirement: the shop's customers are Romanian, English is one click away. Two languages and a few strings need no library; type-checked keys make a missing translation a build error.
 - **Rejected:** react-i18next (two dependencies for ~15 strings); showing the backend's English error texts.
 - **Evidence:** frontend/src/i18n/en.ts:4 (keys typed from ro.ts), frontend/src/i18n/index.tsx, frontend/src/i18n/i18n.test.tsx
+- **Source:** user · confidence high
+
+## D-006 · Deploy pipeline: green CI on main → GHCR → restricted SSH deploy → live smoke test
+- **Status:** approved
+- **Date:** 2026-12-06
+- **Rule:** After CI is green on a push to main, GitHub Actions builds both production images, pushes them to GHCR (public, tagged with the commit SHA and latest) and deploys over SSH with a deploy key that can only run deploy/deploy.sh with a commit SHA. Migrations and the test-account seed run at deploy. scripts/smoke.sh must pass against the live URL. Merging to main is the go-ahead for a deploy. Rollback: deploy an earlier SHA. Deploy secrets live only in the GitHub environment "production" and in the server's .env.
+- **Why:** Lab 2 requires an automatic deploy on every merge to main, with proof that the live app works. The user chose public images (the VM pulls without credentials), a B1s VM and a cloudapp.azure.com name. Building in CI keeps every deploy identical; the restricted key limits what a leaked key can do.
+- **Rejected:** building on the VM (slow on 1 GB RAM); the VM polling for new versions (more moving parts, no smoke result in GitHub); SSH open only to GitHub's IP ranges (hundreds of changing ranges); repository-level secrets (every job could read them).
+- **Evidence:** user decision 2026-12-06 (plan 5b); code: .github/workflows/deploy.yml, deploy/deploy.sh (plan 5b)
 - **Source:** user · confidence high
 
