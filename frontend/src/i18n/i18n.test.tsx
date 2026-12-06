@@ -1,0 +1,35 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import Login from '../pages/Login'
+import { renderWithLang } from '../test/helpers'
+import { en } from './en'
+import { ro } from './ro'
+
+describe('language toggle', () => {
+  it('starts in Romanian and switches every visible text to English', async () => {
+    renderWithLang(<Login onLogin={vi.fn()} />)
+    expect(document.documentElement.lang).toBe('ro')
+    expect(screen.getByRole('heading', { name: ro['login.title'] })).toBeInTheDocument()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'English' }))
+
+    expect(document.documentElement.lang).toBe('en')
+    expect(screen.getByRole('heading', { name: en['login.title'] })).toBeInTheDocument()
+    expect(screen.getByLabelText(en['login.email'])).toBeInTheDocument()
+    expect(screen.getByLabelText(en['login.password'])).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: en['login.submit'] })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('remembers the choice across reloads', async () => {
+    const first = renderWithLang(<Login onLogin={vi.fn()} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'English' }))
+    first.unmount()
+
+    renderWithLang(<Login onLogin={vi.fn()} />)
+
+    expect(screen.getByRole('heading', { name: en['login.title'] })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+  })
+})
