@@ -1,0 +1,7 @@
+# Build context for deploy/Dockerfile.web (repo root).
+.git
+**/node_modules
+**/vendor
+**/.env
+frontend/dist
+interview-notes.md

@@ -1,0 +1,25 @@
+# One domain for the SPA and the API (D-004). APP_DOMAIN=localhost gets a local certificate.
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+		-X-Powered-By
+	}
+
+	@backend path /api/* /sanctum/* /up
+	handle @backend {
+		root * /var/www/public
+		php_fastcgi app:9000
+	}
+
+	handle {
+		root * /srv/spa
+		try_files {path} /index.html
+		file_server
+	}
+}
