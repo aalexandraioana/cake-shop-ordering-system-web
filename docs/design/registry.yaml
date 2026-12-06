@@ -1,5 +1,24 @@
 # docs/design/registry.yaml — every screen and shared component, by DS- ID.
 # Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
-# IDs: DS-cake-<name>, e.g. DS-cake-order-form. No screens yet.
-designs: []
+# IDs: DS-cake-<name>, e.g. DS-cake-order-form.
+designs:
+  # Placeholders (plan 4): accessible, unstyled; real design after Q-013.
+  - id: DS-cake-login
+    kind: screen
+    source: frontend/src/pages/Login.tsx
+    screenshots: []
+    design_ref: none
+    status: draft
+  - id: DS-cake-home
+    kind: screen
+    source: frontend/src/pages/Home.tsx
+    screenshots: []
+    design_ref: none
+    status: draft
+  - id: DS-cake-language-toggle
+    kind: component
+    source: frontend/src/i18n/index.tsx
+    screenshots: []
+    design_ref: none
+    status: draft

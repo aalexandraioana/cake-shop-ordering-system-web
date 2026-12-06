@@ -1,0 +1,14 @@
+/* Placeholder base styles until the design tokens exist (Q-013). */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #ffffff;
+}
+
+/* Visible keyboard focus on every control (DESIGN.md guardrails). */
+:focus-visible {
+  outline: 3px solid #1a56db;
+  outline-offset: 2px;
+}

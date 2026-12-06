@@ -6,25 +6,27 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA (not built
-yet) for four roles: customer, confectioner, courier (mobile-first) and owner.
+A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
+RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003, not set up
-yet). Today: local dev stack, the health endpoint, session login and roles.
+yet). Today: local dev stack, the health endpoint, session login and roles, login and home placeholders.
 
 ```text
-browser ──HTTP──▶ backend (Laravel, php artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
+browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
+           serves the React SPA; proxies API calls, so the browser sees one origin (D-004)
                   routes/api.php: GET /api/health (C-001), login/me/logout (C-002)
 ```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
+| frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `pages/`, `i18n/` (D-005) | backend, through the dev proxy |
 | backend | `backend/` | REST API under `/api` | db |
 | db | `docker-compose.yml` service `db` | all app data; `app_test` for tests | — |
 
 ## Data flow
 1. Health: `GET /api/health` → `HealthController` runs `select 1` → 200 ok, or 503 when the query fails (C-001).
-2. Login (D-004, C-002): SPA → `GET /sanctum/csrf-cookie` (XSRF-TOKEN cookie) → `POST /api/login` with `X-XSRF-TOKEN` → Sanctum marks the request stateful (Origin in SANCTUM_STATEFUL_DOMAINS) → `AuthController@login`: rate limit `login`, `Auth::attempt`, new session id → session row in `sessions`, cookie to the browser.
+2. Login (D-004, C-002): SPA (`App` checks `GET /api/me` on load; `Login` calls `api.login`) → `GET /sanctum/csrf-cookie` (XSRF-TOKEN cookie) → `POST /api/login` with `X-XSRF-TOKEN` → Sanctum marks the request stateful (Origin in SANCTUM_STATEFUL_DOMAINS) → `AuthController@login`: rate limit `login`, `Auth::attempt`, new session id → session row in `sessions`, cookie to the browser.
 3. Authorised request: session cookie → `auth:sanctum` → optional `role:<roles>` (`EnsureRole`, 403 otherwise) → controller.
 
 ## State and storage
@@ -42,6 +44,8 @@ browser ──HTTP──▶ backend (Laravel, php artisan serve :8000) ──SQL
 | DB_DATABASE, DB_USERNAME, DB_PASSWORD | root `.env` | db, backend | |
 | DB_PORT, API_PORT | root `.env` | host port bindings (127.0.0.1 only) | |
 | SANCTUM_STATEFUL_DOMAINS | compose default, root `.env` | backend | origins that get session login |
+| WEB_PORT | root `.env` | frontend host port | the app at http://localhost:${WEB_PORT} |
+| API_PROXY_TARGET | compose (`frontend`) | Vite dev proxy | default `http://backend:8000` |
 | TEST_PASSWORD_OWNER, _CONFECTIONER, _COURIER, _CUSTOMER | root `.env` | TestAccountsSeeder (via `config/test_accounts.php`) | |
 <!-- names only, never values -->
 
@@ -50,6 +54,7 @@ Local: `docker compose up -d` (AGENTS.md section 2). Production and deploy: not 
 
 CI (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-latest`, on every push and pull request):
 - `backend`: PHP 8.5 + `pdo_pgsql`, `composer install`, `pint --test`, `composer audit`, PHPUnit against a `postgres:16` service (`app_test`). No secrets: `APP_KEY` and the DB password are throwaway per run.
+- `frontend`: Node 26, `npm ci`, oxlint, `tsc -b`, Vitest, `vite build`, `npm audit --audit-level=high`.
 - `ledger`: `python3 docs/agents/tools/ledger-lint.py`.
 
 ## Boundaries

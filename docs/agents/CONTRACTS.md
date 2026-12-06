@@ -30,7 +30,7 @@
 ### C-002 · Auth API — session login for the SPA
 - **Status:** approved
 - **Interface:** HTTP, cookie session (D-004): `GET /sanctum/csrf-cookie`, `POST /api/login`, `GET /api/me`, `POST /api/logout`
-- **Consumers:** the React SPA (`frontend/`, plan 4), `scripts/smoke.sh` (plan 5)
+- **Consumers:** the React SPA (`frontend/src/api.ts`), `scripts/smoke.sh` (plan 5)
 - **Shape:**
   - `GET /sanctum/csrf-cookie` → 204, sets the `XSRF-TOKEN` cookie. Send it back as the `X-XSRF-TOKEN` header on every POST.
   - `POST /api/login` `{email, password}` → 200 `{id, name, email, role}` | 422 `{message, errors}` (same message for an unknown email and a wrong password) | 429 (more than 5 attempts per minute per email and IP) | 403 (not from the SPA's origin) | 419 (CSRF token missing or wrong).
@@ -40,6 +40,7 @@
 - **Rules:** requests must come from an origin in SANCTUM_STATEFUL_DOMAINS and send cookies (`credentials: include`). Routes for one role use the `role:<roles>` middleware and return 403 to others.
 - **Evidence:** backend/routes/api.php:9, backend/app/Http/Controllers/AuthController.php, backend/tests/Feature/AuthTest.php
 - **Source:** user (plan 3 approved 2026-12-05) · confidence high
+- **Confirmed:** 2026-12-06
 
 ## Consumed
 
