@@ -1,4 +1,4 @@
-/* Proposed design tokens (Q-013: premium, elegant; vernil, salvie, gold, beige).
+/* Proposed design tokens (Q-013: premium, elegant; direction chosen 2026-12-06: soft and romantic; vernil, salvie, gold, beige).
    Status: PROPOSAL, used by the mocks only. The app gets them once DESIGN.md's token tables are approved.
    Theme: light by default; [data-theme="dark"] switches to dark (mocks: add ?theme=dark to the URL). */
 
@@ -21,14 +21,16 @@
   --color-focus: #84652A;
 
   /* typography (the app self-hosts both families; the mocks load them for preview) */
-  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-script: "Parisienne", "Segoe Script", cursive;        /* big headings only (>= 40 px) */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif; /* subheadings, names, prices */
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; /* rounded, warm, readable */
   --text-sm: 0.875rem;   /* 14 / 20 */
   --text-md: 1rem;       /* 16 / 24 */
   --text-lg: 1.125rem;   /* 18 / 28 */
   --text-xl: 1.5rem;     /* 24 / 32, display */
   --text-2xl: 2rem;      /* 32 / 40, display */
   --text-3xl: 2.75rem;   /* 44 / 52, display */
+  --text-script: 3.5rem; /* 56, script headings */
   --leading-body: 1.5;
   --leading-display: 1.15;
   --tracking-caps: 0.14em;
@@ -38,10 +40,11 @@
   --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
 
   /* radius, shadow, motion */
-  --radius-sm: 4px;
-  --radius-md: 10px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 28px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(42 51 41 / 6%), 0 8px 24px rgb(42 51 41 / 8%);
+  --shadow-card: 0 2px 6px rgb(78 106 76 / 6%), 0 14px 36px rgb(78 106 76 / 12%);
   --duration-fast: 150ms;
   --duration-base: 250ms;
 

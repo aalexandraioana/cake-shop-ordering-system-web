@@ -1,5 +1,6 @@
 /* Shared styles for the mocks. Tokens only (tokens.css): no raw colors or font names here. */
 *, *::before, *::after { box-sizing: border-box; }
+html { overflow-x: clip; }
 body {
   margin: 0;
   background: var(--color-bg);
@@ -7,6 +8,7 @@ body {
   font: var(--text-md) / var(--leading-body) var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
+.script { font-family: var(--font-script); font-weight: 400; font-size: var(--text-script); line-height: 1.1; color: var(--color-primary); }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 500; line-height: var(--leading-display); margin: 0; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
@@ -17,13 +19,14 @@ a { color: inherit; }
 
 /* brand */
 .logo-slot {
-  display: inline-grid; place-items: center;
+  display: inline-grid; place-items: center; border-radius: var(--radius-pill);
   border: 1px dashed var(--color-gold); color: var(--color-gold-strong);
   font-family: var(--font-display); letter-spacing: var(--tracking-caps); text-transform: uppercase;
   font-size: var(--text-sm);
 }
 .ornament { display: flex; align-items: center; gap: var(--space-3); color: var(--color-gold); }
-.ornament::before, .ornament::after { content: ""; flex: 1; height: 1px; background: var(--color-gold); }
+.ornament { justify-content: center; font-family: var(--font-display); font-size: var(--text-lg); }
+.ornament::before, .ornament::after { content: ""; width: 48px; height: 1px; background: var(--color-gold); }
 .eyebrow { font-size: var(--text-sm); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); }
 
 /* language toggle (DS-cake-language-toggle) */
@@ -38,8 +41,8 @@ a { color: inherit; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--hit-target); padding: 0 var(--space-5);
-  border: 1px solid transparent; border-radius: var(--radius-sm);
-  font: 600 var(--text-md) var(--font-body); letter-spacing: 0.02em; text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; border-radius: var(--radius-pill);
+  font: 700 var(--text-md) var(--font-body); letter-spacing: 0.01em; text-decoration: none; cursor: pointer;
   transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease;
 }
 .btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
@@ -52,13 +55,13 @@ a { color: inherit; }
 .field { display: grid; gap: var(--space-2); }
 .field label { font-size: var(--text-sm); font-weight: 600; }
 .field input {
-  min-height: var(--hit-target); padding: 0 var(--space-4);
-  border: 1px solid var(--color-border); border-radius: var(--radius-sm);
+  min-height: var(--hit-target); padding: 0 var(--space-5);
+  border: 1px solid var(--color-border); border-radius: var(--radius-pill);
   background: var(--color-surface); color: var(--color-text); font: var(--text-md) var(--font-body);
 }
 .alert {
   display: flex; gap: var(--space-3); align-items: flex-start;
-  padding: var(--space-3) var(--space-4); border-left: 3px solid var(--color-error);
+  padding: var(--space-3) var(--space-4); border: 1px solid var(--color-error); border-radius: var(--radius-md);
   background: var(--color-surface); color: var(--color-text); font-size: var(--text-sm);
 }
 .alert strong { color: var(--color-error); }

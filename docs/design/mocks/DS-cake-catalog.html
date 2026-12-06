@@ -5,62 +5,70 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS-cake-catalog · Catalog (mock, draft)</title>
 <!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parisienne&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="mock.css">
 <style>
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-4); }
+  body { overflow-x: hidden; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 var(--space-4); }
   @media (min-width: 600px) { .wrap { padding: 0 var(--space-6); } }
 
-  header { border-bottom: 1px solid var(--color-hairline); background: var(--color-bg); }
-  .bar { display: flex; align-items: center; gap: var(--space-4); min-height: 72px; }
-  .bar .logo-slot { width: 112px; height: 44px; flex: none; }
-  nav { display: none; gap: var(--space-5); margin-left: var(--space-5); }
-  @media (min-width: 760px) { nav { display: flex; } }
-  nav a { text-decoration: none; padding: var(--space-2) 0; color: var(--color-text-muted); border-bottom: 1px solid transparent; }
-  nav a[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-gold-strong); }
-  .bar .spacer { flex: 1; }
-  .account { display: none; font-size: var(--text-sm); color: var(--color-text-muted); }
-  @media (min-width: 760px) { .account { display: inline; } }
-
-  .hero { padding: var(--space-7) 0 var(--space-5); display: grid; gap: var(--space-3); }
-  .hero h1 { font-size: var(--text-3xl); }
-  .hero p { margin: 0; max-width: 56ch; color: var(--color-text-muted); font-size: var(--text-lg); }
-  .hero .ornament { max-width: 220px; }
-
-  .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-bottom: var(--space-6); }
-  .chip {
-    min-height: 40px; padding: 0 var(--space-4); border: 1px solid var(--color-hairline); border-radius: var(--radius-pill);
-    background: transparent; color: var(--color-text); font: var(--text-sm) var(--font-body); cursor: pointer;
+  /* header: a soft floating pill */
+  header { padding: var(--space-4) 0; }
+  .bar {
+    display: flex; align-items: center; gap: var(--space-4); min-height: 64px; padding: 0 var(--space-3) 0 var(--space-3);
+    background: var(--color-surface); border-radius: var(--radius-pill); box-shadow: var(--shadow-card);
   }
-  .chip[aria-pressed="true"] { background: var(--color-surface-soft); border-color: var(--color-surface-soft); font-weight: 600; }
+  .bar .logo-slot { width: 104px; height: 44px; flex: none; }
+  nav { display: none; gap: var(--space-2); margin-left: var(--space-3); }
+  @media (min-width: 760px) { nav { display: flex; } }
+  nav a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--space-4); border-radius: var(--radius-pill);
+          text-decoration: none; color: var(--color-text-muted); font-weight: 600; }
+  nav a[aria-current="page"] { background: var(--color-surface-soft); color: var(--color-text); }
+  .bar .spacer { flex: 1; }
+
+  /* hero: script title on a vernil block */
+  .hero {
+    margin-top: var(--space-5); padding: var(--space-7) var(--space-5); text-align: center; position: relative; overflow: hidden;
+    background: var(--color-surface-soft); border-radius: var(--radius-lg);
+  }
+  .hero::before, .hero::after { content: ""; position: absolute; border-radius: 50%; background: var(--color-bg); opacity: 0.55; }
+  .hero::before { width: 220px; height: 220px; left: -70px; bottom: -110px; }
+  .hero::after { width: 160px; height: 160px; right: -40px; top: -60px; }
+  .hero > * { position: relative; }
+  .hero p { margin: var(--space-3) auto 0; max-width: 46ch; font: italic var(--text-xl) var(--font-display); color: var(--color-text); }
+
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); padding: var(--space-6) 0; }
+  .chip {
+    min-height: var(--hit-target); padding: 0 var(--space-5); border: 1px solid var(--color-hairline); border-radius: var(--radius-pill);
+    background: var(--color-surface); color: var(--color-text); font: 600 var(--text-sm) var(--font-body); cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
 
   .grid { list-style: none; margin: 0; padding: 0 0 var(--space-8); display: grid; gap: var(--space-5);
-          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  .card { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-md);
-          box-shadow: var(--shadow-card); overflow: hidden; }
-  .photo { aspect-ratio: 4 / 3; display: grid; place-items: end center; padding-bottom: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm);
-           background: radial-gradient(circle at 50% 58%, var(--color-accent) 0 24%, var(--color-surface-soft) 25%); }
-  .body { display: grid; gap: var(--space-2); padding: var(--space-5); flex: 1; }
-  .body h2 { font-size: var(--text-xl); }
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--space-2);
+          padding: var(--space-5) var(--space-5) var(--space-5); background: var(--color-surface);
+          border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+  .photo { width: 78%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; margin-bottom: var(--space-3);
+           background: var(--color-accent); border: 6px solid var(--color-surface-soft);
+           color: var(--color-text); font: italic var(--text-md) var(--font-display); }
+  .card h2 { font-size: var(--text-xl); font-weight: 600; }
   .meta { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
-  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-4);
-         border-top: 1px solid var(--color-hairline); }
-    .price { white-space: nowrap; font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-gold-strong); }
+  .price { margin: var(--space-1) 0 var(--space-3); white-space: nowrap; font: 600 var(--text-xl) var(--font-display); color: var(--color-gold-strong); }
   .price small { font: var(--text-sm) var(--font-body); color: var(--color-text-muted); }
-  .row .btn { padding: 0 var(--space-4); }
+  .card .btn { margin-top: auto; }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap bar">
+<header class="wrap">
+  <div class="bar">
     <span class="logo-slot">Logo</span>
     <nav aria-label="Principal">
       <a href="#" aria-current="page">Catalog</a>
       <a href="#">Comenzile mele</a>
     </nav>
     <span class="spacer"></span>
-    <span class="account">client@cake.test</span>
     <div class="lang" role="group" aria-label="Limba">
       <button type="button" aria-pressed="true" aria-label="Română">RO</button>
       <button type="button" aria-pressed="false" aria-label="English">EN</button>
@@ -70,9 +78,8 @@
 
 <main class="wrap">
   <section class="hero">
-    <p class="eyebrow">Comandă online</p>
-    <h1>Catalog</h1>
-    <div class="ornament" aria-hidden="true">✦</div>
+    <h1 class="script">Catalog</h1>
+    <div class="ornament" aria-hidden="true">♡</div>
     <p>Alege un produs, configurează-l și vezi doar datele în care îl putem pregăti.</p>
   </section>
 
@@ -85,18 +92,18 @@
 
   <!-- Placeholders: names, prices, lead times and categories come from the shop (Q-001, Q-005). -->
   <ul class="grid">
-    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
-      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
-    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs cu un nume mai lung, pe două rânduri</h2><p class="meta">Termen de producție: — zile</p>
-      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
-    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
-      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
-    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
-      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
-    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
-      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
-    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
-      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+    <li class="card"><div class="photo">fotografie</div><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <p class="price"><small>de la</small> — lei</p><a class="btn btn-primary" href="#">Configurează</a></li>
+    <li class="card"><div class="photo">fotografie</div><h2>Nume produs cu un nume mai lung, pe două rânduri</h2><p class="meta">Termen de producție: — zile</p>
+      <p class="price"><small>de la</small> — lei</p><a class="btn btn-primary" href="#">Configurează</a></li>
+    <li class="card"><div class="photo">fotografie</div><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <p class="price"><small>de la</small> — lei</p><a class="btn btn-primary" href="#">Configurează</a></li>
+    <li class="card"><div class="photo">fotografie</div><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <p class="price"><small>de la</small> — lei</p><a class="btn btn-primary" href="#">Configurează</a></li>
+    <li class="card"><div class="photo">fotografie</div><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <p class="price"><small>de la</small> — lei</p><a class="btn btn-primary" href="#">Configurează</a></li>
+    <li class="card"><div class="photo">fotografie</div><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <p class="price"><small>de la</small> — lei</p><a class="btn btn-primary" href="#">Configurează</a></li>
   </ul>
 </main>
 
