@@ -43,6 +43,7 @@
 - **Rejected:** Azure App Service + managed PostgreSQL (worker and scheduler need extra pieces, costs are easier to miss); Render, Railway, Fly.io.
 - **Evidence:** user decision 2026-12-05; no code yet
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-06
 
 ## D-004 · Sanctum session cookies for login; bcrypt passwords
 - **Status:** approved
