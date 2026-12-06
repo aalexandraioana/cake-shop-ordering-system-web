@@ -5,65 +5,57 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS-cake-login · Autentificare (mock, draft)</title>
 <!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parisienne&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Nunito:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="mock.css">
 <style>
-  body { min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; position: relative; }
-  /* soft vernil and salvie shapes behind the card */
-  body::before, body::after { content: ""; position: fixed; z-index: 0; border-radius: 50%; pointer-events: none; }
-  body::before { width: 520px; height: 520px; top: -180px; left: -160px; background: var(--color-surface-soft); }
-  body::after  { width: 380px; height: 380px; bottom: -140px; right: -120px; background: var(--color-surface-soft); opacity: 0.7; }
+  .page { min-height: 100vh; display: grid; grid-template-rows: 200px 1fr; }
+  @media (min-width: 900px) { .page { grid-template-columns: 1fr 1fr; grid-template-rows: none; } }
 
-  .top { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: var(--space-4) var(--space-5); }
-  .top .logo-slot { width: 120px; height: 48px; background: var(--color-surface); }
+  /* the shop's best cake photo, full height on desktop, a strip on phones */
+  .photo { min-height: 200px; }
 
-  main { position: relative; z-index: 1; flex: 1; display: grid; place-items: center; padding: var(--space-5) var(--space-4) var(--space-7); }
-  .card {
-    width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr; overflow: hidden;
-    background: var(--color-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
-  }
-  @media (min-width: 820px) { .card { grid-template-columns: 1fr 1fr; } }
+  .side { display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-6); }
+  @media (min-width: 900px) { .side { padding: var(--space-5) var(--space-7) var(--space-6); } }
+  .side-top { display: flex; justify-content: space-between; align-items: center; }
+  .side-top .logo-slot { width: 132px; height: 52px; }
 
-  /* the shop's product photo goes here; a round frame on vernil */
-  .photo { display: none; place-items: center; padding: var(--space-6); background: var(--color-surface-soft); }
-  @media (min-width: 820px) { .photo { display: grid; } }
-  .photo .frame {
-    width: 100%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; text-align: center;
-    background: var(--color-accent); border: 6px solid var(--color-surface); box-shadow: var(--shadow-card);
-    color: var(--color-text); font: italic var(--text-lg) var(--font-display); padding: var(--space-6);
-  }
+  .content { width: 100%; max-width: 400px; margin: auto; padding: var(--space-7) 0; display: grid; gap: var(--space-6); text-align: center; }
+  .title { display: grid; justify-items: center; }
+  .title .script { font-size: 3.25rem; margin-bottom: -0.15em; position: relative; z-index: 1; }
+  .title .caps { font-size: var(--text-2xl); }
+  @media (min-width: 600px) { .title .script { font-size: var(--text-script); } .title .caps { font-size: 3.25rem; } }
+  .title .diamond { margin-top: var(--space-4); }
+  .lead { color: var(--color-text-muted); }
+  .lead.italic { font-size: var(--text-lg); }
 
-  .form-side { display: grid; gap: var(--space-5); padding: var(--space-6) var(--space-5); text-align: center; }
-  @media (min-width: 600px) { .form-side { padding: var(--space-7); } }
-  .form-side .sub { margin: 0; font: italic var(--text-lg) var(--font-display); color: var(--color-text-muted); }
-  form { display: grid; gap: var(--space-4); text-align: left; }
+  form { display: grid; gap: var(--space-5); text-align: left; }
   form .btn { width: 100%; margin-top: var(--space-2); }
-  .foot { position: relative; z-index: 1; text-align: center; padding-bottom: var(--space-5); font: italic var(--text-md) var(--font-display); color: var(--color-text-muted); }
+  .foot { text-align: center; color: var(--color-text-muted); }
 </style>
 </head>
 <body>
-<div class="top">
-  <span class="logo-slot">Logo</span>
-  <div class="lang" role="group" aria-label="Limba">
-    <button type="button" aria-pressed="true" aria-label="Română">RO</button>
-    <button type="button" aria-pressed="false" aria-label="English">EN</button>
-  </div>
-</div>
+<div class="page">
+  <div class="photo ph" data-label="fotografie produs — de la cofetărie" aria-hidden="true"></div>
 
-<main>
-  <div class="card">
-    <div class="photo" aria-hidden="true"><div class="frame">fotografia unui produs<br>al cofetăriei</div></div>
-    <div class="form-side">
-      <div>
-        <h1 class="script">Autentificare</h1>
-        <div class="ornament" aria-hidden="true">♡</div>
+  <main class="side">
+    <div class="side-top">
+      <span class="logo-slot">Logo</span>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
       </div>
-      <p class="sub">Intră în cont ca să comanzi și să-ți urmărești comenzile.</p>
+    </div>
+
+    <div class="content">
+      <div class="title">
+        <span class="script" aria-hidden="true">bine ai revenit</span>
+        <h1 class="caps">Autentificare</h1>
+        <div class="diamond" aria-hidden="true">◆</div>
+      </div>
+      <p class="lead italic">Intră în cont ca să comanzi și să-ți urmărești comenzile.</p>
       <form>
         <div class="alert" role="alert" data-state="error" hidden>
-          <span aria-hidden="true">!</span>
-          <span><strong>Nu am putut intra în cont.</strong> Emailul sau parola nu sunt corecte. Verifică-le și încearcă din nou.</span>
+          <span><strong>Nu am putut intra în cont</strong>Emailul sau parola nu sunt corecte. Verifică-le și încearcă din nou.</span>
         </div>
         <div class="field">
           <label for="email">Email</label>
@@ -76,9 +68,10 @@
         <button class="btn btn-primary" type="submit">Intră în cont</button>
       </form>
     </div>
-  </div>
-</main>
-<p class="foot">făcut cu drag, pentru comenzile tale</p>
+
+    <p class="foot label">Comenzi cofetărie</p>
+  </main>
+</div>
 
 <div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
 <script>

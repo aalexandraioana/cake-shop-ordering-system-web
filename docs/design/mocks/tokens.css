@@ -1,4 +1,4 @@
-/* Proposed design tokens (Q-013: premium, elegant; direction chosen 2026-12-06: soft and romantic; vernil, salvie, gold, beige).
+/* Proposed design tokens (Q-013: premium, elegant; direction 2026-12-06: classic boutique, inspired by the user's references (Nutmeg & Ginger, Affans Bakery, Angeline Cakes); vernil, salvie, gold, beige).
    Status: PROPOSAL, used by the mocks only. The app gets them once DESIGN.md's token tables are approved.
    Theme: light by default; [data-theme="dark"] switches to dark (mocks: add ?theme=dark to the URL). */
 
@@ -21,30 +21,31 @@
   --color-focus: #84652A;
 
   /* typography (the app self-hosts both families; the mocks load them for preview) */
-  --font-script: "Parisienne", "Segoe Script", cursive;        /* big headings only (>= 40 px) */
-  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif; /* subheadings, names, prices */
-  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; /* rounded, warm, readable */
-  --text-sm: 0.875rem;   /* 14 / 20 */
-  --text-md: 1rem;       /* 16 / 24 */
-  --text-lg: 1.125rem;   /* 18 / 28 */
-  --text-xl: 1.5rem;     /* 24 / 32, display */
-  --text-2xl: 2rem;      /* 32 / 40, display */
-  --text-3xl: 2.75rem;   /* 44 / 52, display */
-  --text-script: 3.5rem; /* 56, script headings */
+  --font-script: "Pinyon Script", "Segoe Script", cursive; /* one accent word, >= 40 px, never a whole heading */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif; /* caps headings, italic body, prices */
+  --font-label: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif; /* nav, labels, buttons, product names: uppercase, spaced */
+  --font-body: "Cormorant Garamond", Georgia, serif;
+  --text-xs: 0.75rem;    /* 12, labels and nav (uppercase, spaced) */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 1.1875rem;  /* 19, body serif (Cormorant reads small, so a larger base) */
+  --text-lg: 1.375rem;   /* 22 */
+  --text-xl: 1.75rem;    /* 28, display */
+  --text-2xl: 2.5rem;    /* 40, display */
+  --text-3xl: 4.5rem;    /* 72, display caps */
+  --text-script: 4.5rem; /* 72, script accent word */
   --leading-body: 1.5;
   --leading-display: 1.15;
-  --tracking-caps: 0.14em;
+  --tracking-caps: 0.18em;
+  --tracking-display: 0.06em;
 
   /* spacing */
   --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
   --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
 
   /* radius, shadow, motion */
-  --radius-sm: 8px;
-  --radius-md: 16px;
-  --radius-lg: 28px;
-  --radius-pill: 999px;
-  --shadow-card: 0 2px 6px rgb(78 106 76 / 6%), 0 14px 36px rgb(78 106 76 / 12%);
+  --radius-sm: 0;        /* flat, like the references: no rounded cards or buttons */
+  --radius-pill: 999px;  /* only the language toggle */
+  --rule: 1px;
   --duration-fast: 150ms;
   --duration-base: 250ms;
 
@@ -68,7 +69,6 @@
   --color-hairline: #343D33;
   --color-error: #F0A3A3;
   --color-focus: #D2AF6E;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
 }
 
 @media (prefers-reduced-motion: reduce) {
