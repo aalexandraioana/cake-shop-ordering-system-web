@@ -8,8 +8,8 @@
 ## Overview
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
-Production runs on an Azure VM with Docker Compose and Caddy (D-003, not set up
-yet). Today: local dev stack, the health endpoint, session login and roles, login and home placeholders.
+Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
+built and checked in CI, the VM is not set up yet). Today: local dev stack, the health endpoint, session login and roles, login and home placeholders.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
@@ -17,11 +17,22 @@ browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶
                   routes/api.php: GET /api/health (C-001), login/me/logout (C-002)
 ```
 
+Production (`docker-compose.prod.yml`):
+
+```text
+browser ──HTTPS──▶ web (Caddy: TLS, security headers)
+                    ├─ /api/*, /sanctum/*, /up ──FastCGI──▶ app (php-fpm, Laravel) ──SQL──▶ db (PostgreSQL 16, volume pgdata)
+                    └─ everything else ──▶ the built SPA (/srv/spa, index.html fallback)
+                   worker (queue:work) and scheduler (schedule:work): same image as app, same db
+```
+
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
 | frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `pages/`, `i18n/` (D-005) | backend, through the dev proxy |
 | backend | `backend/` | REST API under `/api` | db |
+| web (prod) | `deploy/Dockerfile.web`, `deploy/Caddyfile` | HTTPS, headers, SPA files, FastCGI to app | app |
+| app, worker, scheduler (prod) | `backend/Dockerfile` target `prod` | php-fpm; queue worker; scheduler | db |
 | db | `docker-compose.yml` service `db` | all app data; `app_test` for tests | — |
 
 ## Data flow
@@ -45,17 +56,25 @@ browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶
 | DB_PORT, API_PORT | root `.env` | host port bindings (127.0.0.1 only) | |
 | SANCTUM_STATEFUL_DOMAINS | compose default, root `.env` | backend | origins that get session login |
 | WEB_PORT | root `.env` | frontend host port | the app at http://localhost:${WEB_PORT} |
+| APP_DOMAIN, APP_URL, SESSION_SECURE_COOKIE, … | server `.env` (`.env.production.example`) | production stack | names only in the repo |
+| IMAGE_TAG, HTTP_PORT, HTTPS_PORT, ENV_FILE | server `.env` | `docker-compose.prod.yml` | defaults: latest, 80, 443, .env |
 | API_PROXY_TARGET | compose (`frontend`) | Vite dev proxy | default `http://backend:8000` |
 | TEST_PASSWORD_OWNER, _CONFECTIONER, _COURIER, _CUSTOMER | root `.env` | TestAccountsSeeder (via `config/test_accounts.php`) | |
 <!-- names only, never values -->
 
 ## Build, deploy, runtime
-Local: `docker compose up -d` (AGENTS.md section 2). Production and deploy: not set up yet (D-003, plan 5).
+Local: `docker compose up -d` (AGENTS.md section 2).
+
+Production images: `backend/Dockerfile` target `prod` (php:8.5-fpm, no dev packages, `www-data`, config and
+routes cached at start, `expose_php` off) and `deploy/Dockerfile.web` (Node builds the SPA; `caddy:2` serves it).
+Migrations and the test-account seed run at deploy (`artisan migrate --force`, `db:seed --force`), never in
+the entrypoint. Deploy to the VM: plan 5b.
 
 CI (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-latest`, on every push and pull request):
 - `backend`: PHP 8.5 + `pdo_pgsql`, `composer install`, `pint --test`, `composer audit`, PHPUnit against a `postgres:16` service (`app_test`). No secrets: `APP_KEY` and the DB password are throwaway per run.
 - `frontend`: Node 26, `npm ci`, oxlint, `tsc -b`, Vitest, `vite build`, `npm audit --audit-level=high`.
+- `prod-check` (after backend and frontend): builds both production images, starts `docker-compose.prod.yml` with `APP_DOMAIN=localhost`, migrates, seeds, runs `scripts/smoke.sh https://localhost --insecure`, checks worker and scheduler stay up. Throwaway secrets, masked.
 - `ledger`: `python3 docs/agents/tools/ledger-lint.py`.
 
 ## Boundaries
-Login and roles: D-004 (session cookies, CSRF, one domain), `role:<roles>` middleware, the users.role CHECK constraint. Price, feasible dates and capacity are computed on the server (AGENTS.md section 4). Contracts go in CONTRACTS.md.
+HTTPS and security headers at Caddy (`deploy/Caddyfile`: HSTS, CSP, nosniff, Referrer-Policy; no Server/X-Powered-By). Production runs with `APP_DEBUG=false` and Secure cookies. Login and roles: D-004 (session cookies, CSRF, one domain), `role:<roles>` middleware, the users.role CHECK constraint. Price, feasible dates and capacity are computed on the server (AGENTS.md section 4). Contracts go in CONTRACTS.md.

@@ -117,13 +117,22 @@ docker compose exec frontend npm test                  # frontend tests (Vitest)
 docker compose exec frontend npm audit --audit-level=high
 # without Docker: cd frontend && npm ci && API_PROXY_TARGET=http://127.0.0.1:${API_PORT} npm run dev
 # screenshot: not defined yet (Q-012)
+
+# production build, locally (what CI's prod-check job does)
+docker build --target prod -t ghcr.io/aalexandraioana/cake-shop-ordering-system-web/backend:local backend
+docker build -f deploy/Dockerfile.web -t ghcr.io/aalexandraioana/cake-shop-ordering-system-web/web:local .
+# then: a filled copy of .env.production.example, IMAGE_TAG=local, and
+docker compose -f docker-compose.prod.yml --env-file <file> up -d
+scripts/smoke.sh https://localhost --insecure          # live checks; --insecure only for localhost
 ```
 
 ## 3. Layout
 - `backend/` — Laravel 13 REST API (PHP 8.5): `app/`, `routes/api.php`, `tests/`.
 - `frontend/` — React 19 + TypeScript SPA (Vite 8): `src/api.ts` (C-002 client), `src/pages/`, `src/i18n/`.
 - `docker-compose.yml`, `docker/` — local dev stack; `.env.example` lists its variables.
-- `.github/workflows/ci.yml` — CI: backend (lint, audit, tests on PostgreSQL), frontend (lint, typecheck, tests, build, audit), ledger-lint.
+- `.github/workflows/ci.yml` — CI: backend (lint, audit, tests on PostgreSQL), frontend (lint, typecheck, tests, build, audit), prod-check (production stack + smoke.sh), ledger-lint.
+- `deploy/`, `docker-compose.prod.yml`, `.env.production.example` — production images, Caddyfile, stack.
+- `scripts/smoke.sh` — live checks for a deployed URL.
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` — agent rules and project vocabulary.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design rules, registry, mocks and screenshots.
@@ -148,7 +157,10 @@ Course rules from `catalog-de-proiecte-web.md` (sections 2, 4, 5) and `updated-w
 
 ## 5. Release
 - Branch `main` is the default; feature branches `feat|fix|chore/<name>` merge into it.
-- Deploy: automatic from `main` to the Azure VM (D-003); not set up yet.
+- Production: `docker-compose.prod.yml` (Caddy `web`, php-fpm `app`, `worker`, `scheduler`, `db`) with images
+  from GHCR; config in a server-only `.env` from `.env.production.example`. CI's `prod-check` job proves it.
+- After every deploy: `scripts/smoke.sh https://<domain>` must print only PASS.
+- Deploy: automatic from `main` to the Azure VM (D-003); not set up yet (plan 5b).
 - No tags or versions yet. Push, deploy and merge need the user's go.
 
 ## 6. Definition of done
