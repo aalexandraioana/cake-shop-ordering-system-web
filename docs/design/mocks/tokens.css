@@ -1,0 +1,73 @@
+/* Proposed design tokens (Q-013: premium, elegant; vernil, salvie, gold, beige).
+   Status: PROPOSAL, used by the mocks only. The app gets them once DESIGN.md's token tables are approved.
+   Theme: light by default; [data-theme="dark"] switches to dark (mocks: add ?theme=dark to the URL). */
+
+:root {
+  /* color, light */
+  --color-bg: #F6F1E7;            /* beige */
+  --color-surface: #FFFCF5;       /* ivory cards, inputs */
+  --color-surface-soft: #D7E6C3;  /* vernil: soft panels, chips */
+  --color-text: #2A3329;          /* very dark green */
+  --color-text-muted: #5E6A5B;
+  --color-primary: #4E6A4C;       /* deep salvie: main buttons */
+  --color-primary-hover: #3F583E;
+  --color-on-primary: #FFFCF5;
+  --color-accent: #A8B89A;        /* salvie: decorative fills */
+  --color-gold: #B8955A;          /* decorative only: rules, ornaments, never text */
+  --color-gold-strong: #84652A;   /* antique gold: text, icons, focus ring */
+  --color-border: #8A957F;        /* input borders */
+  --color-hairline: #E3D9C6;      /* dividers that carry no meaning */
+  --color-error: #9B2C2C;
+  --color-focus: #84652A;
+
+  /* typography (the app self-hosts both families; the mocks load them for preview) */
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-sm: 0.875rem;   /* 14 / 20 */
+  --text-md: 1rem;       /* 16 / 24 */
+  --text-lg: 1.125rem;   /* 18 / 28 */
+  --text-xl: 1.5rem;     /* 24 / 32, display */
+  --text-2xl: 2rem;      /* 32 / 40, display */
+  --text-3xl: 2.75rem;   /* 44 / 52, display */
+  --leading-body: 1.5;
+  --leading-display: 1.15;
+  --tracking-caps: 0.14em;
+
+  /* spacing */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 24px; --space-6: 32px; --space-7: 48px; --space-8: 64px;
+
+  /* radius, shadow, motion */
+  --radius-sm: 4px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(42 51 41 / 6%), 0 8px 24px rgb(42 51 41 / 8%);
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+
+  --hit-target: 44px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #161B17;            /* deep green-black */
+  --color-surface: #1F2620;
+  --color-surface-soft: #2A3527;
+  --color-text: #EFE7D8;          /* warm ivory */
+  --color-text-muted: #B3BBA9;
+  --color-primary: #A8BF96;
+  --color-primary-hover: #BCD0AA;
+  --color-on-primary: #161B17;
+  --color-accent: #6F8662;
+  --color-gold: #D2AF6E;
+  --color-gold-strong: #D2AF6E;
+  --color-border: #7D8875;
+  --color-hairline: #343D33;
+  --color-error: #F0A3A3;
+  --color-focus: #D2AF6E;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+}

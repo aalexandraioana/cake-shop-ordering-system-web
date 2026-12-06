@@ -21,7 +21,7 @@
 - Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)?
 - Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)? · _answered_
 - Q-012 · How do we take screenshots of the app?
-- Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)?
+- Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)? · _answered_
 - Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)? · _investigating_
 
 ---
@@ -95,9 +95,11 @@
 - **Who answers:** user (after Q-002)
 
 ## Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)?
-- **Status:** open
+- **Status:** answered 2026-12-06
 - **Blocks:** design tokens in docs/design/DESIGN.md, every screen
 - **Who answers:** user / the shop owner
+- **Answer:** the user, from the shop: "we can use their product photos and they have a logo. they would like the feeling of the website to be premium, elegant, luxurious, with colors such as vernil, salve, gold, beige" (salve read as salvie, sage).
+- **Recorded as:** proposed tokens in docs/design/mocks/tokens.css, pending approval into DESIGN.md
 
 ## Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)?
 - **Status:** investigating

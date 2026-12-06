@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-login · Autentificare (mock, draft)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .page { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .page { grid-template-columns: 1.1fr 1fr; } }
+
+  /* photo side: the shop's product photo goes here (placeholder until we have the files) */
+  .visual {
+    display: none; position: relative; overflow: hidden;
+    background:
+      radial-gradient(circle at 30% 35%, var(--color-surface-soft) 0 22%, transparent 23%),
+      radial-gradient(circle at 68% 62%, var(--color-accent) 0 16%, transparent 17%),
+      var(--color-surface-soft);
+  }
+  @media (min-width: 900px) { .visual { display: block; } }
+  .visual .photo-note {
+    position: absolute; inset: auto var(--space-6) var(--space-6) var(--space-6);
+    padding: var(--space-4) var(--space-5); background: var(--color-surface); border-left: 2px solid var(--color-gold);
+    font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-text);
+  }
+  .visual .photo-note span { display: block; font: var(--text-sm) var(--font-body); color: var(--color-text-muted); margin-top: var(--space-1); }
+
+  .side { display: flex; flex-direction: column; padding: var(--space-5); }
+  @media (min-width: 600px) { .side { padding: var(--space-6) var(--space-7); } }
+  .side-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+  .side-top .logo-slot { width: 120px; height: 48px; }
+
+  .card { width: 100%; max-width: 400px; margin: auto; padding: var(--space-7) 0; display: grid; gap: var(--space-5); }
+  .card h1 { font-size: var(--text-3xl); }
+  .card .lead { margin: 0; color: var(--color-text-muted); }
+  form { display: grid; gap: var(--space-4); }
+  form .btn { width: 100%; margin-top: var(--space-2); }
+  .foot { text-align: center; font-size: var(--text-sm); color: var(--color-text-muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <aside class="visual" aria-hidden="true">
+    <p class="photo-note">Fotografia unui produs al cofetăriei<span>placeholder: fotografiile vin de la cofetărie</span></p>
+  </aside>
+
+  <main class="side">
+    <div class="side-top">
+      <span class="logo-slot">Logo</span>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button>
+        <button type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ornament" aria-hidden="true">✦</div>
+      <div>
+        <p class="eyebrow">Comenzi cofetărie</p>
+        <h1>Autentificare</h1>
+      </div>
+      <form>
+        <div class="alert" role="alert" data-state="error" hidden>
+          <span aria-hidden="true">!</span>
+          <span><strong>Nu am putut intra în cont.</strong> Emailul sau parola nu sunt corecte. Verifică-le și încearcă din nou.</span>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Parolă</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Intră în cont</button>
+      </form>
+    </div>
+
+    <p class="foot">© Cofetăria · comenzi online</p>
+  </main>
+</div>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark and ?state=error for review and screenshots.
+  const q = new URLSearchParams(location.search), root = document.documentElement;
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  if (q.get('state') === 'error') document.querySelectorAll('[data-state="error"]').forEach(e => e.hidden = false);
+  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+</script>
+</body>
+</html>

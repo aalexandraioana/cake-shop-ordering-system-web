@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-catalog · Catalog (mock, draft)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-4); }
+  @media (min-width: 600px) { .wrap { padding: 0 var(--space-6); } }
+
+  header { border-bottom: 1px solid var(--color-hairline); background: var(--color-bg); }
+  .bar { display: flex; align-items: center; gap: var(--space-4); min-height: 72px; }
+  .bar .logo-slot { width: 112px; height: 44px; flex: none; }
+  nav { display: none; gap: var(--space-5); margin-left: var(--space-5); }
+  @media (min-width: 760px) { nav { display: flex; } }
+  nav a { text-decoration: none; padding: var(--space-2) 0; color: var(--color-text-muted); border-bottom: 1px solid transparent; }
+  nav a[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-gold-strong); }
+  .bar .spacer { flex: 1; }
+  .account { display: none; font-size: var(--text-sm); color: var(--color-text-muted); }
+  @media (min-width: 760px) { .account { display: inline; } }
+
+  .hero { padding: var(--space-7) 0 var(--space-5); display: grid; gap: var(--space-3); }
+  .hero h1 { font-size: var(--text-3xl); }
+  .hero p { margin: 0; max-width: 56ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+  .hero .ornament { max-width: 220px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-bottom: var(--space-6); }
+  .chip {
+    min-height: 40px; padding: 0 var(--space-4); border: 1px solid var(--color-hairline); border-radius: var(--radius-pill);
+    background: transparent; color: var(--color-text); font: var(--text-sm) var(--font-body); cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--color-surface-soft); border-color: var(--color-surface-soft); font-weight: 600; }
+
+  .grid { list-style: none; margin: 0; padding: 0 0 var(--space-8); display: grid; gap: var(--space-5);
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { display: flex; flex-direction: column; background: var(--color-surface); border-radius: var(--radius-md);
+          box-shadow: var(--shadow-card); overflow: hidden; }
+  .photo { aspect-ratio: 4 / 3; display: grid; place-items: end center; padding-bottom: var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm);
+           background: radial-gradient(circle at 50% 58%, var(--color-accent) 0 24%, var(--color-surface-soft) 25%); }
+  .body { display: grid; gap: var(--space-2); padding: var(--space-5); flex: 1; }
+  .body h2 { font-size: var(--text-xl); }
+  .meta { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: auto; padding-top: var(--space-4);
+         border-top: 1px solid var(--color-hairline); }
+    .price { white-space: nowrap; font-family: var(--font-display); font-size: var(--text-xl); color: var(--color-gold-strong); }
+  .price small { font: var(--text-sm) var(--font-body); color: var(--color-text-muted); }
+  .row .btn { padding: 0 var(--space-4); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <span class="logo-slot">Logo</span>
+    <nav aria-label="Principal">
+      <a href="#" aria-current="page">Catalog</a>
+      <a href="#">Comenzile mele</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="account">client@cake.test</span>
+    <div class="lang" role="group" aria-label="Limba">
+      <button type="button" aria-pressed="true" aria-label="Română">RO</button>
+      <button type="button" aria-pressed="false" aria-label="English">EN</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="eyebrow">Comandă online</p>
+    <h1>Catalog</h1>
+    <div class="ornament" aria-hidden="true">✦</div>
+    <p>Alege un produs, configurează-l și vezi doar datele în care îl putem pregăti.</p>
+  </section>
+
+  <div class="chips" role="group" aria-label="Categorii">
+    <button class="chip" type="button" aria-pressed="true">Toate</button>
+    <button class="chip" type="button" aria-pressed="false">Categorie</button>
+    <button class="chip" type="button" aria-pressed="false">Categorie</button>
+    <button class="chip" type="button" aria-pressed="false">Categorie</button>
+  </div>
+
+  <!-- Placeholders: names, prices, lead times and categories come from the shop (Q-001, Q-005). -->
+  <ul class="grid">
+    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs cu un nume mai lung, pe două rânduri</h2><p class="meta">Termen de producție: — zile</p>
+      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+    <li class="card"><div class="photo">fotografie produs</div><div class="body"><h2>Nume produs</h2><p class="meta">Termen de producție: — zile</p>
+      <div class="row"><span class="price"><small>de la</small> — lei</span><a class="btn btn-primary" href="#">Configurează</a></div></div></li>
+  </ul>
+</main>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark for review and screenshots.
+  const q = new URLSearchParams(location.search), root = document.documentElement;
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+</script>
+</body>
+</html>
