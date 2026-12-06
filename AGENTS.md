@@ -21,6 +21,7 @@ non-fast-forward or on uncommitted changes you did not make.
 | Scope, a must, the twist or the Definition of Done of P34 | `catalog-de-proiecte-web.md` → "P34 · Cofetărie / florărie" |
 | Common technical requirements, AI policy, deliverables, grading | `catalog-de-proiecte-web.md` → sections 2, 4, 5, 6 |
 | Deploy, CI, interview, requirements tracing, security, submission | `updated-work-guide.md` (Lab 2) |
+| Production setup, deploy, rollback | `docs/DEPLOY.md` |
 
 **Flow:** a change to more than a few lines, or one with a design choice, starts with
 `/plan`. The approved plan runs with `/build`. Small fixes go straight to build, with
@@ -132,7 +133,7 @@ scripts/smoke.sh https://localhost --insecure          # live checks; --insecure
 - `docker-compose.yml`, `docker/` — local dev stack; `.env.example` lists its variables.
 - `.github/workflows/ci.yml` — CI: backend (lint, audit, tests on PostgreSQL), frontend (lint, typecheck, tests, build, audit), prod-check (production stack + smoke.sh), ledger-lint.
 - `deploy/`, `docker-compose.prod.yml`, `.env.production.example` — production images, Caddyfile, stack.
-- `scripts/smoke.sh` — live checks for a deployed URL.
+- `scripts/smoke.sh` — live checks for a deployed URL; `deploy/deploy.sh` — runs on the VM; `docs/DEPLOY.md` — setup guide.
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` — agent rules and project vocabulary.
 - `docs/agents/` — the ledger (decisions, patterns, contracts, questions, architecture).
 - `docs/design/` — design rules, registry, mocks and screenshots.
@@ -160,7 +161,9 @@ Course rules from `catalog-de-proiecte-web.md` (sections 2, 4, 5) and `updated-w
 - Production: `docker-compose.prod.yml` (Caddy `web`, php-fpm `app`, `worker`, `scheduler`, `db`) with images
   from GHCR; config in a server-only `.env` from `.env.production.example`. CI's `prod-check` job proves it.
 - After every deploy: `scripts/smoke.sh https://<domain>` must print only PASS.
-- Deploy: automatic from `main` to the Azure VM (D-003); not set up yet (plan 5b).
+- Deploy (D-006): merging to `main` is the go. After green CI, `.github/workflows/deploy.yml` pushes the
+  images to GHCR and runs `/opt/cake/deploy.sh <sha>` on the VM over a restricted key, then `smoke.sh` live.
+  Setup, rollback and troubleshooting: `docs/DEPLOY.md`.
 - No tags or versions yet. Push, deploy and merge need the user's go.
 
 ## 6. Definition of done

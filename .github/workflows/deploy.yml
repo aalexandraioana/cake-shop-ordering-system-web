@@ -1,0 +1,80 @@
+name: deploy
+
+# D-006: after CI is green on a push to main, build and push the production images,
+# deploy them to the Azure VM over a restricted SSH key, and smoke-test the live URL.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.APP_DOMAIN && format('https://{0}', vars.APP_DOMAIN) || '' }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      IMAGES: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push the production images
+        run: |
+          docker build --target prod -t "$IMAGES/backend:$SHA" -t "$IMAGES/backend:latest" backend
+          docker build -f deploy/Dockerfile.web -t "$IMAGES/web:$SHA" -t "$IMAGES/web:latest" .
+          for image in backend web; do
+            docker push "$IMAGES/$image:$SHA"
+            docker push "$IMAGES/$image:latest"
+          done
+
+      - name: VM not configured yet
+        if: vars.APP_DOMAIN == ''
+        run: echo "::notice::Images pushed; deploy skipped. Set up the VM and the production environment (docs/DEPLOY.md)."
+
+      - name: Deploy to the VM
+        if: vars.APP_DOMAIN != ''
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ vars.VM_KNOWN_HOSTS }}
+          VM_USER: ${{ vars.VM_USER }}
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VM_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The key's forced command runs /opt/cake/deploy.sh with this SHA (deploy/deploy.sh).
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "$VM_USER@$APP_DOMAIN" "$SHA"
+
+      - name: Wait for the live app
+        if: vars.APP_DOMAIN != ''
+        run: |
+          for _ in $(seq 1 30); do
+            curl -sf "https://${{ vars.APP_DOMAIN }}/api/health" && exit 0
+            sleep 4
+          done
+          exit 1
+
+      - name: Smoke test the live URL
+        if: vars.APP_DOMAIN != ''
+        env:
+          TEST_PASSWORD_OWNER: ${{ secrets.TEST_PASSWORD_OWNER }}
+          TEST_PASSWORD_CONFECTIONER: ${{ secrets.TEST_PASSWORD_CONFECTIONER }}
+          TEST_PASSWORD_COURIER: ${{ secrets.TEST_PASSWORD_COURIER }}
+          TEST_PASSWORD_CUSTOMER: ${{ secrets.TEST_PASSWORD_CUSTOMER }}
+        run: scripts/smoke.sh "https://${{ vars.APP_DOMAIN }}"

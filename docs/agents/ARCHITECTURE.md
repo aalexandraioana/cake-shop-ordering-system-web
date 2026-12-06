@@ -57,7 +57,9 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | SANCTUM_STATEFUL_DOMAINS | compose default, root `.env` | backend | origins that get session login |
 | WEB_PORT | root `.env` | frontend host port | the app at http://localhost:${WEB_PORT} |
 | APP_DOMAIN, APP_URL, SESSION_SECURE_COOKIE, … | server `.env` (`.env.production.example`) | production stack | names only in the repo |
-| IMAGE_TAG, HTTP_PORT, HTTPS_PORT, ENV_FILE | server `.env` | `docker-compose.prod.yml` | defaults: latest, 80, 443, .env |
+| IMAGE_TAG, HTTP_PORT, HTTPS_PORT, ENV_FILE | server `.env` | `docker-compose.prod.yml` | defaults: latest, 80, 443, .env; deploy.sh sets IMAGE_TAG |
+| APP_DOMAIN, VM_USER, VM_KNOWN_HOSTS | GitHub environment `production` (variables) | deploy workflow | |
+| VM_SSH_KEY, TEST_PASSWORD_* | GitHub environment `production` (secrets) | deploy workflow | |
 | API_PROXY_TARGET | compose (`frontend`) | Vite dev proxy | default `http://backend:8000` |
 | TEST_PASSWORD_OWNER, _CONFECTIONER, _COURIER, _CUSTOMER | root `.env` | TestAccountsSeeder (via `config/test_accounts.php`) | |
 <!-- names only, never values -->
@@ -68,7 +70,13 @@ Local: `docker compose up -d` (AGENTS.md section 2).
 Production images: `backend/Dockerfile` target `prod` (php:8.5-fpm, no dev packages, `www-data`, config and
 routes cached at start, `expose_php` off) and `deploy/Dockerfile.web` (Node builds the SPA; `caddy:2` serves it).
 Migrations and the test-account seed run at deploy (`artisan migrate --force`, `db:seed --force`), never in
-the entrypoint. Deploy to the VM: plan 5b.
+the entrypoint.
+
+Deploy (D-006, `docs/DEPLOY.md`): `ci` green on a push to `main` → `.github/workflows/deploy.yml` builds both
+images, pushes them to `ghcr.io/aalexandraioana/cake-shop-ordering-system-web/{backend,web}` (tags: SHA,
+`latest`) → SSH to the VM with a key whose forced command is `/opt/cake/deploy.sh` → it fetches that commit's
+`docker-compose.prod.yml`, pulls the SHA images, `up -d`, `migrate --force`, `db:seed --force` → `smoke.sh`
+against `https://<APP_DOMAIN>`. Secrets: GitHub environment `production` and `/opt/cake/.env` only.
 
 CI (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-latest`, on every push and pull request):
 - `backend`: PHP 8.5 + `pdo_pgsql`, `composer install`, `pint --test`, `composer audit`, PHPUnit against a `postgres:16` service (`app_test`). No secrets: `APP_KEY` and the DB password are throwaway per run.

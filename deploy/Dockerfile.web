@@ -9,6 +9,7 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM caddy:2
+LABEL org.opencontainers.image.source="https://github.com/aalexandraioana/cake-shop-ordering-system-web"
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 COPY --from=spa /app/dist /srv/spa
 # Caddy checks that public/index.php exists before passing a request to php-fpm.

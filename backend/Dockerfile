@@ -15,6 +15,7 @@ CMD ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
 
 
 FROM php:8.5-fpm AS prod
+LABEL org.opencontainers.image.source="https://github.com/aalexandraioana/cake-shop-ordering-system-web"
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libzip-dev unzip \
