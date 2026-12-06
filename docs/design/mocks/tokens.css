@@ -48,6 +48,10 @@
   --rule: 1px;
   --duration-fast: 150ms;
   --duration-base: 250ms;
+  --duration-slow: 900ms;      /* fade-up of sections and products */
+  --duration-reveal: 1600ms;   /* script word "writing", line art drawing */
+  --duration-ambient: 14s;     /* slow zoom on the login photo */
+  --ease-elegant: cubic-bezier(0.22, 0.61, 0.36, 1);
 
   --hit-target: 44px;
 }
@@ -72,5 +76,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --duration-fast: 0ms; --duration-base: 0ms; }
+  :root { --duration-fast: 0ms; --duration-base: 0ms; --duration-slow: 0ms; --duration-reveal: 0ms; --duration-ambient: 0ms; }
 }

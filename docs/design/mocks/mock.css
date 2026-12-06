@@ -68,7 +68,40 @@ a { color: inherit; }
   color: var(--color-text); font: italic var(--text-md) var(--font-display); }
 .alert strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-error); display: block; margin-bottom: 2px; }
 
-/* photo placeholder: the shop's photos replace these */
-.ph { position: relative; overflow: hidden; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent)); }
+/* photo placeholder: the shop's photos replace these (.img is the photo, so it can zoom) */
+.ph { position: relative; overflow: hidden; }
+.ph .img { position: absolute; inset: 0; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent));
+  transition: transform var(--duration-slow) var(--ease-elegant); }
 .ph::after { content: attr(data-label); position: absolute; left: var(--space-4); bottom: var(--space-3);
   font: italic var(--text-sm) var(--font-display); color: var(--color-text); }
+
+/* ---------- line art (gold, drawn with thin strokes) ---------- */
+.art { fill: none; stroke: var(--color-gold-strong); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.art .soft { stroke: var(--color-gold); }
+
+/* ---------- motion ---------- */
+/* the script word appears as if written, left to right */
+.write { clip-path: inset(0 100% 0 0); animation: write var(--duration-reveal) var(--ease-elegant) 0.2s forwards; }
+@keyframes write { to { clip-path: inset(0 -10% 0 0); } }
+/* line art draws itself (paths have pathLength="1") */
+.draw path, .draw line, .draw circle, .draw rect { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--duration-reveal) var(--ease-elegant) var(--d, 0.3s) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+/* the diamond's hairlines grow from the center */
+.diamond.grow::before { transform-origin: right; }
+.diamond.grow::after { transform-origin: left; }
+.diamond.grow::before, .diamond.grow::after { transform: scaleX(0); animation: grow var(--duration-slow) var(--ease-elegant) 0.9s forwards; }
+@keyframes grow { to { transform: scaleX(1); } }
+/* entrance on load */
+.rise { opacity: 0; transform: translateY(14px); animation: rise var(--duration-slow) var(--ease-elegant) var(--d, 0s) forwards; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+/* entrance on scroll: the script adds .in (with a small stagger) when the element enters the screen */
+.on-scroll { opacity: 0; transform: translateY(24px); transition: opacity var(--duration-slow) var(--ease-elegant), transform var(--duration-slow) var(--ease-elegant); transition-delay: var(--d, 0s); }
+.on-scroll.in { opacity: 1; transform: none; }
+/* slow, barely-there zoom for a large photo */
+.ambient .img { animation: ambient var(--duration-ambient) ease-in-out infinite alternate; }
+@keyframes ambient { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .write, .rise, .on-scroll, .draw path, .draw line, .draw circle, .draw rect, .diamond.grow::before, .diamond.grow::after, .ambient .img {
+    animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; stroke-dashoffset: 0 !important; }
+}

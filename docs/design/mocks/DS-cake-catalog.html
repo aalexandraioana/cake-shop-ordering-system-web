@@ -27,6 +27,10 @@
 
   /* hero: a script accent word over a caps heading, diamond, italic line */
   .hero { padding: var(--space-8) 0 var(--space-6); text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
+  .hero .titlerow { display: flex; align-items: center; justify-content: center; gap: var(--space-5); }
+  .hero .titlerow .sprig { width: 150px; display: none; }
+  @media (min-width: 900px) { .hero .titlerow .sprig { display: block; } }
+  .hero .titlerow > div { display: grid; justify-items: center; }
   .hero .script { font-size: 3rem; margin-bottom: -0.2em; position: relative; z-index: 1; }
   .hero h1 { font-size: 3.25rem; }
   @media (min-width: 600px) { .hero .script { font-size: var(--text-script); } .hero h1 { font-size: var(--text-3xl); } }
@@ -42,6 +46,17 @@
           grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .product { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
   .product .ph { width: 100%; aspect-ratio: 4 / 5; margin-bottom: var(--space-4); }
+  .product:hover .ph .img, .product:focus-within .ph .img { transform: scale(1.05); }
+
+  /* how it works: three gold line icons on a vernil band */
+  .how { background: var(--color-surface-soft); padding: var(--space-8) 0; }
+  .how h2 { text-align: center; font-size: var(--text-2xl); }
+  .how .diamond { margin: var(--space-4) 0 var(--space-7); }
+  .how ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-7); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); text-align: center; }
+  .how li { display: grid; justify-items: center; gap: var(--space-3); }
+  .how .icon { width: 72px; height: 72px; }
+  .how h3 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+  .how p { color: var(--color-text); max-width: 30ch; }
   .product h2 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; line-height: 1.5; }
   .product .meta { color: var(--color-text-muted); }
   .product .price { color: var(--color-gold-strong); font-size: var(--text-lg); }
@@ -70,11 +85,17 @@
 
 <main class="wrap">
   <section class="hero">
-    <span class="label" style="color: var(--color-text-muted)">Comandă online</span>
-    <span class="script" aria-hidden="true">alege cu drag</span>
-    <h1 class="caps">Catalog</h1>
-    <div class="diamond" aria-hidden="true">◆</div>
-    <p class="italic">Alege un produs, configurează-l și vezi doar datele în care îl putem pregăti.</p>
+    <span class="label rise" style="color: var(--color-text-muted)">Comandă online</span>
+    <div class="titlerow">
+      <svg class="art draw sprig " viewBox="0 0 160 60" aria-hidden="true"><path pathLength="1" d="M4 44 C40 40 80 30 150 16"/><g transform="translate(26 41) rotate(-55)" style="--d:0.50s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(40 39) rotate(40)" style="--d:0.65s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(62 35) rotate(-50)" style="--d:0.80s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(78 31) rotate(35)" style="--d:0.95s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(100 26) rotate(-40)" style="--d:1.10s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(114 23) rotate(30)" style="--d:1.25s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(134 18) rotate(-12)" style="--d:1.40s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g></svg>
+      <div>
+        <span class="script write" aria-hidden="true">alege cu drag</span>
+        <h1 class="caps rise" style="--d: 0.4s">Catalog</h1>
+      </div>
+      <svg class="art draw sprig " viewBox="0 0 160 60" aria-hidden="true" style="transform: scaleX(-1)"><path pathLength="1" d="M4 44 C40 40 80 30 150 16"/><g transform="translate(26 41) rotate(-55)" style="--d:0.50s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(40 39) rotate(40)" style="--d:0.65s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(62 35) rotate(-50)" style="--d:0.80s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(78 31) rotate(35)" style="--d:0.95s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(100 26) rotate(-40)" style="--d:1.10s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(114 23) rotate(30)" style="--d:1.25s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(134 18) rotate(-12)" style="--d:1.40s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g></svg>
+    </div>
+    <div class="diamond grow" aria-hidden="true">◆</div>
+    <p class="italic rise" style="--d: 1s">Alege un produs, configurează-l și vezi doar datele în care îl putem pregăti.</p>
   </section>
 
   <div class="cats label" role="group" aria-label="Categorii">
@@ -86,20 +107,32 @@
 
   <!-- Placeholders: names, prices, lead times and categories come from the shop (Q-001, Q-005). -->
   <ul class="grid">
-    <li class="product"><div class="ph" data-label="fotografie produs" aria-hidden="true"></div><h2>Nume produs</h2>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume produs</h2>
       <p class="meta italic">Termen de producție: — zile</p><p class="price italic">de la — lei</p><a class="arrow-link" href="#">Configurează</a></li>
-    <li class="product"><div class="ph" data-label="fotografie produs" aria-hidden="true"></div><h2>Nume produs cu un nume mai lung, pe două rânduri</h2>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume produs cu un nume mai lung, pe două rânduri</h2>
       <p class="meta italic">Termen de producție: — zile</p><p class="price italic">de la — lei</p><a class="arrow-link" href="#">Configurează</a></li>
-    <li class="product"><div class="ph" data-label="fotografie produs" aria-hidden="true"></div><h2>Nume produs</h2>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume produs</h2>
       <p class="meta italic">Termen de producție: — zile</p><p class="price italic">de la — lei</p><a class="arrow-link" href="#">Configurează</a></li>
-    <li class="product"><div class="ph" data-label="fotografie produs" aria-hidden="true"></div><h2>Nume produs</h2>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume produs</h2>
       <p class="meta italic">Termen de producție: — zile</p><p class="price italic">de la — lei</p><a class="arrow-link" href="#">Configurează</a></li>
-    <li class="product"><div class="ph" data-label="fotografie produs" aria-hidden="true"></div><h2>Nume produs</h2>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume produs</h2>
       <p class="meta italic">Termen de producție: — zile</p><p class="price italic">de la — lei</p><a class="arrow-link" href="#">Configurează</a></li>
-    <li class="product"><div class="ph" data-label="fotografie produs" aria-hidden="true"></div><h2>Nume produs</h2>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume produs</h2>
       <p class="meta italic">Termen de producție: — zile</p><p class="price italic">de la — lei</p><a class="arrow-link" href="#">Configurează</a></li>
   </ul>
 </main>
+
+<section class="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title" class="caps on-scroll">Cum comanzi</h2>
+    <div class="diamond on-scroll" aria-hidden="true">◆</div>
+    <ol>
+      <li class="on-scroll"><svg class="art draw icon" viewBox="0 0 48 48" aria-hidden="true" style="--d:0.2s"><path pathLength="1" d="M6 40 H42"/><rect pathLength="1" x="10" y="28" width="28" height="12"/><rect pathLength="1" x="15" y="18" width="18" height="10"/><path pathLength="1" d="M24 18 V12"/><path pathLength="1" d="M24 6 C22 8.5 22 11 24 11 C26 11 26 8.5 24 6Z"/><path class="soft" pathLength="1" d="M15 21 q3 3 6 0 q3 3 6 0 q3 3 6 0"/><path class="soft" pathLength="1" d="M10 31 q3.5 3 7 0 q3.5 3 7 0 q3.5 3 7 0 q3.5 3 7 0"/></svg><h3>Alegi și configurezi</h3><p class="italic">Mărimea, aromele și mesajul, exact cum le vrei.</p></li>
+      <li class="on-scroll"><svg class="art draw icon" viewBox="0 0 48 48" aria-hidden="true" style="--d:0.4s"><rect pathLength="1" x="8" y="12" width="32" height="28" rx="2"/><path pathLength="1" d="M8 20 H40"/><path pathLength="1" d="M16 8 V15"/><path pathLength="1" d="M32 8 V15"/><path class="soft" pathLength="1" d="M17 30 l5 5 l10 -10"/></svg><h3>Alegi data</h3><p class="italic">Vezi doar datele și ferestrele în care îl putem pregăti.</p></li>
+      <li class="on-scroll"><svg class="art draw icon" viewBox="0 0 48 48" aria-hidden="true" style="--d:0.6s"><path pathLength="1" d="M12 16 C12 9 22 9 22 16 C22 22 17 27 17 27 C17 27 12 22 12 16Z"/><circle pathLength="1" cx="17" cy="16" r="2"/><path class="soft" pathLength="1" d="M17 31 C17 41 36 40 36 30"/><path pathLength="1" d="M32 24 C32 19 40 19 40 24 C40 28 36 31 36 31 C36 31 32 28 32 24Z"/></svg><h3>Primești comanda</h3><p class="italic">Livrare în zona ta, în fereastra aleasă, sau ridicare de la cofetărie.</p></li>
+    </ol>
+  </div>
+</section>
 
 <footer>
   <div class="diamond" aria-hidden="true">◆</div>
@@ -111,6 +144,9 @@
   // Mock only: ?theme=dark for review and screenshots.
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  // Entrance on scroll, staggered by column.
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.15 });
+  document.querySelectorAll('.on-scroll').forEach((el, i) => { el.style.setProperty('--d', (i % 3) * 0.12 + 's'); io.observe(el); });
   document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
 </script>
 </body>

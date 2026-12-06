@@ -22,6 +22,7 @@
 
   .content { width: 100%; max-width: 400px; margin: auto; padding: var(--space-7) 0; display: grid; gap: var(--space-6); text-align: center; }
   .title { display: grid; justify-items: center; }
+  .title .sprig { width: 130px; margin-bottom: var(--space-2); }
   .title .script { font-size: 3.25rem; margin-bottom: -0.15em; position: relative; z-index: 1; }
   .title .caps { font-size: var(--text-2xl); }
   @media (min-width: 600px) { .title .script { font-size: var(--text-script); } .title .caps { font-size: 3.25rem; } }
@@ -36,7 +37,7 @@
 </head>
 <body>
 <div class="page">
-  <div class="photo ph" data-label="fotografie produs — de la cofetărie" aria-hidden="true"></div>
+  <div class="photo ph ambient" data-label="fotografie produs — de la cofetărie" aria-hidden="true"><div class="img"></div></div>
 
   <main class="side">
     <div class="side-top">
@@ -48,12 +49,13 @@
 
     <div class="content">
       <div class="title">
-        <span class="script" aria-hidden="true">bine ai revenit</span>
-        <h1 class="caps">Autentificare</h1>
-        <div class="diamond" aria-hidden="true">◆</div>
+        <svg class="art draw sprig " viewBox="0 0 160 60" aria-hidden="true"><path pathLength="1" d="M4 44 C40 40 80 30 150 16"/><g transform="translate(26 41) rotate(-55)" style="--d:0.50s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(40 39) rotate(40)" style="--d:0.65s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(62 35) rotate(-50)" style="--d:0.80s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(78 31) rotate(35)" style="--d:0.95s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(100 26) rotate(-40)" style="--d:1.10s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(114 23) rotate(30)" style="--d:1.25s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g><g transform="translate(134 18) rotate(-12)" style="--d:1.40s"><path pathLength="1" d="M0 0 C6 -8 18 -8 26 0 C18 8 6 8 0 0Z"/><path class="soft" pathLength="1" d="M3 0 L22 0"/></g></svg>
+        <span class="script write" aria-hidden="true">bine ai revenit</span>
+        <h1 class="caps rise" style="--d: 0.4s">Autentificare</h1>
+        <div class="diamond grow" aria-hidden="true">◆</div>
       </div>
-      <p class="lead italic">Intră în cont ca să comanzi și să-ți urmărești comenzile.</p>
-      <form>
+      <p class="lead italic rise" style="--d: 1s">Intră în cont ca să comanzi și să-ți urmărești comenzile.</p>
+      <form class="rise" style="--d: 1.2s">
         <div class="alert" role="alert" data-state="error" hidden>
           <span><strong>Nu am putut intra în cont</strong>Emailul sau parola nu sunt corecte. Verifică-le și încearcă din nou.</span>
         </div>
