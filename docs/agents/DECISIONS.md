@@ -11,6 +11,7 @@
 - D-002 · PostgreSQL without PostGIS; zone check in PHP
 - D-003 · Host on an Azure VM with Docker Compose and Caddy
 - D-004 · Sanctum session cookies for login; bcrypt passwords
+- D-005 · Bilingual UI: Romanian (default) and English
 
 ---
 
@@ -50,5 +51,15 @@
 - **Why:** The user's choice. Nothing sensitive is readable by JavaScript (an XSS bug cannot steal a token), SameSite=Lax blocks most CSRF before the token check, and one domain needs no CORS rules.
 - **Rejected:** Sanctum API tokens and JWT (a token in browser storage can be stolen through XSS; JWT also adds a dependency and makes logout harder); separate frontend and API domains (CORS and cross-site cookies).
 - **Evidence:** backend/bootstrap/app.php:18, backend/app/Http/Controllers/AuthController.php:19, backend/tests/Feature/AuthTest.php
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-06
+
+## D-005 · Bilingual UI: Romanian (default) and English
+- **Status:** approved
+- **Date:** 2026-12-06
+- **Rule:** Every screen offers a RO | EN toggle; Romanian is the default on a first visit. All UI text lives in two dictionaries with identical, type-checked keys (no i18n library). The choice is saved in localStorage and sets <html lang>. Server error texts are never shown; the client maps each error case to its own translated message.
+- **Why:** The user's requirement: the shop's customers are Romanian, English is one click away. Two languages and a few strings need no library; type-checked keys make a missing translation a build error.
+- **Rejected:** react-i18next (two dependencies for ~15 strings); showing the backend's English error texts.
+- **Evidence:** user decision 2026-12-06 (plan 4); code: frontend/src/i18n/ (plan 4)
 - **Source:** user · confidence high
 

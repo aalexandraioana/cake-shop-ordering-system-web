@@ -40,6 +40,7 @@
 - **Rules:** requests must come from an origin in SANCTUM_STATEFUL_DOMAINS and send cookies (`credentials: include`). Routes for one role use the `role:<roles>` middleware and return 403 to others.
 - **Evidence:** backend/routes/api.php:9, backend/app/Http/Controllers/AuthController.php, backend/tests/Feature/AuthTest.php
 - **Source:** user (plan 3 approved 2026-12-05) · confidence high
+- **Confirmed:** 2026-12-06
 
 ## Consumed
 
