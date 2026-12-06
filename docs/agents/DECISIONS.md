@@ -71,6 +71,6 @@
 - **Rule:** After CI is green on a push to main, GitHub Actions builds both production images, pushes them to GHCR (public, tagged with the commit SHA and latest) and deploys over SSH with a deploy key that can only run deploy/deploy.sh with a commit SHA. Migrations and the test-account seed run at deploy. scripts/smoke.sh must pass against the live URL. Merging to main is the go-ahead for a deploy. Rollback: deploy an earlier SHA. Deploy secrets live only in the GitHub environment "production" and in the server's .env.
 - **Why:** Lab 2 requires an automatic deploy on every merge to main, with proof that the live app works. The user chose public images (the VM pulls without credentials), a B1s VM and a cloudapp.azure.com name. Building in CI keeps every deploy identical; the restricted key limits what a leaked key can do.
 - **Rejected:** building on the VM (slow on 1 GB RAM); the VM polling for new versions (more moving parts, no smoke result in GitHub); SSH open only to GitHub's IP ranges (hundreds of changing ranges); repository-level secrets (every job could read them).
-- **Evidence:** user decision 2026-12-06 (plan 5b); code: .github/workflows/deploy.yml, deploy/deploy.sh (plan 5b)
+- **Evidence:** .github/workflows/deploy.yml, deploy/deploy.sh:8, scripts/test-deploy-sh.sh, docs/DEPLOY.md
 - **Source:** user · confidence high
 
