@@ -48,5 +48,18 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./frontend
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./frontend:/app
+    depends_on:
+      - backend
+
 volumes:
   pgdata:
