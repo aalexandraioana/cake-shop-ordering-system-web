@@ -36,11 +36,11 @@ Portal → **Virtual machines → Create → Azure virtual machine**:
 |---|---|
 | Resource group | new: `cake-rg` |
 | Virtual machine name | `cake-vm` |
-| Region | a European region where **Standard_B1s** is offered (if B1s is greyed out, try another region) |
+| Region | a European region with capacity for student accounts: **Sweden Central** (used here), else Poland Central, Germany West Central, North Europe; West Europe is often full |
 | Image | **Ubuntu Server 24.04 LTS - x64 Gen2** |
-| Size | **Standard_B1s** (1 vCPU, 1 GiB) |
+| Size | **Standard_B2ats_v2** (2 vCPU AMD, 1 GiB, x64; free tier). **Standard_B1s** (1 vCPU, 1 GiB) also works where offered. Not B2pts_v2: it is ARM, and the images are x64 only. Size → See all sizes, clear the filters, search by name |
 | Authentication | **SSH public key**; username `azureuser`; key source: use existing public key → paste `cake_azure.pub` |
-| Public inbound ports | allow **SSH (22), HTTP (80), HTTPS (443)** |
+| Public inbound ports | allow **SSH (22), HTTP (80), HTTPS (443)** (the portal warns about SSH open to the internet: expected, see below) |
 | OS disk | Standard SSD, default size |
 | Management → Auto-shutdown | **Off** (the app must be up on demo day) |
 
@@ -63,7 +63,7 @@ ssh -i ~/.ssh/cake_azure azureuser@<APP_DOMAIN>
 
 ## 5. Prepare the VM (in that SSH session)
 
-**Swap (2 GB)** — B1s has 1 GB RAM:
+**Swap (2 GB)** — the VM has 1 GB RAM:
 
 ```bash
 sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
