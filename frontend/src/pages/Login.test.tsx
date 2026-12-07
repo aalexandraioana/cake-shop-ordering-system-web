@@ -65,4 +65,30 @@ describe('Login', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(en['error.invalid_credentials'])
   })
+
+  it('has one heading; the script word and the line art are decoration, hidden from screen readers', () => {
+    const { container } = renderWithLang(<Login onLogin={vi.fn()} />)
+
+    expect(screen.getAllByRole('heading')).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: ro['login.title'] })).toBeInTheDocument()
+    expect(screen.getByText(ro['login.welcome'])).toHaveAttribute('aria-hidden', 'true')
+    const art = container.querySelectorAll('svg')
+    expect(art.length).toBeGreaterThan(0)
+    art.forEach((svg) => expect(svg).toHaveAttribute('aria-hidden', 'true'))
+  })
+
+  it('titles the error box, and the title follows the language too', async () => {
+    mockFetch({ 'POST /api/login': () => json(422) })
+    renderWithLang(<Login onLogin={vi.fn()} />)
+    const user = await submit()
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(ro['login.error_title'])
+    expect(alert).toHaveTextContent(ro['error.invalid_credentials'])
+
+    await user.click(screen.getByRole('button', { name: 'English' }))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(en['login.error_title'])
+    expect(screen.getByRole('alert')).toHaveTextContent(en['error.invalid_credentials'])
+  })
 })
