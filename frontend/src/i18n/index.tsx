@@ -54,10 +54,13 @@ export function LanguageToggle() {
   const { lang, setLang, t } = useT()
 
   return (
-    <div role="group" aria-label={t('lang.label')}>
+    <div className="lang" role="group" aria-label={t('lang.label')}>
       <button type="button" aria-label="Română" aria-pressed={lang === 'ro'} onClick={() => setLang('ro')}>
         RO
       </button>
+      <span className="sep" aria-hidden="true">
+        ·
+      </span>
       <button type="button" aria-label="English" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>
         EN
       </button>

@@ -3,17 +3,16 @@
 # status: draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
 # IDs: DS-cake-<name>, e.g. DS-cake-order-form.
 designs:
-  # Placeholders (plan 4): accessible, unstyled; real design after Q-013.
   - id: DS-cake-login
     kind: screen
     source: frontend/src/pages/Login.tsx
-    screenshots: []
+    screenshots: [docs/design/screens/DS-cake-login.light.png, docs/design/screens/DS-cake-login.light.mobile.png, docs/design/screens/DS-cake-login.dark.png, docs/design/screens/DS-cake-login.dark.mobile.png, docs/design/screens/DS-cake-login-error.light.png, docs/design/screens/DS-cake-login-error.light.mobile.png, docs/design/screens/DS-cake-login-error.dark.png, docs/design/screens/DS-cake-login-error.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-login.html
-    status: approved
+    status: implemented
   - id: DS-cake-home
     kind: screen
     source: frontend/src/pages/Home.tsx
-    screenshots: []
+    screenshots: [docs/design/screens/DS-cake-home.light.png, docs/design/screens/DS-cake-home.light.mobile.png, docs/design/screens/DS-cake-home.dark.png, docs/design/screens/DS-cake-home.dark.mobile.png]
     design_ref: none
     status: draft
   - id: DS-cake-language-toggle
@@ -21,7 +20,7 @@ designs:
     source: frontend/src/i18n/index.tsx
     screenshots: []
     design_ref: none
-    status: draft
+    status: implemented
   - id: DS-cake-catalog
     kind: screen
     source: none yet

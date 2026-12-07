@@ -117,7 +117,7 @@ python3 docs/agents/tools/ledger-lint.py               # check the ledger
 docker compose exec frontend npm test                  # frontend tests (Vitest); also: npm run lint | typecheck | build
 docker compose exec frontend npm audit --audit-level=high
 # without Docker: cd frontend && npm ci && API_PROXY_TARGET=http://127.0.0.1:${API_PORT} npm run dev
-# screenshot: not defined yet (Q-012)
+scripts/screenshots.sh                                 # app screenshots, light/dark, 390 + 1440 px → docs/design/screens/ (stack up, seeded)
 
 # production build, locally (what CI's prod-check job does)
 docker build --target prod -t ghcr.io/aalexandraioana/cake-shop-ordering-system-web/backend:local backend

@@ -32,4 +32,16 @@ describe('language toggle', () => {
     expect(screen.getByRole('heading', { name: en['login.title'] })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
   })
+
+  it('translates the welcome word, the lead line and the shop name', async () => {
+    renderWithLang(<Login onLogin={vi.fn()} />)
+    expect(screen.getByText(ro['login.lead'])).toBeInTheDocument()
+    expect(screen.getAllByText(ro['app.title']).length).toBeGreaterThan(0)
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'English' }))
+
+    expect(screen.getByText(en['login.welcome'])).toBeInTheDocument()
+    expect(screen.getByText(en['login.lead'])).toBeInTheDocument()
+    expect(screen.getAllByText(en['app.title']).length).toBeGreaterThan(0)
+  })
 })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ApiError, logout, type ApiErrorKind, type User } from '../api'
 import { LanguageToggle, useT } from '../i18n'
 
-// Placeholder screen DS-cake-home: shows who is logged in (Q-013 for the real design).
+// Placeholder screen DS-cake-home: shows who is logged in. No mock yet, so base styles only (DESIGN.md).
 export default function Home({ user, onLogout }: { user: User; onLogout: () => void }) {
   const { t } = useT()
   const [error, setError] = useState<ApiErrorKind | null>(null)
@@ -18,12 +18,16 @@ export default function Home({ user, onLogout }: { user: User; onLogout: () => v
   }
 
   return (
-    <main>
+    <main className="home">
       <LanguageToggle />
-      <h1>{t('home.hello', { name: user.name })}</h1>
-      <p>{t('home.role', { role: t(`role.${user.role}`) })}</p>
-      {error && <p role="alert">{t(`error.${error}`)}</p>}
-      <button type="button" onClick={handleLogout}>
+      <h1 className="caps">{t('home.hello', { name: user.name })}</h1>
+      <p className="italic">{t('home.role', { role: t(`role.${user.role}`) })}</p>
+      {error && (
+        <p className="alert" role="alert">
+          {t(`error.${error}`)}
+        </p>
+      )}
+      <button className="btn btn-outline" type="button" onClick={handleLogout}>
         {t('home.logout')}
       </button>
     </main>

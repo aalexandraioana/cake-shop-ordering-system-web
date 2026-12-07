@@ -20,7 +20,7 @@
 - Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)? · _answered_
 - Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)? · _answered_
 - Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)? · _answered_
-- Q-012 · How do we take screenshots of the app?
+- Q-012 · How do we take screenshots of the app? · _answered_
 - Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)? · _answered_
 - Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)? · _answered_
 - Q-015 · What is the price per kilogram of each cake, and is the price at ordering final or an estimate settled at the real weight? · _answered_
@@ -117,9 +117,11 @@
 - **Recorded as:** D-004
 
 ## Q-012 · How do we take screenshots of the app?
-- **Status:** open
+- **Status:** answered 2026-12-07
 - **Blocks:** UI definition of done, docs/design/screens/
 - **Who answers:** user (after Q-002)
+- **Answer:** `scripts/screenshots.sh`: Playwright in a container sharing the frontend container's network, logging in with the owner test account from `.env` (the password stays in the environment). Light and dark, 390 and 1440 px; fails on horizontal scroll or content hidden under reduced motion. Approved with the restyle plan.
+- **Recorded as:** AGENTS.md section 2
 
 ## Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)?
 - **Status:** answered 2026-12-06
