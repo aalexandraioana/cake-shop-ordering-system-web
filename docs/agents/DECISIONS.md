@@ -21,6 +21,8 @@
 - D-012 · Prices per 100 g, shown as an estimate; figurines 35 lei; message free
 - D-013 · Customer notifications by email
 - D-014 · The owner can do everything a confectioner can
+- D-015 · Fonts are self-hosted from the @fontsource packages
+- D-016 · The theme follows the device's light or dark setting
 
 ---
 
@@ -161,3 +163,24 @@
 - **Evidence:** Q-014; backend/database/migrations/2026_12_05_133235_add_role_to_users_table.php
 - **Source:** user (shop interview) · confidence high
 - **Confirmed:** 2026-12-07
+
+## D-015 · Fonts are self-hosted from the @fontsource packages
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** The three design fonts (Cormorant Garamond, Montserrat, Pinyon Script) come from the @fontsource npm packages and are bundled by Vite, so the browser loads them from our own domain. Only the weights the tokens use are imported (frontend/src/index.css). No font is loaded from Google or another domain.
+- **Why:** The production Content-Security-Policy allows only our own domain (default-src 'self'). The packages are pinned, carry the OFL licence and the Latin Extended set for ă, â, î, ș, ț, and npm audit covers them. The user chose them over committing font files by hand.
+- **Rejected:** Google Fonts links (blocked by the CSP, and a third-party request per visit); font files committed by hand (no dependency, but a manual update path).
+- **Evidence:** frontend/package.json, frontend/src/index.css:1
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-016 · The theme follows the device's light or dark setting
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** The app has no theme switch. Every color token is light-dark(light, dark) and :root declares color-scheme: light dark, so the device's setting picks the theme; light when it has none. data-theme="light" or "dark" on <html> forces one (the mocks and screenshots use it).
+- **Why:** The user's choice: dark mode where people want it, without a control nobody asked for. One token per color keeps the two themes from drifting apart.
+- **Rejected:** always light; a theme switch on screen (not requested).
+- **Evidence:** frontend/src/styles/tokens.css
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-07
+
