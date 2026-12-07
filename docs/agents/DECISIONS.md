@@ -13,6 +13,7 @@
 - D-004 · Sanctum session cookies for login; bcrypt passwords
 - D-005 · Bilingual UI: Romanian (default) and English
 - D-006 · Deploy pipeline: green CI on main → GHCR → restricted SSH deploy → live smoke test
+- D-007 · OpenStreetMap for addresses, maps and route distances
 
 ---
 
@@ -73,4 +74,14 @@
 - **Rejected:** building on the VM (slow on 1 GB RAM); the VM polling for new versions (more moving parts, no smoke result in GitHub); SSH open only to GitHub's IP ranges (hundreds of changing ranges); repository-level secrets (every job could read them).
 - **Evidence:** .github/workflows/deploy.yml, deploy/deploy.sh:8, scripts/test-deploy-sh.sh, docs/DEPLOY.md
 - **Source:** user · confidence high
+
+## D-007 · OpenStreetMap for addresses, maps and route distances
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** Addresses are geocoded with OpenStreetMap's Nominatim, at most one request per second, and every result is cached so an address is never looked up twice. Route distances are estimated from the straight-line distance between points; no outside routing service. Maps (zone drawing, the courier's route) use OpenStreetMap tiles; the courier's "Navigate" opens the phone's map app.
+- **Why:** The user's choice: free, no account, no API key to keep secret, nothing billed. The brief allows estimated distances and asks for a geocoding cache; estimated distances keep the route heuristic testable offline.
+- **Rejected:** Google Maps Platform (billing account and a secret API key, though it finds Romanian addresses more reliably).
+- **Evidence:** user decision 2026-12-07; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-07
 

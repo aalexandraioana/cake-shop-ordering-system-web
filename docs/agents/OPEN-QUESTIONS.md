@@ -17,7 +17,7 @@
 - Q-006 · Which products are perishable, and what is their maximum transport time? · _investigating_
 - Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered? · _investigating_
 - Q-008 · Which holidays block or raise capacity, and by how much? · _investigating_
-- Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
+- Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)? · _answered_
 - Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)? · _answered_
 - Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)? · _answered_
 - Q-012 · How do we take screenshots of the app?
@@ -78,9 +78,9 @@
 - **Who answers:** the shop owner (interview)
 - **From the interview (2026-12-07, interview-notes.md):** Q15: "zona Sibiu, Selimbar, eventual Cisnadie, mai departe nu". Q16: "intre 12-15 pentru comenzi standard facute cu 2-3 zile inainte". Q1: pickup is offered ("posibilitatea de preluare din cofetarie sau livrare la domiciliu").
 - **Follow-up (2026-12-07, the user):** Cisnadie: "in". Fee: "delivery is not free". Window limit: "maximum 10 deliveries, more only if they're really close by; if they're more spread out, could be 4 or 5". Shop hours (pickup): "tuesday - saturday from 10 am to 6 pm and on sundays only until 2 pm".
-- **Proposed answer:** zones Sibiu, Șelimbăr, Cisnădie, free delivery; window 12-15 Tuesday to Saturday, 10-13 on Sunday, none on Monday; at most 10 deliveries in it, and only as many as the ordered route fits in the window; pickup during shop hours.
+- **Proposed answer:** zones Sibiu, Șelimbăr, Cisnădie, free delivery; window 12-15 Tuesday to Saturday (Tuesday orders are produced on Monday, while the shop is closed to customers), 10-13 on Sunday, none on Monday; at most 10 deliveries in it, and only as many as the ordered route fits in the window; pickup during shop hours.
 - **Follow-up 2 (2026-12-07, the user):** fee: "the delivery fee is free actually" (replaces "delivery is not free"); "no deliveries on monday either, also deliveries on sunday from 10-13".
-- **Still needed:** whether Tuesday deliveries exist, since they would be made on Monday, when the shop is closed.
+- **Follow-up 3 (2026-12-07, the user):** "yes, there are deliveries on tuesdays".
 
 ## Q-008 · Which holidays block or raise capacity, and by how much?
 - **Status:** investigating
@@ -91,10 +91,12 @@
 - **Proposed answer:** the owner blocks dates in the app each year; on busy days the owner raises capacity, up to double; orders for busy days need 4 days' notice (the high end, to protect capacity).
 
 ## Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
-- **Status:** open
+- **Status:** answered 2026-12-07
 - **Blocks:** address validation, route ordering, External contracts
 - **Who answers:** user
-- **Follow-up (2026-12-07, the user):** "i don't know about the map".
+- **Follow-up (2026-12-07, the user):** "i don't know about the map"; after the recommendation: "okay, then OpenStreetMap it is".
+- **Answer:** OpenStreetMap: Nominatim geocoding with a cache, estimated straight-line distances, OSM map tiles.
+- **Recorded as:** D-007
 
 ## Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)?
 - **Status:** answered 2026-12-07
