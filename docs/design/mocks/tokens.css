@@ -15,7 +15,7 @@
   --color-accent: #A8B89A;        /* salvie: decorative fills */
   --color-gold: #B8955A;          /* decorative only: rules, ornaments, never text */
   --color-gold-strong: #84652A;   /* antique gold: text, icons, focus ring */
-  --color-border: #8A957F;        /* input borders */
+  --color-border: #7A8570;        /* input borders, >= 3:1 on bg and surface */
   --color-hairline: #E3D9C6;      /* dividers that carry no meaning */
   --color-error: #9B2C2C;
   --color-focus: #84652A;

@@ -9,7 +9,7 @@ designs:
     source: frontend/src/pages/Login.tsx
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-login.html
-    status: draft
+    status: approved
   - id: DS-cake-home
     kind: screen
     source: frontend/src/pages/Home.tsx
@@ -27,10 +27,10 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-catalog.html
-    status: draft
+    status: approved
   - id: DS-cake-order
     kind: screen
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-order.html
-    status: draft
+    status: approved
