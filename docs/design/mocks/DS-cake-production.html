@@ -70,13 +70,18 @@
   .order.ready .progress { color: var(--color-gold-strong); }
   .order.ready .progress::before { content: "◆ "; }
 
+  /* what the confectioner must know: shown, never ticked */
+  .info { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface-soft); }
+  .info .k { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text); display: block; }
+  .info p { font: italic var(--text-lg) var(--font-display); }
+  .info .photo { display: flex; gap: var(--space-3); align-items: center; }
+  .info .thumb { display: block; width: 72px; height: 54px; background: linear-gradient(160deg, var(--color-bg), var(--color-accent)); }
   .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
   .checks label { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-3); align-items: start; min-height: var(--hit-target); padding: var(--space-2) 0; cursor: pointer; font-size: var(--text-lg); }
   .checks input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--color-primary); }
   .checks input:checked + span { color: var(--color-text-muted); text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
   .checks .k { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); display: block; }
   .checks q { font-style: italic; quotes: "„" "”"; }
-  .checks .thumb { display: inline-block; width: 64px; height: 48px; margin-top: var(--space-2); background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent)); }
 
   .empty { padding: var(--space-7) var(--space-5); border: var(--rule) dashed var(--color-gold); text-align: center; display: grid; gap: var(--space-2); justify-items: center; }
   .empty p { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
@@ -105,7 +110,8 @@
 <!-- From the interview and the ledger: what is made today is delivered tomorrow (D-009); the board shows today and
      tomorrow, the earliest deadline first ("comenzile in curs, cu prioritate cele pentru maine si poimaine");
      capacity 20 cakes and 50 boxes per category (D-009); confectioners and the owner see it (D-014).
-     Each order's checklist is the order's own parts (the user's choice, 2026-12-07). Orders show a number, not the
+     Each order's checklist holds only what gets made: the product, the message, the figurines (the user, 2026-12-07);
+     notes and the inspiration photo are information, shown in a "good to know" block and never ticked. Orders show a number, not the
      customer's name: the kitchen doesn't need personal data.
      EXAMPLE DATA: the order numbers, products, counts, messages and notes below are placeholders, not real orders (Q-018). -->
 <main class="wrap">
@@ -145,7 +151,7 @@
           <h3>Nume tort · 2,5 kg</h3>
           <ul class="checks">
             <li><label><input type="checkbox" checked><span><span class="k">Tort</span>Nume tort, 2,5 kg</span></label></li>
-            <li><label><input type="checkbox"><span><span class="k">Mesaj pe tort</span><q>La mulți ani, Ana!</q></span></label></li>
+            <li><label><input type="checkbox"><span><span class="k">Mesajul scris pe tort</span><q>La mulți ani, Ana!</q></span></label></li>
           </ul>
           <p class="progress" aria-live="polite"></p>
         </li>
@@ -155,12 +161,14 @@
             <span class="no label">Nr. 1038</span>
           </div>
           <h3>Nume tort cu un nume mai lung, pe două rânduri · 3,0 kg</h3>
+          <div class="info">
+            <div><span class="k">Observații</span><p>Fără nuci, vă rog.</p></div>
+            <div class="photo"><a class="thumb" href="#" aria-label="Deschide fotografia de inspirație"></a><span class="k">Fotografie de inspirație</span></div>
+          </div>
           <ul class="checks">
             <li><label><input type="checkbox" checked><span><span class="k">Tort</span>Nume tort cu un nume mai lung, pe două rânduri, 3,0 kg</span></label></li>
-            <li><label><input type="checkbox" checked><span><span class="k">Mesaj pe tort</span><q>Pentru cea mai bună bunică din lume, cu drag de la toți nepoții</q></span></label></li>
-            <li><label><input type="checkbox"><span><span class="k">Figurine</span>da</span></label></li>
-            <li><label><input type="checkbox"><span><span class="k">Fotografie de inspirație</span>văzută<br><a class="thumb" href="#" aria-label="Deschide fotografia de inspirație"></a></span></label></li>
-            <li><label><input type="checkbox"><span><span class="k">Observații</span>Fără nuci, vă rog.</span></label></li>
+            <li><label><input type="checkbox" checked><span><span class="k">Mesajul scris pe tort</span><q>Pentru cea mai bună bunică din lume, cu drag de la toți nepoții</q></span></label></li>
+            <li><label><input type="checkbox"><span><span class="k">Figurinele puse</span>figurine pentru copii</span></label></li>
           </ul>
           <p class="progress" aria-live="polite"></p>
         </li>
@@ -199,7 +207,7 @@
           <h3>Nume tort · 1,5 kg</h3>
           <ul class="checks">
             <li><label><input type="checkbox"><span><span class="k">Tort</span>Nume tort, 1,5 kg</span></label></li>
-            <li><label><input type="checkbox"><span><span class="k">Figurine</span>da</span></label></li>
+            <li><label><input type="checkbox"><span><span class="k">Figurinele puse</span>figurine pentru copii</span></label></li>
           </ul>
           <p class="progress" aria-live="polite"></p>
         </li>
@@ -209,9 +217,11 @@
             <span class="no label">Nr. 1044</span>
           </div>
           <h3>Nume prăjitură · 3 cutii</h3>
+          <div class="info">
+            <div><span class="k">Observații</span><p>Pentru o aniversare la birou.</p></div>
+          </div>
           <ul class="checks">
             <li><label><input type="checkbox"><span><span class="k">Prăjituri</span>Nume prăjitură, 3 cutii</span></label></li>
-            <li><label><input type="checkbox"><span><span class="k">Observații</span>Pentru o aniversare la birou.</span></label></li>
           </ul>
           <p class="progress" aria-live="polite"></p>
         </li>
