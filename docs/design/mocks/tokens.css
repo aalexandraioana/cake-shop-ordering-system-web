@@ -1,5 +1,5 @@
-/* Proposed design tokens (Q-013: premium, elegant; direction 2026-12-06: classic boutique, inspired by the user's references (Nutmeg & Ginger, Affans Bakery, Angeline Cakes); vernil, salvie, gold, beige).
-   Status: PROPOSAL, used by the mocks only. The app gets them once DESIGN.md's token tables are approved.
+/* Design tokens (Q-013: premium, elegant; direction 2026-12-06: classic boutique, inspired by the user's references (Nutmeg & Ginger, Affans Bakery, Angeline Cakes); vernil, salvie, gold, beige).
+   Status: approved 2026-12-07 (DESIGN.md → Tokens). The app copies these when its screens are restyled.
    Theme: light by default; [data-theme="dark"] switches to dark (mocks: add ?theme=dark to the URL). */
 
 :root {
@@ -44,7 +44,7 @@
 
   /* radius, shadow, motion */
   --radius-sm: 0;        /* flat, like the references: no rounded cards or buttons */
-  --radius-pill: 999px;  /* only the language toggle */
+  --radius-pill: 999px;  /* only the mock theme switch */
   --rule: 1px;
   --duration-fast: 150ms;
   --duration-base: 250ms;

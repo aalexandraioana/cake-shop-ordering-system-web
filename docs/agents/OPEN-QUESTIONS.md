@@ -126,7 +126,7 @@
 - **Blocks:** design tokens in docs/design/DESIGN.md, every screen
 - **Who answers:** user / the shop owner
 - **Answer:** the user, from the shop: "we can use their product photos and they have a logo. they would like the feeling of the website to be premium, elegant, luxurious, with colors such as vernil, salve, gold, beige" (salve read as salvie, sage).
-- **Recorded as:** proposed tokens in docs/design/mocks/tokens.css, pending approval into DESIGN.md
+- **Recorded as:** docs/design/DESIGN.md → Tokens (approved 2026-12-07)
 
 ## Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)?
 - **Status:** answered 2026-12-07
