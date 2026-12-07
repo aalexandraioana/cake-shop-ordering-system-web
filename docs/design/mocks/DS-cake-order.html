@@ -91,12 +91,14 @@
   .cal .dow { text-align: center; color: var(--color-text-muted); padding-bottom: var(--space-2); }
   .day { display: grid; align-content: center; justify-items: center; min-height: 56px; padding: 0; border: var(--rule) solid transparent; background: none;
     color: var(--color-text); font: var(--text-lg) var(--font-display); cursor: pointer; }
-  .day small { font: italic 0.75rem var(--font-display); color: var(--color-text-muted); line-height: 1; }
+  .day .n { font-variant-numeric: lining-nums tabular-nums; }
+  .day small { font: italic var(--text-sm) var(--font-display); color: var(--color-text-muted); line-height: 1; }
   .day:hover:not([aria-disabled="true"]) { border-color: var(--color-gold); }
   .day[aria-disabled="true"] { color: var(--color-text-muted); cursor: not-allowed; }
-  .day[aria-disabled="true"] .n { text-decoration: line-through; text-decoration-color: var(--color-hairline); }
+  .day[aria-disabled="true"] .n { text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
   .day[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
   .day[aria-pressed="true"] small { color: var(--color-on-primary); }
+  .legend .swatch { display: inline-block; width: 0.8em; height: 0.8em; background: var(--color-primary); vertical-align: -0.05em; }
   .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
   .when { display: flex; gap: var(--space-3); align-items: baseline; padding: var(--space-4); background: var(--color-surface-soft); }
   .when .label { color: var(--color-text-muted); }
@@ -104,9 +106,10 @@
 
   /* estimate */
   .summary { padding: var(--space-6) 0 0; border-top: var(--rule) solid var(--color-hairline); display: grid; gap: var(--space-4); }
-  .summary dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-5); font-size: var(--text-lg); }
+  .summary dl { margin: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-2) var(--space-5); font-size: var(--text-lg); }
+  .summary dl .rule { grid-column: 1 / -1; height: var(--rule); margin: var(--space-2) 0; background: var(--color-hairline); }
   .summary dd { margin: 0; text-align: right; font-style: italic; }
-  .summary .total { padding-top: var(--space-3); border-top: var(--rule) solid var(--color-hairline); font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; align-self: end; }
+  .summary .total { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
   .summary dd.total { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); text-transform: none; letter-spacing: 0; }
   .summary .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
   .summary .btn { width: 100%; }
@@ -212,7 +215,7 @@
             </div>
             <div class="cal label" id="cal" role="group" aria-labelledby="month"></div>
           </div>
-          <p class="legend"><span>◆ zi aleasă</span><span>complet — ziua e plină</span><span>închis — nu livrăm</span><span><s>tăiat</s> — prea devreme</span></p>
+          <p class="legend"><span><span class="swatch" aria-hidden="true"></span> zi aleasă</span><span>complet — ziua e plină</span><span>închis — nu livrăm</span><span><s>tăiat</s> — prea devreme</span></p>
           <div class="when" aria-live="polite"><span class="label" id="when-label">Livrare</span><strong id="when"></strong></div>
         </fieldset>
 
@@ -222,7 +225,7 @@
             <dt id="sum-weight">Tort, 2,0 kg</dt><dd>— lei</dd>
             <dt id="sum-fig-t" hidden>Figurine</dt><dd id="sum-fig" hidden>35 lei</dd>
             <dt id="sum-how">Livrare</dt><dd>gratuită</dd>
-            <dt class="total">Total estimat</dt><dd class="total">≈ — lei</dd>
+            <div class="rule" aria-hidden="true"></div><dt class="total">Total estimat</dt><dd class="total">≈ — lei</dd>
           </dl>
           <p class="note">Prețul final se stabilește la livrare, după greutatea reală a tortului, și poate varia ușor. Poți modifica sau anula comanda până cu o zi înainte.</p>
           <button class="btn btn-primary" type="submit">Trimite comanda</button>
