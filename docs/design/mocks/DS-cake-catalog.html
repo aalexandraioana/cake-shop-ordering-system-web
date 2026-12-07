@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-catalog · Catalog (mock, draft)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-5); }
+  @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+  /* header: menu left, logo centered, language and account right; one gold hairline */
+  header { border-bottom: var(--rule) solid var(--color-hairline); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 88px; }
+  .bar nav { display: none; gap: var(--space-6); }
+  .bar nav a { text-decoration: none; padding: var(--space-3) 0; color: var(--color-text-muted); }
+  .bar nav a[aria-current="page"] { color: var(--color-text); border-bottom: var(--rule) solid var(--color-gold-strong); }
+  .bar .logo-slot { width: 148px; height: 56px; }
+  .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
+  .bar .account { display: none; color: var(--color-text-muted); }
+  .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
+  @media (min-width: 900px) { .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } }
+  @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } .bar .logo-slot { width: 116px; height: 48px; justify-self: center; } }
+
+  /* hero: a script accent word over a caps heading, diamond, italic line */
+  .hero { padding: var(--space-8) 0 var(--space-6); text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
+  .hero .titlerow { display: grid; justify-items: center; gap: var(--space-3); }
+  .hero .cake-art { width: 76px; }
+  .hero .titlerow > div { display: grid; justify-items: center; }
+  .hero .script { font-size: 3rem; margin-bottom: var(--space-4); position: relative; z-index: 1; }
+  .hero h1 { font-size: 3.25rem; }
+  @media (min-width: 600px) { .hero .script { font-size: var(--text-script); } .hero h1 { font-size: var(--text-3xl); } }
+  .hero p { max-width: 52ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+  /* categories: quiet uppercase words, the current one underlined in gold */
+  .cats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-6); padding-bottom: var(--space-7); }
+  .cats button { min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-text-muted); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+  .cats button[aria-pressed="true"] { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-gold-strong); text-underline-offset: 8px; }
+
+  /* products: no cards, the photo leads; centered name, italic details */
+  .grid { list-style: none; margin: 0; padding: 0 0 var(--space-8); display: grid; gap: var(--space-7) var(--space-6);
+          grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .product { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+  .product .ph { width: 100%; aspect-ratio: 4 / 5; margin-bottom: var(--space-4); }
+  .product:hover .ph .img, .product:focus-within .ph .img { transform: scale(1.05); }
+
+  /* how it works: three gold line icons on a vernil band */
+  .how { background: var(--color-surface-soft); padding: var(--space-8) 0; }
+  .how h2 { text-align: center; font-size: var(--text-2xl); }
+  .how .diamond { margin: var(--space-4) 0 var(--space-7); }
+  .how ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-7); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); text-align: center; }
+  .how li { display: grid; justify-items: center; gap: var(--space-3); }
+  .how .icon { width: 72px; height: 72px; }
+  .how h3 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+  .how p { color: var(--color-text); max-width: 30ch; }
+  .product h2 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; line-height: 1.5; }
+  .product .meta { color: var(--color-text-muted); }
+  .product .price { color: var(--color-gold-strong); font-size: var(--text-lg); }
+
+  footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
+  footer .diamond { margin-bottom: var(--space-3); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <nav class="label" aria-label="Principal">
+      <a href="#" aria-current="page">Catalog</a>
+      <a href="#">Comenzile mele</a>
+    </nav>
+    <button class="menu-btn label" type="button" aria-label="Meniu">☰ Meniu</button>
+    <span class="logo-slot">Logo</span>
+    <div class="right">
+      <span class="account label">Contul meu</span>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="label rise" style="color: var(--color-text-muted)">Comandă online</span>
+    <div class="titlerow">
+      <svg class="art draw cake-art" viewBox="0 0 80 66" aria-hidden="true"><g style="--d:.2s"><path pathLength="1" d="M8 50 Q40 56 72 50"/><path pathLength="1" d="M40 53 V60"/><path pathLength="1" d="M29 62 Q40 58 51 62"/></g><g style="--d:.7s"><path pathLength="1" d="M18 31 V49"/><path pathLength="1" d="M62 31 V49"/><path pathLength="1" d="M18 31 Q40 23 62 31 Q40 37 18 31Z"/></g><g style="--d:1.2s"><path class="soft" pathLength="1" d="M18 33 q2.75 7 5.5 0 q2.75 9 5.5 0 q2.75 5 5.5 0 q2.75 8 5.5 0 q2.75 6 5.5 0 q2.75 9 5.5 0 q2.75 5 5.5 0 q2.75 7 5.5 0"/></g><g style="--d:1.6s"><circle pathLength="1" cx="28" cy="28" r="1.6"/><circle pathLength="1" cx="52" cy="28" r="1.6"/><circle pathLength="1" cx="40" cy="22" r="3.2"/><path pathLength="1" d="M40 19 q2 -7 8 -9"/></g></svg>
+      <div>
+        <span class="script write" aria-hidden="true">alege cu drag</span>
+        <h1 class="caps rise" style="--d: 0.4s">Catalog</h1>
+      </div>
+    </div>
+    <div class="diamond grow" aria-hidden="true">◆</div>
+    <p class="italic rise" style="--d: 1s">Comanzi cu cel puțin două zile înainte și vezi doar datele în care îl putem pregăti.</p>
+  </section>
+
+  <div class="cats label" role="group" aria-label="Categorii">
+    <button type="button" aria-pressed="true">Toate</button>
+    <button type="button" aria-pressed="false">Torturi</button>
+    <button type="button" aria-pressed="false">Prăjituri</button>
+    <button type="button" aria-pressed="false">Tarte</button>
+    <button type="button" aria-pressed="false">Eclere</button>
+  </div>
+
+  <!-- Categories, price per 100 g and the 2-day notice come from the interview (Q-015, Q-017). Names, photos and prices are placeholders until the shop sends its menu (Q-017). -->
+  <ul class="grid">
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume tort</h2>
+      <p class="meta italic">Tort · de la 1,5 kg</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="DS-cake-order.html">Comandă</a></li>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume tort cu un nume mai lung, pe două rânduri</h2>
+      <p class="meta italic">Tort · de la 1,5 kg</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="DS-cake-order.html">Comandă</a></li>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume prăjitură</h2>
+      <p class="meta italic">Prăjituri · la cutie</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="#">Comandă</a></li>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume tartă</h2>
+      <p class="meta italic">Tarte · la cutie</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="#">Comandă</a></li>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume ecler</h2>
+      <p class="meta italic">Eclere · la cutie</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="#">Comandă</a></li>
+    <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume tort</h2>
+      <p class="meta italic">Tort · de la 1,5 kg</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="DS-cake-order.html">Comandă</a></li>
+  </ul>
+</main>
+
+<section class="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <h2 id="how-title" class="caps on-scroll">Cum comanzi</h2>
+    <div class="diamond on-scroll" aria-hidden="true">◆</div>
+    <ol>
+      <li class="on-scroll"><svg class="art draw icon" viewBox="0 0 48 48" aria-hidden="true" style="--d:0.2s"><path pathLength="1" d="M6 40 H42"/><rect pathLength="1" x="10" y="28" width="28" height="12"/><rect pathLength="1" x="15" y="18" width="18" height="10"/><path pathLength="1" d="M24 18 V12"/><path pathLength="1" d="M24 6 C22 8.5 22 11 24 11 C26 11 26 8.5 24 6Z"/><path class="soft" pathLength="1" d="M15 21 q3 3 6 0 q3 3 6 0 q3 3 6 0"/><path class="soft" pathLength="1" d="M10 31 q3.5 3 7 0 q3.5 3 7 0 q3.5 3 7 0 q3.5 3 7 0"/></svg><h3>Alegi și configurezi</h3><p class="italic">Greutatea, mesajul de pe tort, figurinele și o fotografie de inspirație.</p></li>
+      <li class="on-scroll"><svg class="art draw icon" viewBox="0 0 48 48" aria-hidden="true" style="--d:0.4s"><rect pathLength="1" x="8" y="12" width="32" height="28" rx="2"/><path pathLength="1" d="M8 20 H40"/><path pathLength="1" d="M16 8 V15"/><path pathLength="1" d="M32 8 V15"/><path class="soft" pathLength="1" d="M17 30 l5 5 l10 -10"/></svg><h3>Alegi data</h3><p class="italic">Vezi doar datele și ferestrele în care îl putem pregăti.</p></li>
+      <li class="on-scroll"><svg class="art draw icon" viewBox="0 0 48 48" aria-hidden="true" style="--d:0.6s"><path pathLength="1" d="M12 16 C12 9 22 9 22 16 C22 22 17 27 17 27 C17 27 12 22 12 16Z"/><circle pathLength="1" cx="17" cy="16" r="2"/><path class="soft" pathLength="1" d="M17 31 C17 41 36 40 36 30"/><path pathLength="1" d="M32 24 C32 19 40 19 40 24 C40 28 36 31 36 31 C36 31 32 28 32 24Z"/></svg><h3>Primești comanda</h3><p class="italic">Livrare gratuită în Sibiu, Șelimbăr și Cisnădie, sau ridicare de la cofetărie.</p></li>
+    </ol>
+  </div>
+</section>
+
+<footer>
+  <div class="diamond" aria-hidden="true">◆</div>
+  <p class="label">Comenzi cofetărie</p>
+</footer>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark for review and screenshots.
+  const q = new URLSearchParams(location.search), root = document.documentElement;
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  // Entrance on scroll, staggered by column.
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.15 });
+  document.querySelectorAll('.on-scroll').forEach((el, i) => { el.style.setProperty('--d', (i % 3) * 0.12 + 's'); io.observe(el); });
+  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+</script>
+</body>
+</html>

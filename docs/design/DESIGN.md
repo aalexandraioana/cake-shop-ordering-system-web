@@ -98,31 +98,79 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none
-- Token source in code: none yet (Q-002, Q-013)
+- Token source in code: `docs/design/mocks/tokens.css` until the app has its own copy (approved 2026-12-07); fonts are self-hosted, never loaded from Google
 
 ## Tokens
-No tokens yet: there is no UI code and no visual identity (Q-013). Fill these tables
-from the token source when it exists. Until then a new token is a PROPOSAL.
+Approved 2026-12-07 with the DS-cake-login, DS-cake-catalog and DS-cake-order mocks. Direction:
+classic boutique (Q-013: premium, elegant; vernil, salvie, gold, beige). Light is the default;
+`[data-theme="dark"]` switches to dark. A new or changed token is a PROPOSAL.
+
+**Rules for these tokens**
+- `--color-gold` is decoration only and never carries text; gold text uses `--color-gold-strong`.
+- The script font sets one accent word of at least 40 px, never a whole heading or body text.
+- Flat: no shadows, no rounded corners; separate with hairlines and space.
 
 ### Color
 | Token | Light | Dark | Use |
 |---|---|---|---|
+| `--color-bg` | `#F6F1E7` | `#161B17` | page background (beige) |
+| `--color-surface` | `#FFFCF5` | `#1F2620` | inputs, raised areas (ivory) |
+| `--color-surface-soft` | `#D7E6C3` | `#2A3527` | soft panels, the "Cum comanzi" band, the delivery box (vernil) |
+| `--color-text` | `#2A3329` | `#EFE7D8` | text |
+| `--color-text-muted` | `#5E6A5B` | `#B3BBA9` | secondary text, hints, labels |
+| `--color-primary` | `#4E6A4C` | `#A8BF96` | main buttons, the chosen day (deep salvie) |
+| `--color-primary-hover` | `#3F583E` | `#BCD0AA` | main button hover |
+| `--color-on-primary` | `#FFFCF5` | `#161B17` | text on primary |
+| `--color-accent` | `#A8B89A` | `#6F8662` | decorative fills, photo placeholders (salvie) |
+| `--color-gold` | `#B8955A` | `#D2AF6E` | decoration only: hairlines, diamonds, dashed frames; never text |
+| `--color-gold-strong` | `#84652A` | `#D2AF6E` | gold text, prices, line art, icons, outline buttons (antique gold) |
+| `--color-border` | `#7A8570` | `#7D8875` | input borders (≥ 3:1) |
+| `--color-hairline` | `#E3D9C6` | `#343D33` | dividers that carry no meaning |
+| `--color-error` | `#9B2C2C` | `#F0A3A3` | errors (with a word, never colour alone) |
+| `--color-focus` | `#84652A` | `#D2AF6E` | focus ring |
 
 ### Typography
 | Token | Family | Size / line height | Weight | Use |
 |---|---|---|---|---|
+| `--font-script` | Pinyon Script | `--text-script` 72 px (48 px under 600 px) / 1 | 400 | one accent word above a heading, ≥ 40 px, never a whole heading; `aria-hidden` when decorative |
+| `--font-display` | Cormorant Garamond | `--text-3xl` 72, `--text-2xl` 40, `--text-xl` 28 / `--leading-display` 1.15 | 500 | uppercase headings (`--tracking-display` 0.06em); italic for prices and short lines |
+| `--font-body` | Cormorant Garamond | `--text-md` 19 px / `--leading-body` 1.5 (also `--text-lg` 22) | 400 | body text, inputs (Cormorant reads small, so a larger base) |
+| `--font-label` | Montserrat | `--text-xs` 12 px, `--text-sm` 14 px | 500 / 600 | nav, labels, buttons, product names: uppercase, `--tracking-caps` 0.18em |
 
 ### Spacing
 | Token | Value |
 |---|---|
+| `--space-1` | 4 px |
+| `--space-2` | 8 px |
+| `--space-3` | 12 px |
+| `--space-4` | 16 px |
+| `--space-5` | 24 px |
+| `--space-6` | 32 px |
+| `--space-7` | 48 px |
+| `--space-8` | 64 px |
 
 ### Radius, shadow, motion
 | Token | Value | Use |
 |---|---|---|
+| `--radius-sm` | 0 | buttons, fields, panels: flat corners |
+| `--radius-pill` | 999px | only the mock's theme switch |
+| `--rule` | 1px | gold hairlines, outlines; outline buttons add a second line 3 px out |
+| shadow | none | the design is flat; depth comes from hairlines and photos |
+| `--hit-target` | 44px | minimum touch target |
+| `--duration-fast` | 150ms | hover colour changes |
+| `--duration-base` | 250ms | small movements (link arrow) |
+| `--duration-slow` | 900ms | fade-up of sections and products, photo zoom on hover |
+| `--duration-reveal` | 1600ms | the script word "writing", line art drawing itself |
+| `--duration-ambient` | 14s | slow zoom on a large photo |
+| `--ease-elegant` | cubic-bezier(0.22, 0.61, 0.36, 1) | all entrances |
+| reduced motion | every duration 0 | `prefers-reduced-motion: reduce` shows everything at once, no movement |
 
 ### Breakpoints / window sizes
 | Name | Min | Max |
 |---|---|---|
+| phone | 0 | 599 px |
+| tablet | 600 px | 899 px |
+| desktop | 900 px | — (content max 1200 px) |
 
 ## Hard-coded values found (to migrate)
 | path:line | Value | Should be |

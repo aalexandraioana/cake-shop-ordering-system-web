@@ -1,0 +1,108 @@
+/* Shared styles for the mocks. Tokens only (tokens.css): no raw colors or font names here.
+   Direction: classic boutique — flat, airy, photo-led; caps headings with one script accent word,
+   italic serif text, gold hairlines and diamonds. */
+*, *::before, *::after { box-sizing: border-box; }
+html { overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--text-md) / var(--leading-body) var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+/* mock-only: theme switch for reviewing, not part of the design */
+.mock-bar { position: fixed; right: var(--space-3); bottom: var(--space-3); z-index: 10; }
+.mock-bar button { min-height: 32px; padding: 0 var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-pill);
+  background: var(--color-surface); color: var(--color-text); font: var(--text-xs) var(--font-label); cursor: pointer; }
+
+/* type helpers */
+.label { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.caps { font-family: var(--font-display); font-weight: 500; text-transform: uppercase; letter-spacing: var(--tracking-display); line-height: 1; }
+.script { font-family: var(--font-script); font-weight: 400; line-height: 1; color: var(--color-gold-strong); }
+.italic { font-family: var(--font-display); font-style: italic; }
+
+/* gold diamond between hairlines (◆) */
+.diamond { display: flex; align-items: center; justify-content: center; gap: var(--space-3); color: var(--color-gold); font-size: 10px; }
+.diamond::before, .diamond::after { content: ""; width: 56px; height: var(--rule); background: var(--color-gold); }
+
+/* brand */
+.logo-slot { display: inline-grid; place-items: center; border: var(--rule) dashed var(--color-gold); color: var(--color-gold-strong);
+  font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+
+/* language toggle (DS-cake-language-toggle): quiet text, the current one underlined in gold */
+.lang { display: inline-flex; align-items: center; gap: var(--space-1); }
+.lang button { min-width: var(--hit-target); min-height: var(--hit-target); border: 0; background: transparent; cursor: pointer;
+  color: var(--color-text-muted); font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); }
+.lang button[aria-pressed="true"] { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-gold-strong); text-underline-offset: 6px; }
+.lang .sep { color: var(--color-gold); }
+
+/* buttons: flat, uppercase, spaced */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3);
+  min-height: 52px; padding: 0 var(--space-6); border: var(--rule) solid transparent; border-radius: var(--radius-sm);
+  font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; text-decoration: none; cursor: pointer;
+  transition: background var(--duration-fast) ease, color var(--duration-fast) ease; }
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn-primary:hover { background: var(--color-primary-hover); }
+/* gold double outline, like the references' secondary buttons */
+.btn-outline { color: var(--color-gold-strong); border-color: var(--color-gold-strong); outline: var(--rule) solid var(--color-gold-strong); outline-offset: 3px; background: transparent; }
+.btn-outline:hover { background: var(--color-surface-soft); }
+/* text link with a long thin arrow */
+.arrow-link { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--hit-target); text-decoration: none;
+  color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
+.arrow-link::after { content: ""; width: 40px; height: var(--rule); background: currentColor; transition: width var(--duration-base) ease; }
+.arrow-link:hover::after { width: 64px; }
+
+/* fields: underline only */
+.field { display: grid; gap: var(--space-1); }
+.field label { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); }
+.field input { min-height: var(--hit-target); padding: 0; border: 0; border-bottom: var(--rule) solid var(--color-border); border-radius: 0;
+  background: transparent; color: var(--color-text); font: var(--text-lg) var(--font-display); }
+.field input:focus-visible { outline: none; border-bottom: 2px solid var(--color-focus); }
+
+.alert { display: flex; gap: var(--space-3); padding: var(--space-3) 0; border-top: var(--rule) solid var(--color-error); border-bottom: var(--rule) solid var(--color-error);
+  color: var(--color-text); font: italic var(--text-md) var(--font-display); }
+.alert strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-error); display: block; margin-bottom: 2px; }
+
+/* photo placeholder: the shop's photos replace these (.img is the photo, so it can zoom) */
+.ph { position: relative; overflow: hidden; }
+.ph .img { position: absolute; inset: 0; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent));
+  transition: transform var(--duration-slow) var(--ease-elegant); }
+.ph::after { content: attr(data-label); position: absolute; left: var(--space-4); bottom: var(--space-3);
+  font: italic var(--text-sm) var(--font-display); color: var(--color-text); }
+
+/* ---------- line art (gold, drawn with thin strokes) ---------- */
+.art { fill: none; stroke: var(--color-gold-strong); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.art .soft { stroke: var(--color-gold); }
+
+/* ---------- motion ---------- */
+/* the script word appears as if written, left to right */
+/* the clip reaches past the word's box so descenders (g, j) and swashes are never cut */
+.write { clip-path: inset(-40% 100% -40% -10%); animation: write var(--duration-reveal) var(--ease-elegant) 0.2s forwards; }
+@keyframes write { to { clip-path: inset(-40% -10% -40% -10%); } }
+/* line art draws itself (paths have pathLength="1") */
+.draw path, .draw line, .draw circle, .draw rect { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--duration-reveal) var(--ease-elegant) var(--d, 0.3s) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+/* the diamond's hairlines grow from the center */
+.diamond.grow::before { transform-origin: right; }
+.diamond.grow::after { transform-origin: left; }
+.diamond.grow::before, .diamond.grow::after { transform: scaleX(0); animation: grow var(--duration-slow) var(--ease-elegant) 0.9s forwards; }
+@keyframes grow { to { transform: scaleX(1); } }
+/* entrance on load */
+.rise { opacity: 0; transform: translateY(14px); animation: rise var(--duration-slow) var(--ease-elegant) var(--d, 0s) forwards; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+/* entrance on scroll: the script adds .in (with a small stagger) when the element enters the screen */
+.on-scroll { opacity: 0; transform: translateY(24px); transition: opacity var(--duration-slow) var(--ease-elegant), transform var(--duration-slow) var(--ease-elegant); transition-delay: var(--d, 0s); }
+.on-scroll.in { opacity: 1; transform: none; }
+/* slow, barely-there zoom for a large photo */
+.ambient .img { animation: ambient var(--duration-ambient) ease-in-out infinite alternate; }
+@keyframes ambient { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .write, .rise, .on-scroll, .draw path, .draw line, .draw circle, .draw rect, .diamond.grow::before, .diamond.grow::after, .ambient .img {
+    animation: none !important; transition: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important; stroke-dashoffset: 0 !important; }
+}
