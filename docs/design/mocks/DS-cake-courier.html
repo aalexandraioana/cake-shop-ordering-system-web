@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-courier · Livrările zilei (mock, draft)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-5); }
+  @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+  /* header: compact, this is a phone screen used in the car */
+  header { border-bottom: var(--rule) solid var(--color-hairline); }
+  .bar { display: flex; justify-content: space-between; align-items: center; min-height: 64px; gap: var(--space-4); }
+  .bar .brand { color: var(--color-gold-strong); }
+
+  .hero { padding: var(--space-6) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
+  .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); position: relative; z-index: 1; }
+  .hero h1 { font-size: var(--text-2xl); }
+  .hero .when { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+
+  .layout { display: grid; gap: var(--space-5); padding-bottom: var(--space-8); }
+  @media (min-width: 900px) { .layout { grid-template-columns: 5fr 6fr; gap: var(--space-7); align-items: start; } .side { position: sticky; top: var(--space-5); } }
+
+  /* map: OpenStreetMap in the app (D-007); a drawn placeholder in the mock */
+  .map { position: relative; aspect-ratio: 4 / 3; background: var(--color-surface-soft); overflow: hidden; }
+  .map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map .road { fill: none; stroke: var(--color-surface); stroke-width: 6; }
+  .map .route { fill: none; stroke: var(--color-gold-strong); stroke-width: 2.5; stroke-dasharray: 6 5; }
+  .map .done { stroke: var(--color-primary); stroke-dasharray: none; }
+  .map .pin circle { fill: var(--color-surface); stroke: var(--color-gold-strong); stroke-width: 1.5; }
+  .map .pin.ok circle { fill: var(--color-primary); stroke: var(--color-primary); }
+  .map .pin.ok text { fill: var(--color-on-primary); }
+  .map .pin.issue circle { fill: var(--color-surface); stroke: var(--color-error); stroke-width: 2; }
+  .map .pin.issue text { fill: var(--color-error); }
+  .map .pin.now circle { fill: var(--color-gold-strong); stroke: var(--color-gold-strong); }
+  .map .pin.now text { fill: var(--color-surface); }
+  .map .pin text { font: 600 11px var(--font-label); fill: var(--color-text); text-anchor: middle; dominant-baseline: central; }
+  .map .shop rect { fill: var(--color-text); }
+  .map .note { position: absolute; left: var(--space-3); bottom: var(--space-2); font: italic var(--text-sm) var(--font-display); color: var(--color-text); }
+
+  /* the day at a glance: numbers in words, bars only repeat them */
+  .glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); padding: var(--space-4) 0; border-bottom: var(--rule) solid var(--color-hairline); text-align: center; }
+  .glance .v { font: italic var(--text-xl) var(--font-display); display: block; }
+  .glance .label { color: var(--color-text-muted); display: block; }
+  .glance .sub { display: block; color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .glance .warn .v { color: var(--color-gold-strong); }
+  .start { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
+  .start p { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .start .btn { width: 100%; }
+
+  /* stops */
+  .stops { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); counter-reset: stop; }
+  .stop { border: var(--rule) solid var(--color-hairline); background: var(--color-surface); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); }
+  .stop .head { display: grid; grid-template-columns: 36px 1fr auto; gap: var(--space-3); align-items: start; }
+  .stop .num { width: 32px; height: 32px; display: grid; place-items: center; border: var(--rule) solid var(--color-gold-strong); border-radius: 50%; color: var(--color-gold-strong); font: 600 var(--text-sm) var(--font-label); }
+  .stop .where { display: grid; gap: 2px; }
+  .stop .addr { font-size: var(--text-lg); line-height: 1.3; }
+  .stop .meta { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .stop .eta { text-align: right; font: italic var(--text-lg) var(--font-display); white-space: nowrap; }
+  .stop .eta small { display: block; font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); font-style: normal; }
+  .stop .what { padding: var(--space-3) var(--space-4); background: var(--color-surface-soft); }
+  .stop .what .k { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; display: block; }
+  .stop .what p { font: italic var(--text-lg) var(--font-display); }
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .actions .btn { min-height: 48px; padding: 0 var(--space-3); }
+  .actions .wide { grid-column: 1 / -1; }
+  .btn-quiet { background: transparent; color: var(--color-text); border-color: var(--color-border); }
+  .btn-quiet:hover { background: var(--color-surface-soft); }
+
+  .stop.current { border-color: var(--color-gold-strong); outline: var(--rule) solid var(--color-gold-strong); outline-offset: 3px; }
+  .stop.current .num { background: var(--color-gold-strong); color: var(--color-surface); }
+  .stop.ok { background: transparent; }
+  .stop.ok .num { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+  .stop.ok .addr { color: var(--color-text-muted); }
+  .stop .status { display: flex; align-items: center; gap: var(--space-3); color: var(--color-primary); font: italic var(--text-md) var(--font-display); }
+  .stop .status .thumb { width: 48px; height: 36px; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent)); }
+  .stop.issue { border-color: var(--color-error); }
+  .stop.issue .num { border-color: var(--color-error); color: var(--color-error); }
+  .stop.issue .status { color: var(--color-error); }
+  .stop.next .what, .stop.next .actions { display: none; }
+
+  /* delivered: a photo at handover (P34 Definition of Done) */
+  dialog { width: min(440px, calc(100% - 2 * var(--space-4))); border: var(--rule) solid var(--color-gold-strong); padding: var(--space-6) var(--space-5); background: var(--color-bg); color: var(--color-text); }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  dialog h2 { font-size: var(--text-xl); text-align: center; }
+  dialog form { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+  dialog .shot { aspect-ratio: 4 / 3; border: var(--rule) dashed var(--color-gold); display: grid; place-items: center; gap: var(--space-2); text-align: center; }
+  dialog .shot svg { width: 44px; height: 44px; }
+  dialog .shot input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  dialog .shot input:focus-visible + label { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+  dialog .hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); text-align: center; }
+  dialog fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+  dialog legend { margin-bottom: var(--space-2); }
+  dialog .check { display: flex; gap: var(--space-3); align-items: center; min-height: var(--hit-target); font-size: var(--text-lg); cursor: pointer; }
+  dialog .check input { width: 20px; height: 20px; accent-color: var(--color-primary); }
+  dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+
+  footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
+  footer .diamond { margin-bottom: var(--space-3); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <span class="brand label">Comenzi cofetărie</span>
+    <div class="lang" role="group" aria-label="Limba">
+      <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
+    </div>
+  </div>
+</header>
+
+<!-- From the brief and the ledger: the day's list, an ordered route, navigation, delivered with a photo, problems
+     ("nu răspunde"); what happens after a problem is not specified yet, so the mock only records it; the route stays in the window (12-15 Tue-Sat, 10-13 Sun) and no product spends more than 2 hours
+     in the car (D-011); "Navighează" opens the phone's map app and the map is OpenStreetMap (D-007); starting the route
+     emails each customer "the courier is on the way" with an estimated time (D-013). The courier is someone from the
+     shop (Q-016). Problems: only "nu răspunde" comes from the brief; anything else is free text.
+     EXAMPLE DATA: addresses, times, order numbers and products are placeholders, not real orders (Q-018).
+     ?state=start shows the day before leaving; ?state=photo opens the delivered dialog. -->
+<main class="wrap">
+  <section class="hero">
+    <span class="label rise" style="color: var(--color-text-muted)">Livrările zilei</span>
+    <span class="script write" aria-hidden="true">drum bun</span>
+    <h1 class="caps rise" style="--d: .3s">Traseu</h1>
+    <p class="when rise" style="--d: .6s">marți, 8 decembrie · 12:00 – 15:00</p>
+  </section>
+
+  <div class="layout">
+    <div class="side rise" style="--d: .5s">
+      <div class="map" aria-label="Harta traseului: cofetăria, apoi opririle de la 1 la 6, în ordine" role="img">
+        <svg viewBox="0 0 400 300" aria-hidden="true">
+          <path class="road" d="M0 70 C120 80 220 40 400 60"/><path class="road" d="M60 0 C80 120 50 200 90 300"/><path class="road" d="M0 210 C150 190 260 240 400 200"/><path class="road" d="M250 0 C240 100 300 200 280 300"/>
+          <path class="route done" d="M70 150 L120 90 L190 70"/>
+          <path class="route" d="M190 70 L260 120 L300 180 L230 230 L130 245"/>
+          <g class="shop"><rect x="62" y="142" width="16" height="16"/></g>
+          <g class="pin ok"><circle cx="120" cy="90" r="12"/><text x="120" y="90">1</text></g>
+          <g class="pin issue"><circle cx="190" cy="70" r="12"/><text x="190" y="70">2</text></g>
+          <g class="pin now"><circle cx="260" cy="120" r="12"/><text x="260" y="120">3</text></g>
+          <g class="pin"><circle cx="300" cy="180" r="12"/><text x="300" y="180">4</text></g>
+          <g class="pin"><circle cx="230" cy="230" r="12"/><text x="230" y="230">5</text></g>
+          <g class="pin"><circle cx="130" cy="245" r="12"/><text x="130" y="245">6</text></g>
+        </svg>
+        <span class="note">hartă OpenStreetMap · ■ cofetăria</span>
+      </div>
+
+      <div class="glance" id="glance">
+        <div><span class="v">1 din 6</span><span class="label">livrate</span><span class="sub">1 problemă</span></div>
+        <div><span class="v">~14:20</span><span class="label">ultima oprire</span><span class="sub">în interval</span></div>
+        <div class="warn"><span class="v">0:52</span><span class="label">în mașină</span><span class="sub">maxim 2:00</span></div>
+      </div>
+      <div class="start" id="start" hidden>
+        <p>Plecare recomandată la 11:40, ca toate opririle să încapă între 12:00 și 15:00 și nimic să nu stea în mașină mai mult de 2 ore. La pornire, fiecare client primește un email cu ora estimată.</p>
+        <button class="btn btn-primary" type="button">Pornesc traseul</button>
+      </div>
+    </div>
+
+    <ol class="stops" aria-label="Opririle, în ordinea traseului">
+      <li class="stop ok on-scroll">
+        <div class="head"><span class="num" aria-hidden="true">1</span>
+          <div class="where"><span class="addr">Strada …, nr. …, Sibiu</span><span class="meta">Nr. 1040 · Nume ecler, 2 cutii</span></div>
+          <span class="eta">12:08<small>livrat</small></span></div>
+        <p class="status"><span class="thumb" aria-hidden="true"></span>◆ Livrat la 12:08, cu fotografie</p>
+      </li>
+      <li class="stop issue on-scroll">
+        <div class="head"><span class="num" aria-hidden="true">2</span>
+          <div class="where"><span class="addr">Strada …, nr. …, Sibiu</span><span class="meta">Nr. 1046 · Nume tort, 2,0 kg</span></div>
+          <span class="eta">12:31<small>problemă</small></span></div>
+        <p class="status">Semnalat la 12:31: nu răspunde</p>
+      </li>
+      <li class="stop current on-scroll" aria-current="step">
+        <div class="head"><span class="num" aria-hidden="true">3</span>
+          <div class="where"><span class="addr">Strada …, nr. …, bloc …, ap. …, Șelimbăr</span><span class="meta">Nr. 1038 · Nume tort cu un nume mai lung, 3,0 kg</span></div>
+          <span class="eta">~12:50<small>estimat</small></span></div>
+        <div class="what"><span class="k">Destinatar</span><p>Nume destinatar · 07xx xxx xxx</p></div>
+        <div class="actions">
+          <a class="btn btn-outline wide" href="#">Navighează</a>
+          <a class="btn btn-quiet" href="#">Sună</a>
+          <button class="btn btn-quiet" type="button" id="open-problem">Problemă</button>
+          <button class="btn btn-primary wide" type="button" id="open-photo">Livrat</button>
+        </div>
+      </li>
+      <li class="stop next on-scroll">
+        <div class="head"><span class="num" aria-hidden="true">4</span>
+          <div class="where"><span class="addr">Strada …, nr. …, Șelimbăr</span><span class="meta">Nr. 1047 · Nume prăjitură, 2 cutii</span></div>
+          <span class="eta">~13:15<small>estimat</small></span></div>
+      </li>
+      <li class="stop next on-scroll">
+        <div class="head"><span class="num" aria-hidden="true">5</span>
+          <div class="where"><span class="addr">Strada …, nr. …, Cisnădie</span><span class="meta">Nr. 1049 · Nume tort, 1,5 kg</span></div>
+          <span class="eta">~13:45<small>estimat</small></span></div>
+      </li>
+      <li class="stop next on-scroll">
+        <div class="head"><span class="num" aria-hidden="true">6</span>
+          <div class="where"><span class="addr">Strada …, nr. …, Sibiu</span><span class="meta">Nr. 1050 · Nume tartă, 1 cutie</span></div>
+          <span class="eta">~14:20<small>estimat</small></span></div>
+      </li>
+    </ol>
+  </div>
+</main>
+
+<dialog id="photo" aria-labelledby="photo-title">
+  <h2 id="photo-title" class="caps">Livrat</h2>
+  <form method="dialog">
+    <div class="shot">
+      <svg class="art" viewBox="0 0 44 44" aria-hidden="true"><rect x="5" y="12" width="34" height="24" rx="2"/><circle cx="22" cy="24" r="7"/><path d="M15 12 l3 -5 h8 l3 5"/></svg>
+      <input id="cam" type="file" accept="image/*" capture="environment"><label for="cam" class="arrow-link">Fă o fotografie</label>
+    </div>
+    <p class="hint">Fotografia confirmă predarea comenzii nr. 1038.</p>
+    <div class="row">
+      <button class="btn btn-quiet" value="cancel">Înapoi</button>
+      <button class="btn btn-primary" value="ok">Confirmă livrarea</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="problem" aria-labelledby="problem-title">
+  <h2 id="problem-title" class="caps">Problemă</h2>
+  <form method="dialog">
+    <fieldset>
+      <legend class="label" style="color: var(--color-text-muted)">Ce s-a întâmplat la comanda nr. 1038?</legend>
+      <label class="check"><input type="radio" name="p" checked> Nu răspunde</label>
+      <label class="check"><input type="radio" name="p"> Altă problemă</label>
+    </fieldset>
+    <div class="field"><label for="pnote">Detalii <span style="text-transform:none;letter-spacing:0;font:italic var(--text-md) var(--font-display)">· opțional</span></label><input id="pnote" type="text"></div>
+    <div class="row">
+      <button class="btn btn-quiet" value="cancel">Înapoi</button>
+      <button class="btn btn-primary" value="ok">Trimite</button>
+    </div>
+  </form>
+</dialog>
+
+<footer>
+  <div class="diamond" aria-hidden="true">◆</div>
+  <p class="label">Comenzi cofetărie</p>
+</footer>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark, ?state=start, ?state=photo for review and screenshots.
+  const q = new URLSearchParams(location.search), root = document.documentElement;
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.1 });
+  document.querySelectorAll('.on-scroll').forEach(el => io.observe(el));
+  document.getElementById('open-photo').onclick = () => document.getElementById('photo').showModal();
+  document.getElementById('open-problem').onclick = () => document.getElementById('problem').showModal();
+  if (q.get('state') === 'photo') document.getElementById('photo').showModal();
+  if (q.get('state') === 'start') {
+    document.getElementById('glance').hidden = true; document.getElementById('start').hidden = false;
+    document.querySelectorAll('.stop').forEach((s, i) => { s.className = 'stop next on-scroll in'; s.querySelector('.eta small').textContent = 'estimat'; const t = s.querySelector('.eta').firstChild; if (!t.textContent.startsWith('~')) t.textContent = '~' + t.textContent; s.querySelector('.status')?.remove(); });
+    document.querySelectorAll('.map .pin').forEach(p => p.setAttribute('class', 'pin'));
+    document.querySelector('.map .done').setAttribute('class', 'route');
+  }
+</script>
+</body>
+</html>
