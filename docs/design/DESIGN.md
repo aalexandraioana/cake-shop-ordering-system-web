@@ -98,12 +98,13 @@ them; a ticket with UI has a design subtask instead (team addon).
 ## Source
 - Design board: none yet (published from `mocks/`, never pulled)
 - Figma: none
-- Token source in code: `docs/design/mocks/tokens.css` until the app has its own copy (approved 2026-12-07); fonts are self-hosted, never loaded from Google
+- Token source in code: `frontend/src/styles/tokens.css` (shared styles: `frontend/src/styles/base.css`); the mocks import both. Fonts are self-hosted (D-015)
 
 ## Tokens
 Approved 2026-12-07 with the DS-cake-login, DS-cake-catalog and DS-cake-order mocks. Direction:
-classic boutique (Q-013: premium, elegant; vernil, salvie, gold, beige). Light is the default;
-`[data-theme="dark"]` switches to dark. A new or changed token is a PROPOSAL.
+classic boutique (Q-013: premium, elegant; vernil, salvie, gold, beige). The theme follows the
+device's setting, light when it has none (D-016); `[data-theme]` forces one. Colors are written
+`light-dark(light, dark)`. A new or changed token is a PROPOSAL.
 
 **Rules for these tokens**
 - `--color-gold` is decoration only and never carries text; gold text uses `--color-gold-strong`.

@@ -20,7 +20,11 @@ export default function App() {
       })
   }, [])
 
-  if (session.status === 'loading') return <p role="status">{t('app.loading')}</p>
+  if (session.status === 'loading') return (
+      <p className="app-status" role="status">
+        {t('app.loading')}
+      </p>
+    )
 
   if (session.status === 'user') {
     return <Home user={session.user} onLogout={() => setSession({ status: 'guest' })} />
@@ -28,7 +32,11 @@ export default function App() {
 
   return (
     <>
-      {error && <p role="alert">{t(`error.${error}`)}</p>}
+      {error && (
+        <p className="alert app-alert" role="alert">
+          {t(`error.${error}`)}
+        </p>
+      )}
       <Login
         onLogin={(user) => {
           setError(null)

@@ -1,0 +1,34 @@
+/* DS-cake-login, from docs/design/mocks/DS-cake-login.html (approved 2026-12-07). Tokens only. */
+.login { min-height: 100vh; display: grid; grid-template-rows: 200px 1fr; }
+@media (min-width: 900px) { .login { grid-template-columns: 1fr 1fr; grid-template-rows: none; } }
+
+/* the shop's best cake photo goes here (Q-017); until then the gradient */
+.login .photo { min-height: 200px; }
+
+.login .side { display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-6); }
+@media (min-width: 900px) { .login .side { padding: var(--space-5) var(--space-7) var(--space-6); } }
+.login .side-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+.login .brand { color: var(--color-gold-strong); }
+
+.login .content { width: 100%; max-width: 400px; margin: auto; padding: var(--space-7) 0; display: grid; gap: var(--space-6); text-align: center; }
+.login .title { display: grid; justify-items: center; }
+.login .cake-art { width: 76px; margin-bottom: var(--space-3); }
+.login .script { font-size: 3.25rem; margin-bottom: var(--space-4); position: relative; z-index: 1; }
+.login .title h1 { font-size: var(--text-2xl); }
+@media (min-width: 600px) { .login .script { font-size: var(--text-script); } .login .title h1 { font-size: 3.25rem; } }
+.login .title .diamond { margin-top: var(--space-4); }
+.login .lead { color: var(--color-text-muted); font-size: var(--text-lg); }
+
+.login form { display: grid; gap: var(--space-5); text-align: left; }
+.login form .btn { width: 100%; margin-top: var(--space-2); }
+.login form .btn:disabled { opacity: 0.7; cursor: progress; }
+.login .foot { text-align: center; color: var(--color-text-muted); }
+
+/* entrance order: the cake draws itself, then the word is written, the heading rises, then the form */
+.login .cake-art .stand { --d: 0.2s; }
+.login .cake-art .cake { --d: 0.7s; }
+.login .cake-art .drips { --d: 1.2s; }
+.login .cake-art .top { --d: 1.6s; }
+.login .title h1 { --d: 0.4s; }
+.login .lead { --d: 1s; }
+.login form { --d: 1.2s; }
