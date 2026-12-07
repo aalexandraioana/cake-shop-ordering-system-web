@@ -13,17 +13,17 @@
 - Q-002 · Which stack: backend framework, frontend, language? · _answered_
 - Q-003 · Which relational database (PostgreSQL, MySQL or MariaDB)? · _answered_
 - Q-004 · Which host serves the live HTTPS URL (AWS, Render, Railway, Fly.io, VPS…)? · _answered_
-- Q-005 · How many capacity units does each product consume, and what is the daily capacity per category? · _investigating_
-- Q-006 · Which products are perishable, and what is their maximum transport time? · _investigating_
-- Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered? · _investigating_
-- Q-008 · Which holidays block or raise capacity, and by how much? · _investigating_
+- Q-005 · How many capacity units does each product consume, and what is the daily capacity per category? · _answered_
+- Q-006 · Which products are perishable, and what is their maximum transport time? · _answered_
+- Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered? · _answered_
+- Q-008 · Which holidays block or raise capacity, and by how much? · _answered_
 - Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)? · _answered_
 - Q-010 · Which channel sends notifications (email, SMS, WhatsApp, in-app)? · _answered_
 - Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)? · _answered_
 - Q-012 · How do we take screenshots of the app?
 - Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)? · _answered_
 - Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)? · _answered_
-- Q-015 · What is the price per kilogram of each cake, and is the price at ordering final or an estimate settled at the real weight? · _investigating_
+- Q-015 · What is the price per kilogram of each cake, and is the price at ordering final or an estimate settled at the real weight? · _answered_
 - Q-016 · Who delivers today, and who would use the courier and confectioner screens? · _answered_
 - Q-017 · Which products go on the site, and can we get the menu with photos and prices? · _investigating_
 - Q-018 · Can the shop give a real week of orders from its notebook, anonymized, for ORDERS.md?
@@ -57,38 +57,42 @@
 - **Recorded as:** D-003
 
 ## Q-005 · How many capacity units does each product consume, and what is the daily capacity per category?
-- **Status:** investigating
+- **Status:** answered 2026-12-07
 - **Blocks:** the capacity rule (twist), its tests
 - **Who answers:** the shop owner (interview)
 - **From the interview (2026-12-07, interview-notes.md):** no unit or daily numbers yet. Q9: "pentru o comanda obisnuita, in jur de 8 ore, pregatim in general produsele cu o zi inainte de data livrarii". Q12: "ce depasete capacitatea de productie, refuzam".
 - **Follow-up (2026-12-07, the user):** "if there are standard cakes (max 4kgs), then about 20-30 cakes"; "eclairs, tarts, prajituri take less, so maybe at least 50 boxes of each"; "a 3kg cake is still not really big, so it takes about as much as a 1,5kg cake. only huge, tiered cakes or with intricate decorations take more, but they're out of scope".
-- **Proposed answer:** a cake from 1.5 to 4 kg is 1 unit, whatever its weight; daily capacity 20 cakes (the low end of 20-30), and 50 boxes each of eclairs, tarts and prăjituri. Counted on the production day.
+- **Answer:** a cake from 1.5 to 4 kg is 1 unit, whatever its weight; daily capacity 20 cakes (the low end of 20-30), and 50 boxes each of eclairs, tarts and prăjituri. Counted on the production day.
+- **Recorded as:** D-009
 
 ## Q-006 · Which products are perishable, and what is their maximum transport time?
-- **Status:** investigating
+- **Status:** answered 2026-12-07
 - **Blocks:** route ordering, its tests
 - **Who answers:** the shop owner (interview)
 - **From the interview (2026-12-07, interview-notes.md):** Q10: "termenul de valabilitate este de 72h". That is shelf life, not time in the car.
 - **Follow-up (2026-12-07, the user):** "a product shouldn't stay in the car for more than 2-3 hours with refrigeration conditions".
-- **Proposed answer:** every product, at most 2 hours in the car (the low end).
+- **Answer:** every product, at most 2 hours in the car (the low end).
+- **Recorded as:** D-011
 
 ## Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered?
-- **Status:** investigating
+- **Status:** answered 2026-12-07
 - **Blocks:** zone validation, feasible windows, route
 - **Who answers:** the shop owner (interview)
 - **From the interview (2026-12-07, interview-notes.md):** Q15: "zona Sibiu, Selimbar, eventual Cisnadie, mai departe nu". Q16: "intre 12-15 pentru comenzi standard facute cu 2-3 zile inainte". Q1: pickup is offered ("posibilitatea de preluare din cofetarie sau livrare la domiciliu").
 - **Follow-up (2026-12-07, the user):** Cisnadie: "in". Fee: "delivery is not free". Window limit: "maximum 10 deliveries, more only if they're really close by; if they're more spread out, could be 4 or 5". Shop hours (pickup): "tuesday - saturday from 10 am to 6 pm and on sundays only until 2 pm".
-- **Proposed answer:** zones Sibiu, Șelimbăr, Cisnădie, free delivery; window 12-15 Tuesday to Saturday (Tuesday orders are produced on Monday, while the shop is closed to customers), 10-13 on Sunday, none on Monday; at most 10 deliveries in it, and only as many as the ordered route fits in the window; pickup during shop hours.
+- **Answer:** zones Sibiu, Șelimbăr, Cisnădie, free delivery; window 12-15 Tuesday to Saturday (Tuesday orders are produced on Monday, while the shop is closed to customers), 10-13 on Sunday, none on Monday; at most 10 deliveries in it, and only as many as the ordered route fits in the window; pickup during shop hours.
 - **Follow-up 2 (2026-12-07, the user):** fee: "the delivery fee is free actually" (replaces "delivery is not free"); "no deliveries on monday either, also deliveries on sunday from 10-13".
 - **Follow-up 3 (2026-12-07, the user):** "yes, there are deliveries on tuesdays".
+- **Recorded as:** D-011
 
 ## Q-008 · Which holidays block or raise capacity, and by how much?
-- **Status:** investigating
+- **Status:** answered 2026-12-07
 - **Blocks:** holiday capacity, the 8 March simulation
 - **Who answers:** the shop owner (interview)
 - **From the interview (2026-12-07, interview-notes.md):** Q12: busiest are "Craciun, Valentine's Day, 1 martie, 8 martie, perioadele de nunti, botezuri si petrecerile de sfarsit de an ale firmelor"; "s-ar putea sa fie nevoie de o marja mai mare de standardul de 2-3 zile". Q13: "poate ore in plus, dar in principal incercam sa ne pregatim din timp"; no reduced menu. Q14 (blocked): "zilele de concediu, plus anumite sarbatori legale".
 - **Follow-up (2026-12-07, the user):** closed days: "depends on the year, generally a one or two week break in the summer, also generally during winter holidays and easter"; busy days: "maybe the capacity can be doubled by preparing efficiently and anticipating increasing volumes"; notice before them: "maybe a bit more ahead, 3-4 days".
-- **Proposed answer:** the owner blocks dates in the app each year; on busy days the owner raises capacity, up to double; orders for busy days need 4 days' notice (the high end, to protect capacity).
+- **Answer:** the owner blocks dates in the app each year; on busy days the owner raises capacity, up to double; orders for busy days need 4 days' notice (the high end, to protect capacity).
+- **Recorded as:** D-008, D-009
 
 ## Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
 - **Status:** answered 2026-12-07
@@ -103,7 +107,7 @@
 - **Blocks:** confirmation, in-production and courier-on-the-way notices
 - **Who answers:** user
 - **Answer:** the user: "via e-mail".
-- **Recorded as:** decision proposal pending
+- **Recorded as:** D-013
 
 ## Q-011 · Sessions or JWT for authentication, and which password hash (bcrypt or argon2)?
 - **Status:** answered 2026-12-05
@@ -130,17 +134,18 @@
 - **Who answers:** the shop owner (interview, 2026-12-06)
 - **Follow-up (2026-12-07, the user):** "yes, the owner who also bakes".
 - **Answer:** yes: the owner also works as a confectioner. The one-role column built in plan 3 must change or the owner role must include the confectioner's screens.
-- **Recorded as:** decision proposal pending
+- **Recorded as:** D-014
 
 ## Q-015 · What is the price per kilogram of each cake, and is the price at ordering final or an estimate settled at the real weight?
-- **Status:** investigating
+- **Status:** answered 2026-12-07
 - **Blocks:** server-side price calculation, the catalog's "de la — lei", the price-tampering test
 - **Who answers:** the shop owner
 - **From the interview (2026-12-07, interview-notes.md):** Q6: "dimensiunea minima fiind de 1.5kg, insa este destul de greu de fixat un pret pe dimensiune [...] clientul poate cere un tort de 2kg, dar in final sa iasa un tort de 2.1 sau 2.2kg". Q7: "pret per kilogram"; "personalizarea costa 35 de lei".
 - **Follow-up (2026-12-07, the user):** "everything is priced per 100 grams"; weight: "any weight"; "it's an estimate, the customer is warned that the price may slightly vary on delivery"; "the message is free, the figurines or special design is more expensive".
 - **Still needed:** the price per 100 g of each product;  how boxes of eclairs, tarts and prăjituri are sold (a box's weight); the user will ask the shop.
 - **Follow-up 2 (2026-12-07, the user):** figurines cost 35 lei: "yes".
-- **Proposed answer:** the price is per 100 g; a cake is ordered at any weight from 1.5 to 4 kg; the price shown is an estimate, with a notice that it may vary slightly at delivery; the message is free; figurines cost 35 lei.
+- **Answer:** the price is per 100 g; a cake is ordered at any weight from 1.5 to 4 kg; the price shown is an estimate, with a notice that it may vary slightly at delivery; the message is free; figurines cost 35 lei.
+- **Recorded as:** D-012
 
 ## Q-016 · Who delivers today, and who would use the courier and confectioner screens?
 - **Status:** answered 2026-12-07
@@ -149,6 +154,7 @@
 - **From the interview (2026-12-07, interview-notes.md):** Q17: "clientul ar trebui sa o vada si un administrator care sa poata gestiona si meniul care se schimba ocazional". The brief requires the confectioner and courier roles too.
 - **Follow-up (2026-12-07, the user):** delivery: "someone from the shop"; production list: "the confectioners".
 - **Answer:** a shop employee delivers and uses the courier screens; the confectioners use the production list.
+- **Recorded as:** D-011, D-014
 
 ## Q-017 · Which products go on the site, and can we get the menu with photos and prices?
 - **Status:** investigating
@@ -157,8 +163,9 @@
 - **From the interview (2026-12-07, interview-notes.md):** Q5: "prajituri, tarte, eclere, dar si torturi si candy bar-uri"; "as adauga doar comenzi de produse rulate zilnic, nu comenzi pentru evenimente mari". Q6 (cake options): size from 1.5 kg, "mesaj personalizat", "figurine pentru copii".
 - **Follow-up (2026-12-07, the user):** "only standard products, for candy bars and cakes for big events -> in-person/by phone ordering"; options: "cannot be chosen, maybe only a text box for observations, the recipes are standard".
 - **Follow-up 2 (2026-12-07, the user):** a customer may upload a reference photo: "yes".
-- **Still needed:** the product list with photos and prices.
-- **Proposed answer:** the site sells standard products only; no flavour or sponge options; every product has a notes field; a cake adds weight, message, figurines and an optional reference photo.
+- **Still needed:** the product list with photos and the price per 100 g of each; how a box of prăjituri, tarts or eclairs is sold (its weight); the user will ask the shop.
+- **Answer:** the site sells standard products only; no flavour or sponge options; every product has a notes field; a cake adds weight, message, figurines and an optional reference photo.
+- **Recorded as:** D-010 (scope); the menu is still needed
 
 ## Q-018 · Can the shop give a real week of orders from its notebook, anonymized, for ORDERS.md?
 - **Status:** open

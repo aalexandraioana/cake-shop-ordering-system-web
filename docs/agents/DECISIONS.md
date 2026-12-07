@@ -14,6 +14,13 @@
 - D-005 · Bilingual UI: Romanian (default) and English
 - D-006 · Deploy pipeline: green CI on main → GHCR → restricted SSH deploy → live smoke test
 - D-007 · OpenStreetMap for addresses, maps and route distances
+- D-008 · Ordering notice: 2 days, 4 before busy days; changes until the day before
+- D-009 · Capacity is counted per category on the production day, the day before delivery
+- D-010 · The site sells standard products only, with a notes field
+- D-011 · Free delivery to Sibiu, Șelimbăr and Cisnădie in fixed windows; pickup in shop hours
+- D-012 · Prices per 100 g, shown as an estimate; figurines 35 lei; message free
+- D-013 · Customer notifications by email
+- D-014 · The owner can do everything a confectioner can
 
 ---
 
@@ -85,3 +92,72 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-07
 
+## D-008 · Ordering notice: 2 days, 4 before busy days; changes until the day before
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** An order needs at least 2 days' notice; an order for a busy day the owner marks (Christmas, 14 February, 1 and 8 March…) needs 4. The customer can change or cancel it until the day before delivery, when production starts. The server enforces both.
+- **Why:** The shop: "minimum notice for a normal order" (2-3 days usual); before holidays "3-4 days"; changes "cu o zi inainte, cand incepe si onorarea unei comenzi standard". 4 is the high end, to protect capacity.
+- **Rejected:** 3 days before busy days.
+- **Evidence:** Q-008, Q-005; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-009 · Capacity is counted per category on the production day, the day before delivery
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** Each order uses capacity on its production day: the day before delivery (Tuesday deliveries are made on Monday). Every cake from 1.5 to 4 kg counts as 1 whatever its weight; the default daily capacity is 20 cakes and 50 boxes each of prăjituri, tarts and eclairs. The owner blocks closed dates and can raise a day's capacity, up to double. The check runs in a transaction when the order is placed; a full day is refused with the next feasible days offered.
+- **Why:** The shop: "pregatim in general produsele cu o zi inainte"; "about 20-30 cakes"; "at least 50 boxes of each"; "a 3kg cake [...] takes about as much as a 1,5kg cake"; closures change each year; "the capacity can be doubled". 20 is the low end of 20-30.
+- **Rejected:** 30 cakes a day; capacity by weight.
+- **Evidence:** Q-005, Q-008; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-010 · The site sells standard products only, with a notes field
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** The catalog has cakes, prăjituri, tarts and eclairs from the shop's standard menu. No candy bars, event cakes, deposits, or flavour or sponge choices. Every product takes free-text notes; a cake also takes a weight, a message, figurines and an optional reference photo.
+- **Why:** The shop: "only standard products, for candy bars and cakes for big events -> in-person/by phone ordering"; "the recipes are standard"; "fara avans".
+- **Rejected:** Configurable sponge, cream and colours (the brief's example, not this shop).
+- **Evidence:** Q-017; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-011 · Free delivery to Sibiu, Șelimbăr and Cisnădie in fixed windows; pickup in shop hours
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** Delivery is free, to Sibiu, Șelimbăr and Cisnădie only. Windows: 12:00-15:00 Tuesday to Saturday, 10:00-13:00 Sunday, none Monday. At most 10 deliveries per window, and only as many as the ordered route fits in the window. No product stays more than 2 hours in the car. Pickup is in shop hours: Tuesday to Saturday 10:00-18:00, Sunday 10:00-14:00.
+- **Why:** The shop: zones "Sibiu, Selimbar" and Cisnadie "in"; "the delivery fee is free actually"; "maximum 10 deliveries [...] if they're more spread out, could be 4 or 5"; "no more than 2-3 hours with refrigeration"; shop hours. 2 hours is the low end.
+- **Rejected:** 3 hours in the car; a fixed limit of 5 per window.
+- **Evidence:** Q-006, Q-007; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-012 · Prices per 100 g, shown as an estimate; figurines 35 lei; message free
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** Every product is priced per 100 g. A cake is ordered at any weight from 1.5 to 4 kg, in 100 g steps. The server computes the estimate from the price, weight and extras; the customer sees that the final price is set at delivery by the real weight and may vary slightly. The message is free; figurines cost 35 lei.
+- **Why:** The shop: "everything is priced per 100 grams"; "any weight"; "it's an estimate, the customer is warned"; "the message is free"; figurines 35 lei.
+- **Rejected:** A fixed price per size.
+- **Evidence:** Q-015; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-013 · Customer notifications by email
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** Customers get an email when an order is confirmed, when it goes into production and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
+- **Why:** The user: "via e-mail".
+- **Rejected:** SMS, WhatsApp (cost, provider accounts).
+- **Evidence:** Q-010; user decision 2026-12-07; no code yet
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
+
+## D-014 · The owner can do everything a confectioner can
+- **Status:** approved
+- **Date:** 2026-12-07
+- **Rule:** Users keep one role each. The owner role includes every confectioner screen and action (the production list and its checklist), on top of its own.
+- **Why:** The shop: "yes, the owner who also bakes". Including the confectioner's rights in the owner role keeps the one-column role model already built.
+- **Rejected:** Several roles per user (a roles table; more work in the database, login and tests).
+- **Evidence:** Q-014; backend/database/migrations/2026_12_05_133235_add_role_to_users_table.php
+- **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-07
