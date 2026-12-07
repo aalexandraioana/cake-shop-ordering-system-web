@@ -27,6 +27,7 @@
 - Q-016 · Who delivers today, and who would use the courier and confectioner screens? · _answered_
 - Q-017 · Which products go on the site, and can we get the menu with photos and prices? · _investigating_
 - Q-018 · Can the shop give a real week of orders from its notebook, anonymized, for ORDERS.md?
+- Q-019 · What happens after the courier reports a problem (the customer doesn't answer)?
 
 ---
 
@@ -175,3 +176,9 @@
 - **Who answers:** the shop owner
 - **From the interview (2026-12-07, interview-notes.md):** Q2: orders are written "in caiet".
 - **Follow-up (2026-12-07, the user):** "this is to be settled later".
+
+## Q-019 · What happens after the courier reports a problem (the customer doesn't answer)?
+- **Status:** open
+- **Blocks:** the courier's problem flow, the customer's and owner's notices, rescheduling
+- **Who answers:** the shop owner
+- **Context:** the brief asks for reporting problems ("nu răspunde") but not what follows: wait and retry at the end of the route, return the order to the shop, call the owner. The courier mock (DS-cake-courier) only records the problem until this is answered.
