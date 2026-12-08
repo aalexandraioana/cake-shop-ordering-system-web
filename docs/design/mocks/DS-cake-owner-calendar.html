@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-owner-calendar · Calendarul capacității (mock, draft)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--space-5); }
+  @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+  /* header: same as DS-cake-production, with the owner's navigation */
+  header { border-bottom: var(--rule) solid var(--color-hairline); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 88px; }
+  .bar nav { display: none; gap: var(--space-6); }
+  .bar nav a { text-decoration: none; padding: var(--space-3) 0; color: var(--color-text-muted); }
+  .bar nav a[aria-current="page"] { color: var(--color-text); border-bottom: var(--rule) solid var(--color-gold-strong); }
+  .bar .brand { color: var(--color-gold-strong); text-align: center; }
+  .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
+  .bar .account { display: none; color: var(--color-text-muted); }
+  .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
+  @media (min-width: 900px) { .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } }
+  @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } }
+
+  .hero { padding: var(--space-7) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
+  .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); }
+  .hero h1 { font-size: var(--text-2xl); }
+  @media (min-width: 600px) { .hero .script { font-size: 3.25rem; } .hero h1 { font-size: 3.25rem; } }
+  .hero p { max-width: 60ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+  .layout { display: grid; gap: var(--space-7); padding-bottom: var(--space-8); align-items: start; }
+  @media (min-width: 1100px) { .layout { grid-template-columns: 1.25fr 1fr; } }
+
+  /* month */
+  .month-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); margin-bottom: var(--space-3); }
+  .month-head h2 { font-size: var(--text-xl); }
+  .icon-btn { min-width: var(--hit-target); min-height: var(--hit-target); border: 0; background: none; color: var(--color-gold-strong); font: var(--text-lg) var(--font-display); cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+  .grid .dow { text-align: center; color: var(--color-text-muted); padding-bottom: var(--space-2); }
+  .day { min-height: 64px; display: grid; align-content: space-between; gap: var(--space-1); padding: var(--space-2); text-align: left;
+    border: var(--rule) solid var(--color-hairline); background: var(--color-surface); color: var(--color-text); cursor: pointer; font: inherit;
+    transition: background var(--duration-fast) ease; }
+  .day:hover { background: var(--color-surface-soft); }
+  @media (min-width: 600px) { .day { min-height: 96px; } }
+  .day .top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-1); }
+  .day .d { font: italic var(--text-lg) var(--font-display); font-variant-numeric: lining-nums; }
+  .day .marks { color: var(--color-gold-strong); font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.05em; white-space: nowrap; }
+  .day .load { display: none; font: 500 var(--text-xs) var(--font-label); letter-spacing: 0.08em; color: var(--color-text-muted); font-variant-numeric: lining-nums tabular-nums; }
+  @media (min-width: 600px) { .day .load { display: block; } }
+  .day .meter { height: 3px; background: var(--color-hairline); }
+  .day .meter span { display: block; height: 100%; background: var(--color-gold-strong); }
+  .day.none { background: transparent; }
+  .day.none .load { font-style: normal; }
+  .day.closed { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-hairline) 6px 7px); }
+  .day[aria-pressed="true"] { border-color: var(--color-primary); outline: 2px solid var(--color-primary); outline-offset: -2px; background: var(--color-surface-soft); }
+  .legend { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--color-text-muted); }
+  .legend b { color: var(--color-gold-strong); margin-right: var(--space-1); }
+  .legend .hatch { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: var(--space-1); border: var(--rule) solid var(--color-hairline);
+    background: repeating-linear-gradient(135deg, transparent 0 3px, var(--color-border) 3px 4px); }
+
+  /* the selected day */
+  .panel { display: grid; gap: var(--space-6); border-top: var(--rule) solid var(--color-gold); padding-top: var(--space-5); }
+  @media (min-width: 1100px) { .panel { position: sticky; top: var(--space-5); } }
+  .panel h2 { font-size: var(--text-xl); }
+  .panel .sub { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .block { display: grid; gap: var(--space-3); }
+  .block h3 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+  .cap-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-2) 0; border-bottom: var(--rule) solid var(--color-hairline); }
+  .cap-row .name { display: grid; }
+  .cap-row .booked { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .cap-row .was { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }
+  .stepper { display: inline-flex; align-items: center; border: var(--rule) solid var(--color-border); }
+  .stepper button { width: var(--hit-target); height: var(--hit-target); border: 0; background: none; color: var(--color-text); font: var(--text-lg) var(--font-display); cursor: pointer; }
+  .stepper button:disabled { color: var(--color-hairline); cursor: not-allowed; }
+  .stepper output { min-width: 3ch; text-align: center; font: italic var(--text-lg) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+  .hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .toggles { list-style: none; margin: 0; padding: 0; display: grid; }
+  .toggles label { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-3); align-items: start; min-height: var(--hit-target); padding: var(--space-2) 0; cursor: pointer; border-bottom: var(--rule) solid var(--color-hairline); }
+  .toggles input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--color-primary); }
+  .toggles .t { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; display: block; }
+  .toggles .t b { color: var(--color-gold-strong); margin-right: var(--space-1); }
+  .toggles .h { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .note-none { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); padding: var(--space-3) var(--space-4); border: var(--rule) dashed var(--color-gold); }
+
+  /* what saving would change: the simulation */
+  .effect { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--color-surface-soft); }
+  .effect .lead { font: italic var(--text-lg) var(--font-display); }
+  .effect ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .move { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface); border: var(--rule) solid var(--color-hairline); }
+  .move .who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); }
+  .move .from { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
+  .move .to { display: grid; gap: var(--space-1); }
+  .move select { min-height: var(--hit-target); border: 0; border-bottom: var(--rule) solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-text); font: italic var(--text-lg) var(--font-display); padding: 0; }
+  .move select:focus-visible { outline: none; border-bottom: 2px solid var(--color-focus); }
+  .move .status { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }
+  .move .status::before { content: "◆ "; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .actions .btn { flex: 1 1 220px; }
+  .done { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: var(--rule) solid var(--color-gold-strong); border-bottom: var(--rule) solid var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
+  .done strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); }
+
+  footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
+  footer .diamond { margin-bottom: var(--space-3); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <nav class="label" aria-label="Principal">
+      <a href="#">Producție</a>
+      <a href="#" aria-current="page">Calendar</a>
+      <a href="#">Zone</a>
+      <a href="#">Rapoarte</a>
+    </nav>
+    <button class="menu-btn label" type="button" aria-label="Meniu">☰ Meniu</button>
+    <span class="brand label">Comenzi cofetărie</span>
+    <div class="right">
+      <span class="account label">Contul meu</span>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- From the ledger: capacity is counted on the production day, the day before delivery; 20 cakes and 50 boxes each of
+     prăjituri, tarts and eclairs; the owner blocks dates and raises a day's capacity, up to double (D-009). Busy days need
+     4 days' notice (D-008). No deliveries or pickups on Monday, so nothing is produced on Sunday (D-011).
+     The brief's twist: when the owner changes capacity or the courier is ill, the app shows which orders stay feasible and
+     proposes new dates instead of cancelling. Nothing changes until the owner saves: what saving would change is shown first
+     (the simulation). The owner sends the proposals; the customer accepts or picks another feasible date (the user, 2026-12-08, Q-020).
+     The month is February 2027 (Valentine's Day, Sunday 14) because 1 and 8 March 2027 fall on Mondays (Q-021).
+     EXAMPLE DATA: counts, order numbers, products and zones are placeholders, not real orders (Q-018). -->
+<main class="wrap">
+  <section class="hero">
+    <span class="label rise" style="color: var(--color-text-muted)">Proprietar</span>
+    <span class="script write" aria-hidden="true">capacitatea</span>
+    <h1 class="caps rise" style="--d: .3s">Calendar</h1>
+    <div class="diamond grow" aria-hidden="true">◆</div>
+    <p class="italic rise" style="--d: .8s">Alege o zi ca să-i schimbi capacitatea, s-o marchezi aglomerată sau s-o închizi. Vezi ce se schimbă înainte să salvezi.</p>
+  </section>
+
+  <div class="layout">
+    <section aria-labelledby="month">
+      <div class="month-head">
+        <button class="icon-btn" type="button" aria-label="Luna trecută">‹</button>
+        <h2 class="caps" id="month">Februarie 2027</h2>
+        <button class="icon-btn" type="button" aria-label="Luna viitoare">›</button>
+      </div>
+      <div class="grid label" id="grid">
+        <span class="dow">L</span><span class="dow">Ma</span><span class="dow">Mi</span><span class="dow">J</span><span class="dow">V</span><span class="dow">S</span><span class="dow">D</span>
+      </div>
+      <ul class="legend label">
+        <li>Torturi produse / capacitate</li>
+        <li><b aria-hidden="true">↑</b>capacitate mărită</li>
+        <li><b aria-hidden="true">◆</b>zi aglomerată</li>
+        <li><b aria-hidden="true">⊘</b>fără livrări</li>
+        <li><span class="hatch" aria-hidden="true"></span>închis</li>
+      </ul>
+    </section>
+
+    <!-- SELECTED DAY -->
+    <section class="panel" aria-labelledby="sel-title">
+      <div>
+        <h2 class="caps" id="sel-title">Sâmbătă, 13 februarie</h2>
+      </div>
+
+      <div class="block" id="prod-block">
+        <h3>Producție în această zi</h3>
+        <p class="sub">pentru livrările și ridicările de duminică, 14 februarie</p>
+        <div id="caps"></div>
+        <p class="hint">Implicit 20 de torturi și 50 de cutii din fiecare. Poți dubla capacitatea; nu poți coborî sub cât e deja comandat.</p>
+      </div>
+      <div class="block" id="prod-none" hidden>
+        <h3>Producție în această zi</h3>
+        <p class="note-none">Duminica nu se produce: lunea nu sunt livrări sau ridicări.</p>
+      </div>
+
+      <div class="block">
+        <h3 id="ful-title">Livrări și ridicări sâmbătă, 13 februarie</h3>
+        <ul class="toggles">
+          <li><label><input type="checkbox" id="t-busy"><span><span class="t"><b aria-hidden="true">◆</b>Zi aglomerată</span><span class="h">Comenzile noi pentru această zi cer 4 zile de avans în loc de 2.</span></span></label></li>
+          <li><label><input type="checkbox" id="t-nodel"><span><span class="t"><b aria-hidden="true">⊘</b>Fără livrări</span><span class="h">Curierul nu poate livra. Ridicările din magazin rămân.</span></span></label></li>
+          <li><label><input type="checkbox" id="t-closed"><span><span class="t">Închis</span><span class="h">Fără producție, livrări sau ridicări.</span></span></label></li>
+        </ul>
+      </div>
+
+      <!-- the simulation: what saving would change -->
+      <div class="effect" aria-live="polite" id="effect">
+        <h3 class="label">Ce se schimbă dacă salvezi</h3>
+        <p class="lead" id="lead"></p>
+        <ul id="moves"></ul>
+        <p class="hint" id="moves-hint" hidden>Fiecare client primește un email cu data propusă. O acceptă sau alege altă dată posibilă; până atunci comanda arată „așteaptă clientul”.</p>
+        <div class="done" id="done" role="status" hidden><strong>Salvat</strong><span id="done-text"></span></div>
+        <div class="actions" id="actions">
+          <button class="btn btn-primary" type="button" id="save">Salvează</button>
+          <button class="btn btn-outline" type="button" id="reset">Renunță la modificări</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="diamond" aria-hidden="true">◆</div>
+  <p class="label">Comenzi cofetărie</p>
+</footer>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark; ?state=courier (Sunday 14: the courier is ill, deliveries must move); ?state=sent (proposals sent).
+  const q = new URLSearchParams(location.search), root = document.documentElement, state = q.get('state');
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+
+  const names = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'];
+  const cap = n => n[0].toUpperCase() + n.slice(1);
+  // February 2027 starts on a Monday. Cakes produced per day (placeholders); Sunday: nothing is produced.
+  const cakes = [12, 9, 11, 14, 17, 0, 8, 10, 12, 18, 31, 0, 0, 7, 9, 11, 13, 16, 0, 6, 9, 10, 12, 15, 0, 4, 5, 9];
+  const days = cakes.map((c, i) => ({ d: i + 1, dow: i % 7, booked: c, cap: 20, busy: false, nodel: false, closed: false }));
+  days[12].cap = 40; days[13].busy = true; // Sat 13: capacity raised for Valentine's; Sun 14 marked busy
+  const grid = document.getElementById('grid');
+
+  function render() {
+    grid.querySelectorAll('.day').forEach(e => e.remove());
+    days.forEach(x => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'day' + (x.dow === 6 ? ' none' : '') + (x.closed ? ' closed' : '');
+      const marks = (x.cap > 20 ? '↑' : '') + (x.busy ? '◆' : '') + (x.nodel ? '⊘' : '');
+      const pct = x.dow === 6 ? 0 : Math.round(100 * x.booked / x.cap);
+      b.innerHTML = `<span class="top"><span class="d">${x.d}</span><span class="marks" aria-hidden="true">${marks}</span></span>` +
+        (x.dow === 6 ? `<span class="load">—</span>` : `<span class="load">${x.booked} / ${x.cap}</span><span class="meter" aria-hidden="true"><span style="width:${pct}%"></span></span>`);
+      b.setAttribute('aria-label', `${names[x.dow]} ${x.d} februarie, ` + (x.dow === 6 ? 'nu se produce' : `torturi ${x.booked} din ${x.cap}`) +
+        (x.cap > 20 ? ', capacitate mărită' : '') + (x.busy ? ', zi aglomerată' : '') + (x.nodel ? ', fără livrări' : '') + (x.closed ? ', închis' : ''));
+      b.setAttribute('aria-pressed', x === sel);
+      b.onclick = () => { select(x); };
+      grid.appendChild(b);
+    });
+  }
+
+  // capacity per category for the selected day (placeholders besides cakes)
+  const others = [['Prăjituri', 38], ['Tarte', 21], ['Eclere', 50]];
+  let sel, start;
+  function select(x) {
+    sel = x; start = { cap: x.cap, busy: x.busy, nodel: x.nodel, closed: x.closed };
+    const next = days[x.d] ? `${names[(x.dow + 1) % 7]}, ${x.d + 1} februarie` : 'luni, 1 martie';
+    document.getElementById('sel-title').textContent = `${cap(names[x.dow])}, ${x.d} februarie`;
+    document.getElementById('ful-title').textContent = `Livrări și ridicări ${names[x.dow]}, ${x.d} februarie`;
+    document.querySelector('#prod-block .sub').textContent = `pentru livrările și ridicările de ${next}`;
+    document.getElementById('prod-block').hidden = x.dow === 6; document.getElementById('prod-none').hidden = x.dow !== 6;
+    const rows = [['Torturi', x.booked, x.cap, 20, true], ...others.map(([n, b]) => [n, b, 50, 50, false])];
+    document.getElementById('caps').innerHTML = rows.map(([n, b, c, base, live], i) =>
+      `<div class="cap-row"><span class="name"><span class="label">${n}</span><span class="booked">${b} comandate${c !== base ? ` · <span class="was">era ${base}</span>` : ''}</span></span>
+       <span class="stepper" role="group" aria-label="Capacitate ${n.toLowerCase()}"><button type="button" aria-label="Mai puțin" data-i="${i}" data-s="-1" ${c <= Math.max(b, 1) ? 'disabled' : ''}>−</button><output>${c}</output><button type="button" aria-label="Mai mult" data-i="${i}" data-s="1" ${c >= base * 2 ? 'disabled' : ''}>+</button></span></div>`).join('');
+    document.querySelectorAll('#caps button').forEach(btn => btn.onclick = () => { if (btn.dataset.i === '0') { sel.cap += +btn.dataset.s * 5; sel.cap = Math.min(40, Math.max(sel.booked, sel.cap)); select2(); } });
+    ['busy', 'nodel', 'closed'].forEach(k => { const t = document.getElementById('t-' + k); t.checked = x[k]; t.onchange = () => { sel[k] = t.checked; effect(); render(); }; });
+    document.getElementById('done').hidden = true; document.getElementById('actions').hidden = false;
+    effect(); render();
+  }
+  const select2 = () => { const s = start; select(sel); start = s; effect(); render(); };
+
+  // deliveries on Sunday 14 (placeholders), made on Saturday 13
+  const deliveries = [['1203', 'Nume tort, 2,0 kg', 'Sibiu'], ['1207', 'Nume tort, 1,5 kg', 'Șelimbăr'], ['1211', 'Nume prăjitură, 2 cutii', 'Sibiu'], ['1214', 'Nume tort, 3,0 kg', 'Cisnădie']];
+  const options = ['marți, 16 februarie, 12:00 – 15:00', 'miercuri, 17 februarie, 12:00 – 15:00', 'joi, 18 februarie, 12:00 – 15:00'];
+  function effect() {
+    const lead = document.getElementById('lead'), moves = document.getElementById('moves'), save = document.getElementById('save');
+    const changed = sel.cap !== start.cap || ['busy', 'nodel', 'closed'].some(k => sel[k] !== start[k]);
+    const moving = sel.d === 14 && (sel.nodel || sel.closed) && !(start.nodel || start.closed) ? deliveries : [];
+    const parts = [];
+    if (sel.cap !== start.cap) parts.push(`Încă ${sel.cap - start.cap} torturi pot fi comandate pentru ${document.querySelector('#prod-block .sub').textContent.replace('pentru livrările și ridicările de ', '')}.`);
+    if (sel.busy && !start.busy) parts.push(`Comenzile noi pentru ${sel.d} februarie cer 4 zile de avans.`);
+    if (moving.length) parts.push(`${moving.length} livrări de duminică, 14 februarie nu mai pot fi făcute. Pentru fiecare propunem cea mai apropiată dată posibilă; o poți schimba.`);
+    else if (changed) parts.push('Nicio comandă nu trebuie mutată.');
+    lead.textContent = changed ? parts.join(' ') : 'Nimic, deocamdată. Schimbă o setare ca să vezi efectul ei aici.';
+    moves.innerHTML = moving.map(([no, p, z]) => `<li class="move"><div class="who"><span class="label">Nr. ${no} · ${z}</span><span class="label" style="color: var(--color-text-muted)">${p}</span></div>
+      <span class="from">duminică, 14 februarie, 10:00 – 13:00</span>
+      <span class="to"><label class="label" for="m${no}">Data propusă</label><select id="m${no}">${options.map(o => `<option>${o}</option>`).join('')}</select></span></li>`).join('');
+    document.getElementById('moves-hint').hidden = !moving.length;
+    save.textContent = moving.length ? `Salvează și trimite ${moving.length} propuneri` : 'Salvează';
+    save.disabled = !changed; document.getElementById('reset').disabled = !changed;
+    save.onclick = () => {
+      document.getElementById('done-text').textContent = moving.length ? `Am trimis ${moving.length} propuneri. Le vezi mai jos până răspunde fiecare client.` : 'Modificările sunt în calendar.';
+      document.querySelectorAll('.move .to').forEach(t => { const v = t.querySelector('select').value; t.innerHTML = `<span class="label">Data propusă</span><span class="italic" style="font-size: var(--text-lg)">${v}</span><span class="status">Așteaptă clientul</span>`; });
+      document.getElementById('moves-hint').hidden = true; document.getElementById('actions').hidden = true; document.getElementById('done').hidden = false;
+      lead.textContent = moving.length ? 'Comenzile mutate:' : ''; start = { cap: sel.cap, busy: sel.busy, nodel: sel.nodel, closed: sel.closed };
+    };
+    document.getElementById('reset').onclick = () => { Object.assign(sel, start); select(sel); };
+  }
+
+  // default: the owner has just raised Saturday 13's cakes from 20 to 40 (not saved yet)
+  select(days[12]); start.cap = 20; select2();
+  if (state === 'courier' || state === 'sent') { select(days[13]); sel.nodel = true; document.getElementById('t-nodel').checked = true; effect(); render(); }
+  if (state === 'sent') document.getElementById('save').click();
+</script>
+</body>
+</html>

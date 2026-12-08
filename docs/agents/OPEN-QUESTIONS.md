@@ -28,6 +28,8 @@
 - Q-017 · Which products go on the site, and can we get the menu with photos and prices? · _investigating_
 - Q-018 · Can the shop give a real week of orders from its notebook, anonymized, for ORDERS.md?
 - Q-019 · What happens after the courier reports a problem (the customer doesn't answer)?
+- Q-020 · When an order no longer fits after the owner changes a day, who accepts the new date? · _answered_
+- Q-021 · 1 and 8 March 2027 fall on a Monday, when the shop has no delivery windows or opening hours. Does it open those days?
 
 ---
 
@@ -182,3 +184,16 @@
 - **Blocks:** the courier's problem flow, the customer's and owner's notices, rescheduling
 - **Who answers:** the shop owner
 - **Context:** the brief asks for reporting problems ("nu răspunde") but not what follows: wait and retry at the end of the route, return the order to the shop, call the owner. The courier mock (DS-cake-courier) only records the problem until this is answered.
+
+## Q-020 · When an order no longer fits after the owner changes a day, who accepts the new date?
+- **Status:** answered 2026-12-08
+- **Blocks:** reschedule proposals, the owner's calendar (DS-cake-owner-calendar), the customer's emails
+- **Who answers:** user
+- **Context:** the brief asks the app to propose new dates instead of cancelling when capacity changes or the courier is ill, but not who decides.
+- **Answer (the user, 2026-12-08):** the owner reviews each proposal and sends it; the customer gets an email and accepts the new date or picks another feasible one. Until then the order shows it is waiting for the customer.
+
+## Q-021 · 1 and 8 March 2027 fall on a Monday, when the shop has no delivery windows or opening hours. Does it open those days?
+- **Status:** open
+- **Blocks:** the 8 March simulation the Definition of Done asks for, holiday capacity for 1 and 8 March
+- **Who answers:** the shop owner
+- **Context:** D-011 has no windows and no pickup on Monday, and D-009 produces the day before, so an order for Monday 8 March cannot be placed today. If the shop opens, it needs that day's windows, pickup hours and capacity (made on Sunday 7 March).
