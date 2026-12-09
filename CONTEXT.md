@@ -5,16 +5,16 @@
 > of speech given. Never swap in a synonym; never use a word on an _Avoid_ line.
 <!-- graffino-agentic:end -->
 
-> Terms come from the P34 brief (`catalog-de-proiecte-web.md`). The interview with
-> the shop may rename them; then update this file. The Romanian term is the shop's word.
+> Terms come from the P34 brief (`catalog-de-proiecte-web.md`) and the interview with
+> the shop (`INTERVIEW.md`). The Romanian term is the shop's word.
 
-**Shop** (noun) — the real cake shop this app serves (_cofetărie_). Which one: Q-001.
+**Shop** (noun) — the real cake shop this app serves (_cofetărie_): cofetăria Doi Frați (INTERVIEW.md, Q-001).
 _Avoid_: store, bakery, vendor
 
-**Product** (noun) — an item in the catalog that a customer can order, such as a cake.
+**Product** (noun) — an item in the catalog that a customer can order: a cake, or a box of prăjituri, tarts or eclairs from the shop's standard menu (D-010).
 _Avoid_: item, article, SKU
 
-**Option** (noun) — one configurable choice on a product: size, sponge, cream, message, colors.
+**Option** (noun) — one choice a customer makes on a product: every product takes notes; a cake also takes a weight, a message, figurines and a reference photo (D-010). There are no sponge, cream or colour options.
 _Avoid_: variant, add-on, customization
 
 **Order** (noun) — a customer's request for one or more configured products, for one fulfilment date and window (_comandă_).
@@ -29,11 +29,14 @@ _Avoid_: baker, cook, staff
 **Courier** (noun) — the role that delivers orders on a route (_curier_).
 _Avoid_: driver, delivery guy
 
-**Owner** (noun) — the role that sets capacity, zones and holidays and sees reports (_proprietar_).
+**Owner** (noun) — the role that manages the menu, sets capacity, busy days and closed days, sends reschedule proposals and sees reports; can do everything a confectioner can (D-014) (_proprietar_).
 _Avoid_: admin, manager
 
-**Lead time** (noun) — how many days a product needs in production before its fulfilment date (_termen de producție_).
+**Lead time** (noun) — how many days a product needs in production before its fulfilment date: every product is made the day before (D-009) (_termen de producție_).
 _Avoid_: preparation time, delay
+
+**Notice** (noun) — the minimum days between placing an order and its fulfilment date: 2, or 4 for a busy day (D-008).
+_Avoid_: lead time, advance
 
 **Production day** (noun) — the day an order is produced; it consumes capacity on this day, not on the fulfilment day.
 _Avoid_: bake day, work day
@@ -41,34 +44,40 @@ _Avoid_: bake day, work day
 **Fulfilment** (noun) — the delivery or pickup of an order, on a fulfilment date and in a window (_livrare / ridicare_).
 _Avoid_: handover, dispatch
 
-**Capacity unit** (noun) — the measure of production effort a product consumes (for example a large cake = 2 units). Values: Q-005.
+**Unfulfilled delivery** (noun) — a delivery the courier could not complete; the customer can pick the order up at the shop that day, or the order ends (D-017) (_nelivrată_).
+_Avoid_: failed order, cancelled delivery
+
+**Capacity unit** (noun) — the measure of production effort a product consumes, counted per category: a cake of 1.5–4 kg is 1 cake whatever its weight, and a box of prăjituri, tarts or eclairs is 1 box (D-009).
 _Avoid_: slot, point, weight
 
-**Daily capacity** (noun) — the capacity units a category can produce on one production day.
+**Daily capacity** (noun) — the capacity units a category can produce on one production day; by default 20 cakes and 50 boxes of each other category (D-009).
 _Avoid_: daily limit, quota
 
-**Blocked day** (noun) — a day with no production or fulfilment.
-_Avoid_: closed day, holiday (unless it is one)
+**Closed day** (noun) — a day the owner closes the shop, with no production or fulfilment, such as the summer break, 1 December or Christmas (_zi liberă_).
+_Avoid_: blocked day, day off, holiday (unless it is one)
 
-**Holiday capacity** (noun) — a raised daily capacity the owner sets for a holiday such as 8 March.
+**Busy day** (noun) — a day the owner marks as busy, such as Christmas, 14 February, 1 or 8 March; orders for it need 4 days' notice (D-008) (_zi aglomerată_).
+_Avoid_: peak day, rush day
+
+**Holiday capacity** (noun) — a raised daily capacity the owner sets for a busy day, up to double the default (D-009).
 _Avoid_: peak mode, rush capacity
 
-**Delivery zone** (noun) — a polygon on the map with a fee and its own delivery windows.
+**Delivery zone** (noun) — a polygon on the map where the shop delivers: Sibiu, Șelimbăr or Cisnădie; delivery is free and every zone has the same delivery windows (D-011, D-002).
 _Avoid_: area, region, sector
 
-**Delivery window** (noun) — a time interval for delivery in one zone, with a maximum number of deliveries (_fereastră de livrare_).
+**Delivery window** (noun) — the time interval for delivery on a day: 12:00-15:00 Tuesday to Saturday, 10:00-13:00 Sunday, none Monday; at most 10 deliveries, and only as many as the route fits (D-011) (_fereastră de livrare_).
 _Avoid_: slot, time slot, interval
 
 **Route** (noun) — the courier's ordered list of a day's deliveries that respects windows and perishability (_traseu_).
 _Avoid_: path, trip, itinerary
 
-**Perishable product** (noun) — a product with a maximum transport time from pickup at the shop to delivery.
+**Perishable product** (noun) — a product with a maximum transport time from leaving the shop to delivery: 2 hours in the car for every product (D-011).
 _Avoid_: fresh product, fragile product
 
-**Production board** (noun) — the confectioner's view of what to produce today and tomorrow, by deadline, with a checklist per order (_tablou de producție_).
+**Production board** (noun) — the confectioner's view of what to produce today and tomorrow (for delivery tomorrow and the day after), by deadline, with a checklist per order (_tablou de producție_).
 _Avoid_: kitchen view, dashboard
 
-**Reschedule proposal** (noun) — a suggested new date or window for an order that is no longer feasible, offered instead of cancelling.
+**Reschedule proposal** (noun) — a suggested new date or window for an order that is no longer feasible, offered instead of cancelling; the owner sends it and the customer accepts it or picks another feasible date (Q-020).
 _Avoid_: rebooking, move request
 
 **Feasible date** (noun) — a fulfilment date and window that respect lead time, daily capacity and window capacity; the only dates a customer sees.
