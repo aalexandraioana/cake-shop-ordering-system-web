@@ -30,7 +30,7 @@
 - Q-019 · What happens after the courier reports a problem (the customer doesn't answer)? · _answered_
 - Q-020 · When an order no longer fits after the owner changes a day, who accepts the new date? · _answered_
 - Q-021 · 1 and 8 March 2027 fall on a Monday, when the shop has no delivery windows or opening hours. Does it open those days? · _answered_
-- Q-022 · How does a customer ask for a special design on a regular cake, and is the 35 lei charged once when it comes with figurines?
+- Q-022 · How does a customer ask for a special design on a regular cake, and is the 35 lei charged once when it comes with figurines? · _answered_
 
 ---
 
@@ -206,7 +206,9 @@
 - **Answer (the user, 2026-12-08):** "if it's on monday it doesn't open, but we can simulate the 7th maybe because it's right before". The shop stays closed on Monday 8 March 2027; the 8 March simulation runs on Sunday 7 March 2027 (delivery 10:00-13:00, pickup until 14:00, made on Saturday 6 March). D-011 and D-009 stay as they are.
 
 ## Q-022 · How does a customer ask for a special design on a regular cake, and is the 35 lei charged once when it comes with figurines?
-- **Status:** open
+- **Status:** answered 2026-12-09
 - **Blocks:** the cake order form, the price estimate (D-012)
 - **Who answers:** the shop owner
 - **Context:** INTERVIEW.md Q27: "Un mesaj simplu e gratuit, figurinele sau un design special costă în plus." The user (2026-12-09): a special design on a regular cake costs 35 lei, like figurines; only big event cakes are handled separately. Not known: whether the form gets a "special design" choice or the customer describes it in the notes or the reference photo, and whether figurines plus a special design cost 35 or 70 lei.
+- **Answer (the user, 2026-12-09):** one choice, "figurines or a special design", +35 lei once; the customer describes it in the notes or the inspiration photo.
+- **Recorded as:** D-012, DS-cake-order
