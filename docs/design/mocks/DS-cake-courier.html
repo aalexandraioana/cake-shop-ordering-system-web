@@ -113,7 +113,7 @@
 </header>
 
 <!-- From the brief and the ledger: the day's list, an ordered route, navigation, delivered with a photo, problems
-     ("nu răspunde"); what happens after a problem is not specified yet, so the mock only records it; the route stays in the window (12-15 Tue-Sat, 10-13 Sun) and no product spends more than 2 hours
+     ("nu răspunde"); a problem marks the delivery unfulfilled and emails the customer, who can pick the order up at the shop that day (D-017); the route stays in the window (12-15 Tue-Sat, 10-13 Sun) and no product spends more than 2 hours
      in the car (D-011); "Navighează" opens the phone's map app and the map is OpenStreetMap (D-007); starting the route
      emails each customer "the courier is on the way" with an estimated time (D-013). The courier is someone from the
      shop (Q-016). Problems: only "nu răspunde" comes from the brief; anything else is free text.
@@ -146,7 +146,7 @@
       </div>
 
       <div class="glance" id="glance">
-        <div><span class="v">1 din 6</span><span class="label">livrate</span><span class="sub">1 problemă</span></div>
+        <div><span class="v">1 din 6</span><span class="label">livrate</span><span class="sub">1 nelivrată</span></div>
         <div><span class="v">~14:20</span><span class="label">ultima oprire</span><span class="sub">în interval</span></div>
         <div class="warn"><span class="v">0:52</span><span class="label">în mașină</span><span class="sub">maxim 2:00</span></div>
       </div>
@@ -166,8 +166,8 @@
       <li class="stop issue on-scroll">
         <div class="head"><span class="num" aria-hidden="true">2</span>
           <div class="where"><span class="addr">Strada …, nr. …, Sibiu</span><span class="meta">Nr. 1046 · Nume tort, 2,0 kg</span></div>
-          <span class="eta">12:31<small>problemă</small></span></div>
-        <p class="status">Semnalat la 12:31: nu răspunde</p>
+          <span class="eta">12:31<small>nelivrată</small></span></div>
+        <p class="status">Nelivrată la 12:31: nu răspunde. Clientul a primit un email: o poate ridica azi de la cofetărie.</p>
       </li>
       <li class="stop current on-scroll" aria-current="step">
         <div class="head"><span class="num" aria-hidden="true">3</span>
@@ -223,6 +223,7 @@
       <label class="check"><input type="radio" name="p" checked> Nu răspunde</label>
       <label class="check"><input type="radio" name="p"> Altă problemă</label>
     </fieldset>
+    <p class="hint">Comanda devine nelivrată. Clientul primește un email că o poate ridica azi de la cofetărie, până la închidere.</p>
     <div class="field"><label for="pnote">Detalii <span style="text-transform:none;letter-spacing:0;font:italic var(--text-md) var(--font-display)">· opțional</span></label><input id="pnote" type="text"></div>
     <div class="row">
       <button class="btn btn-quiet" value="cancel">Înapoi</button>

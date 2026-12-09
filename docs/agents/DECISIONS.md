@@ -18,11 +18,12 @@
 - D-009 · Capacity is counted per category on the production day, the day before delivery
 - D-010 · The site sells standard products only, with a notes field
 - D-011 · Free delivery to Sibiu, Șelimbăr and Cisnădie in fixed windows; pickup in shop hours
-- D-012 · Prices per 100 g, shown as an estimate; figurines 35 lei; message free
+- D-012 · Prices per 100 g, shown as an estimate; figurines or a special design 35 lei; message free
 - D-013 · Customer notifications by email
 - D-014 · The owner can do everything a confectioner can
 - D-015 · Fonts are self-hosted from the @fontsource packages
 - D-016 · The theme follows the device's light or dark setting
+- D-017 · A failed delivery can be picked up the same day, or the order ends
 
 ---
 
@@ -98,51 +99,51 @@
 - **Status:** approved
 - **Date:** 2026-12-07
 - **Rule:** An order needs at least 2 days' notice; an order for a busy day the owner marks (Christmas, 14 February, 1 and 8 March…) needs 4. The customer can change or cancel it until the day before delivery, when production starts. The server enforces both.
-- **Why:** The shop: "minimum notice for a normal order" (2-3 days usual); before holidays "3-4 days"; changes "cu o zi inainte, cand incepe si onorarea unei comenzi standard". 4 is the high end, to protect capacity.
+- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity.
 - **Rejected:** 3 days before busy days.
-- **Evidence:** Q-008, Q-005; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-09
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved
 - **Date:** 2026-12-07
 - **Rule:** Each order uses capacity on its production day: the day before delivery (Tuesday deliveries are made on Monday). Every cake from 1.5 to 4 kg counts as 1 whatever its weight; the default daily capacity is 20 cakes and 50 boxes each of prăjituri, tarts and eclairs. The owner blocks closed dates and can raise a day's capacity, up to double. The check runs in a transaction when the order is placed; a full day is refused with the next feasible days offered.
-- **Why:** The shop: "pregatim in general produsele cu o zi inainte"; "about 20-30 cakes"; "at least 50 boxes of each"; "a 3kg cake [...] takes about as much as a 1,5kg cake"; closures change each year; "the capacity can be doubled". 20 is the low end of 20-30.
+- **Why:** INTERVIEW.md Q9: "pregatim in general produsele cu o zi inainte de data livrarii"; Q18: "în jur de 20–30 de torturi", "poate cel puțin 50 de cutii din fiecare"; Q19: "Un tort de 3 kg nu e încă foarte mare, deci ocupă cam cât unul de 1,5 kg"; Q14: "Zilele de concediu, de obicei candva pe timpul verii, plus anumite sarbatori legale"; Q24: "poate capacitatea se poate dubla". 20 is the low end of 20-30.
 - **Rejected:** 30 cakes a day; capacity by weight.
-- **Evidence:** Q-005, Q-008; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Evidence:** Q-005, Q-008; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-09
 
 ## D-010 · The site sells standard products only, with a notes field
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** The catalog has cakes, prăjituri, tarts and eclairs from the shop's standard menu. No candy bars, event cakes, deposits, or flavour or sponge choices. Every product takes free-text notes; a cake also takes a weight, a message, figurines and an optional reference photo.
-- **Why:** The shop: "only standard products, for candy bars and cakes for big events -> in-person/by phone ordering"; "the recipes are standard"; "fara avans".
+- **Rule:** The catalog has cakes, prăjituri, tarts and eclairs from the shop's standard menu. No candy bars, event cakes, deposits, or flavour or sponge choices. Every product takes free-text notes; a cake also takes a weight, a message, figurines and an optional reference photo. Next to the reference photo upload, the form says the cake may not look exactly like the photo, and that for a design closer to it the shop prefers to talk in person.
+- **Why:** INTERVIEW.md Q31: "Doar produsele standard, cu rulaj zilnic; candy bar-urile și torturile pentru evenimente mari se comandă în persoană sau la telefon"; Q32: "Poate doar un câmp de observații ar fi util [...] rețetele sunt standard"; Q3: "Fara avans"; Q6: "Se poate adauga si un mesaj personalizat, eventual diverse figurine pentru copii"; Q34: "Da, însă nu putem promite că torturile vor arăta ca în poză, de aceea preferăm mai degrabă o discuție față în față".
 - **Rejected:** Configurable sponge, cream and colours (the brief's example, not this shop).
-- **Evidence:** Q-017; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Evidence:** Q-017; user decision 2026-12-09; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-09
 
 ## D-011 · Free delivery to Sibiu, Șelimbăr and Cisnădie in fixed windows; pickup in shop hours
 - **Status:** approved
 - **Date:** 2026-12-07
 - **Rule:** Delivery is free, to Sibiu, Șelimbăr and Cisnădie only. Windows: 12:00-15:00 Tuesday to Saturday, 10:00-13:00 Sunday, none Monday. At most 10 deliveries per window, and only as many as the ordered route fits in the window. No product stays more than 2 hours in the car. Pickup is in shop hours: Tuesday to Saturday 10:00-18:00, Sunday 10:00-14:00.
-- **Why:** The shop: zones "Sibiu, Selimbar" and Cisnadie "in"; "the delivery fee is free actually"; "maximum 10 deliveries [...] if they're more spread out, could be 4 or 5"; "no more than 2-3 hours with refrigeration"; shop hours. 2 hours is the low end.
-- **Rejected:** 3 hours in the car; a fixed limit of 5 per window.
-- **Evidence:** Q-006, Q-007; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Why:** INTERVIEW.md Q15: "Zona Sibiu, Selimbar, Cisnadie, mai departe nu"; Q21: "Livrarea e gratuită"; Q16: "Intre 12-15"; Q33: "Lunea nu se livrează; duminica se livrează între 10 și 13; da, marțea se livrează"; Q22: "maxim 10-15 livrări [...] dacă sunt mai răsfirate, pot fi 4 sau 5"; Q20: "n-ar trebui să stea în mașină mai mult de 2–3 ore"; Q23: "Marți–sâmbătă între 10 și 18, iar duminica doar până la 14". 2 hours is the low end; the user kept 10 deliveries (2026-12-09).
+- **Rejected:** 3 hours in the car; a fixed limit of 5 per window; 15 deliveries per window.
+- **Evidence:** Q-006, Q-007; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decision 2026-12-09; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-09
 
-## D-012 · Prices per 100 g, shown as an estimate; figurines 35 lei; message free
+## D-012 · Prices per 100 g, shown as an estimate; figurines or a special design 35 lei; message free
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Every product is priced per 100 g. A cake is ordered at any weight from 1.5 to 4 kg, in 100 g steps. The server computes the estimate from the price, weight and extras; the customer sees that the final price is set at delivery by the real weight and may vary slightly. The message is free; figurines cost 35 lei.
-- **Why:** The shop: "everything is priced per 100 grams"; "any weight"; "it's an estimate, the customer is warned"; "the message is free"; figurines 35 lei.
+- **Rule:** Every product is priced per 100 g. A cake is ordered at any weight from 1.5 to 4 kg, in 100 g steps. The server computes the estimate from the price, weight and extras; the customer sees that the final price is set at delivery by the real weight and may vary slightly. The message is free; figurines or a special design on a regular cake cost 35 lei. Event cakes are not sold online (D-010).
+- **Why:** INTERVIEW.md Q7: "Pret per kilogram, si pe 100g se poate calcula. Personalizarea tortului costa 35 de lei"; Q6: "dimensiunea minima fiind de 1.5kg"; Q18: "maxim 4 kg"; Q26: "E o estimare; clientul e avertizat că prețul poate varia ușor la livrare"; Q27: "Un mesaj simplu e gratuit, figurinele sau un design special costă în plus". The user (2026-12-09): a special design on a regular cake costs 35 lei; only event cakes are separate.
 - **Rejected:** A fixed price per size.
-- **Evidence:** Q-015; interview-notes.md and follow-ups in OPEN-QUESTIONS.md, 2026-12-07; no code yet
+- **Evidence:** Q-015, Q-022; user decision 2026-12-09; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-09
 
 ## D-013 · Customer notifications by email
 - **Status:** approved
@@ -184,3 +185,12 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-07
 
+## D-017 · A failed delivery can be picked up the same day, or the order ends
+- **Status:** approved
+- **Date:** 2026-12-08
+- **Rule:** When the courier reports a problem ("nu răspunde" or free text), the delivery is marked unfulfilled and the courier moves on to the next stop. The customer gets an email (D-013) saying they can pick the order up at the shop that day, within shop hours (D-011: until 18:00 Tuesday to Saturday, 14:00 Sunday). Not picked up that day, the order ends. The owner is not notified. There is no deposit to return (D-010).
+- **Why:** The user: "the delivery is marked as unfulfilled and then the customer receives a notification about this"; "the customer can come and pick it up in the same day or else the order just ends"; owner told: "no".
+- **Rejected:** retrying at the end of the route; a new delivery date; notifying the owner.
+- **Evidence:** Q-019; user decision 2026-12-08; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-08
