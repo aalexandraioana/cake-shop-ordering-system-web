@@ -140,9 +140,10 @@
 </header>
 
 <!-- Content from the interview: weight 1.5-4 kg at any weight, price per 100 g as an estimate, free message,
-     figurines +35 lei, reference photo, notes, free delivery to Sibiu / Șelimbăr / Cisnădie 12-15 (Sunday 10-13),
-     pickup in shop hours, no delivery on Monday, at least 2 days' notice, change or cancel until the day before.
-     Several of these are still proposals (D-008..D-012). Name, photo, description and price are placeholders (Q-017).
+     figurines or a special design +35 lei as one choice, described in the notes or the photo (D-012, Q-022),
+     reference photo with the warning that the cake may not look exactly like it (D-010), notes, free delivery to
+     Sibiu / Șelimbăr / Cisnădie 12-15 (Sunday 10-13), pickup in shop hours, no delivery on Monday, at least 2 days'
+     notice, change or cancel until the day before (D-008..D-012). Name, photo, description and price are placeholders (Q-017).
      The day marked "complet" is an example of a full day, not real data. -->
 <main class="wrap">
   <a class="back label" href="DS-cake-catalog.html">Catalog</a>
@@ -174,7 +175,8 @@
             <label for="msg">Mesaj pe tort <span class="opt">· gratuit, opțional</span></label>
             <input id="msg" type="text" placeholder="La mulți ani, Ana!">
           </div>
-          <label class="check"><input type="checkbox" id="fig"> Figurine pentru copii <span class="extra">+35 lei</span></label>
+          <label class="check"><input type="checkbox" id="fig" aria-describedby="fig-hint"> Figurine sau design special <span class="extra">+35 lei</span></label>
+          <p class="hint" id="fig-hint">Spune-ne ce îți dorești la observații sau arată-ne o fotografie.</p>
           <div class="field">
             <span class="label" style="color: var(--color-text-muted)">Fotografie de inspirație <span class="opt">· opțional</span></span>
             <div class="upload">
@@ -182,6 +184,7 @@
               <input id="photo" type="file" accept="image/*"><label for="photo" class="arrow-link">Alege o fotografie</label>
               <span class="hint">Ne arată ce figurine sau ce decor îți dorești.</span>
             </div>
+            <p class="hint">Nu putem promite că tortul va arăta exact ca în fotografie. Pentru un design cât mai apropiat de ea, preferăm să vorbim față în față.</p>
           </div>
           <div class="field">
             <label for="notes">Observații <span class="opt">· opțional</span></label>
@@ -222,7 +225,7 @@
           <h2 id="sum-title" class="label" style="color: var(--color-text-muted)">Estimare</h2>
           <dl>
             <dt id="sum-weight">Tort, 2,0 kg</dt><dd>— lei</dd>
-            <dt id="sum-fig-t" hidden>Figurine</dt><dd id="sum-fig" hidden>35 lei</dd>
+            <dt id="sum-fig-t" hidden>Figurine sau design special</dt><dd id="sum-fig" hidden>35 lei</dd>
             <dt id="sum-how">Livrare</dt><dd>gratuită</dd>
             <div class="rule" aria-hidden="true"></div><dt class="total">Total estimat</dt><dd class="total">≈ — lei</dd>
           </dl>
