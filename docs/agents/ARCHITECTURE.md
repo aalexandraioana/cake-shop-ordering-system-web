@@ -9,7 +9,7 @@
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
-built and checked in CI, the VM is not set up yet). Today: local dev stack, the health endpoint, session login and roles, login and home placeholders.
+built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder. Catalog, ordering, capacity and the courier route are not built yet.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
@@ -29,7 +29,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `pages/`, `i18n/` (D-005) | backend, through the dev proxy |
+| frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
 | backend | `backend/` | REST API under `/api` | db |
 | web (prod) | `deploy/Dockerfile.web`, `deploy/Caddyfile` | HTTPS, headers, SPA files, FastCGI to app | app |
 | app, worker, scheduler (prod) | `backend/Dockerfile` target `prod` | php-fpm; queue worker; scheduler | db |
