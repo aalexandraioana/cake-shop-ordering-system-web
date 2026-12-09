@@ -62,6 +62,7 @@
   /* checkbox and radio rows */
   .check { display: flex; gap: var(--space-3); align-items: center; min-height: var(--hit-target); cursor: pointer; font-size: var(--text-lg); }
   .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+  .check-field { display: grid; gap: var(--space-1); }
   .check .extra { color: var(--color-gold-strong); font-style: italic; margin-left: auto; }
 
   /* reference photo: a dashed gold frame */
@@ -175,8 +176,10 @@
             <label for="msg">Mesaj pe tort <span class="opt">· gratuit, opțional</span></label>
             <input id="msg" type="text" placeholder="La mulți ani, Ana!">
           </div>
-          <label class="check"><input type="checkbox" id="fig" aria-describedby="fig-hint"> Figurine sau design special <span class="extra">+35 lei</span></label>
-          <p class="hint" id="fig-hint">Spune-ne ce îți dorești la observații sau arată-ne o fotografie.</p>
+          <div class="check-field">
+            <label class="check"><input type="checkbox" id="fig" aria-describedby="fig-hint"> Figurine sau design special <span class="extra">+35 lei</span></label>
+            <p class="hint" id="fig-hint">Spune-ne ce îți dorești la observații sau arată-ne o fotografie.</p>
+          </div>
           <div class="field">
             <span class="label" style="color: var(--color-text-muted)">Fotografie de inspirație <span class="opt">· opțional</span></span>
             <div class="upload">
