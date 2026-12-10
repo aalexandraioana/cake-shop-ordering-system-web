@@ -12,37 +12,52 @@ Am permisiunea de a folosi fotografiile produselor lor, precum si logo-ul lor. D
 
 1. Pe ce canale vin comenzile?
     Inca nu avem un site, doar pagini de social media (Facebook, Instagram). Comenzile le preluam telefonic sau la tejghea, cu posibilitatea de preluare direct din cofetarie sau livrare la domiciliu.
-    „comenzile vin telefonic sau la tejghea, cu posibilitatea de preluare din cofetarie sau livrare la domiciliu”
+
 2. Unde sunt notate comenzile?
     Intr-o agenda.
+
 3. Cereti avans? Daca da, cum este perceput?
     Fara avans, eventual doar pentru evenimente mari (care pot avea loc si peste 2 ani de la realizarea comenzii), care nu se preteaza pentru comenzi pe site.
+
 4. Cu cat timp inainte se face o comanda standard?
     De regula, cu 2-3 zile inainte
+
 5. Care sunt categoriile de produse la comanda?
     Facem la comanda ce avem in vitrina, cum ar fi prajituri, tarte, eclere, dar si torturi si candy bar-uri pentru diverse evenimente. Pentru un site, as adauga doar comenzi de produse rulate zilnic, nu comenzi pentru evenimente mari, intrucat sunt multe variabile si trebuie discutat telefonic sau la fata locului. Pentru ceea ce se gaseste si in vitrina sau pentru torturi standard, fara un grad ridicat de personalizare, este bine si online.
+
 6. Pentru un tort, ce se poate alege? Ce este configurabil?
     Marime, dimensiunea minima fiind de 1.5kg, insa este destul de greu de fixat un pret pe dimensiune, intrucat clientul poate cere un tort de 2kg, dar in final sa iasa un tort de 2.1 sau 2.2kg, poate fi greu de perceput un pret fix dinainte ca produsul sa fie gata. Se poate adauga si un mesaj personalizat, eventual diverse figurine pentru copii.
+
 7. Cum se calculeaza pretul? Ce optiuni costa in plus si cat?
     Pret per kilogram, si pe 100g se poate calcula. Personalizarea tortului costa 35 de lei.
+
 8. Pana cand poate clientul sa modifice sau sa anuleze o comanda?
-    Cu o zi inainte, cand incepe si onorarea unei comenzi standard
+    Cu o zi inainte, cand incepe si onorarea unei comenzi standard.
+
 9. Cat dureaza realizarea unui produs?
-    Pentru o comanda obisnuita, in jur de 8 ore, pregatim in general produsele cu o zi inainte de data livrarii
+    Pentru o comanda obisnuita, in jur de 8 ore, pregatim in general produsele cu o zi inainte de data livrarii.
+
 10. Care este termenul de valabilitate al unui produs?
      Termenul de valabilitate este de 72h
+
 11. Ce ar trebui sa vedeti pe un tablou de productie pentru azi si maine?
      Comenzile in curs, cu prioritate cele pentru maine si poimaine
+
 12. Care sunt cele mai aglomerate zile din an?
      Zilele de sarbatoare, evident, Craciun, Valentine's Day, 1 martie, 8 martie, perioadele de nunti, botezuri si petrecerile de sfarsit de an ale firmelor, chiar weekend-ul acesta am avut de pregatit un candy bar pentru 600 de oameni pentru petrecerea de final de an a unei companii. Facem un calcul estimativ al stocului necesar bazat pe anii precedenti si se onoreaza comenzile in functie de capacitatea de productie, s-ar putea sa fie nevoie de o marja mai mare de standardul de 2-3 zile pentru comenzi. Ce depaseste capacitatea de productie, refuzam.
+
 13. Cum cresteti capacitatea de sarbatori? 
      Poate ore in plus, dar in principal incercam sa ne pregatim din timp si sa anticipam cererea pe baza anilor precedenti. Fara meniu restrans si produse simplificate, dimpotriva uneori avem preparate speciale de sarbatori.
+
 14. Ce zile sunt blocate complet?
      Zilele de concediu, de obicei candva pe timpul verii, plus anumite sarbatori legale, cum ar fi 1 decembrie si de Craciun.
+
 15. Pana unde livrati?
     Zona Sibiu, Selimbar, Cisnadie, mai departe nu.
+
 16. In ce intervale orare livrati?
      Intre 12-15 pentru comenzi standard facute cu 2-3 zile inainte. clientul nu poate intotdeauna cere o ora exacta, pentru ca cineva s-ar putea sa vrea la 8 dimineata, alt client la 12 si altul la 15, ceea ce ar ingreuna procesul de livrare.
+     
 17. Cine ar folosi aplicatia si ce ar trebui sa vada fiecare?
      Clientul ar trebui sa o vada si un administrator care sa poata gestiona si meniul care se schimba ocazional.
 
