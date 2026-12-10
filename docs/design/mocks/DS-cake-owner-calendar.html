@@ -239,8 +239,9 @@
 
   const names = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'];
   const cap = n => n[0].toUpperCase() + n.slice(1);
-  // February 2027 starts on a Monday. Cakes produced per day (placeholders); Sunday: nothing is produced.
-  const cakes = [12, 9, 11, 14, 17, 0, 8, 10, 12, 18, 31, 0, 0, 7, 9, 11, 13, 16, 0, 6, 9, 10, 12, 15, 0, 4, 5, 9];
+  // February 2027 starts on a Monday. Cakes produced per day (placeholders), within the default 20; the days before
+  // Valentine's (Sunday 14) are the busiest. Sunday: nothing is produced.
+  const cakes = [12, 9, 11, 14, 17, 16, 0, 10, 12, 14, 15, 17, 19, 0, 7, 9, 11, 13, 16, 14, 0, 6, 9, 10, 12, 15, 13, 0];
   const days = cakes.map((c, i) => ({ d: i + 1, dow: i % 7, booked: c, cap: 20, busy: false, nodel: false, closed: false }));
   days[13].busy = true; // Sun 14 marked busy (Valentine's); Sat 13's raised capacity is set below, not saved yet
   const grid = document.getElementById('grid');
