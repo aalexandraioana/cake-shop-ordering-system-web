@@ -24,6 +24,8 @@
 - D-015 · Fonts are self-hosted from the @fontsource packages
 - D-016 · The theme follows the device's light or dark setting
 - D-017 · A failed delivery can be picked up the same day, or the order ends
+- D-018 · Orders: several products, a customer account, no online payment
+- D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
 
 ---
 
@@ -98,8 +100,8 @@
 ## D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) and closed days for any date or range of dates, each year. Notice is checked when an order is placed or changed. The customer can change or cancel an order until the day before delivery, when production starts. The server enforces all of it.
-- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008).
+- **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) closed days and no-delivery days for any date or range of dates, each year. On a no-delivery day pickup stays open and deliveries are not offered; deliveries already booked for it get reschedule proposals (Q-020). Notice is checked when an order is placed or changed. The customer can change or cancel an order until the day before delivery, when production starts. The server enforces all of it.
+- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008); keep the "Fără livrări" days of the owner calendar mock.
 - **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
 - **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decision 2026-12-10; no code yet
 - **Source:** user (shop interview) · confidence high
@@ -148,12 +150,12 @@
 ## D-013 · Customer notifications by email
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Customers get an email when an order is confirmed, when it goes into production and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
+- **Rule:** Customers get an email when an order is confirmed, when it goes into production (sent automatically on the morning of the production day) and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
 - **Why:** The user: "via e-mail".
 - **Rejected:** SMS, WhatsApp (cost, provider accounts).
-- **Evidence:** Q-010; user decision 2026-12-07; no code yet
+- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-10
 
 ## D-014 · The owner can do everything a confectioner can
 - **Status:** approved
@@ -194,3 +196,23 @@
 - **Evidence:** Q-019; user decision 2026-12-08; no code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-08
+
+## D-018 · Orders: several products, a customer account, no online payment
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** An order holds one or more products for one date and one fulfilment (delivery or pickup). The customer needs an account to order (sign-up with email and password) and follows, changes and cancels orders from "Comenzile mele", where reschedule proposals are answered too. Nothing is paid online: the customer pays at delivery or pickup. Pickup is chosen by day only, any time in shop hours, with no limit. Until the day before delivery the customer can change anything (products, options, date, delivery or pickup); the server checks the notice, capacity and price again.
+- **Why:** The user (2026-12-10) accepted each recommendation: several products per order, an account to order, "nothing online" for payment, pickup by day only, everything changeable until the day before.
+- **Rejected:** one product per order; ordering as a guest; online payment; pickup time slots.
+- **Evidence:** user decision 2026-12-10; D-008, D-010, Q-020; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** The delivery zones are the official boundaries of Sibiu, Șelimbăr and Cisnădie from OpenStreetMap, stored as coordinate lists (D-002); the owner does not draw them. There is one courier route per day. The customer's home is the catalog. The owner's reports are orders per product, load per production day, and deliveries on time (inside their window).
+- **Why:** The user (2026-12-10) accepted each recommendation. One person from the shop delivers (INTERVIEW.md Q28); the reports are the brief's three.
+- **Rejected:** zones drawn by the owner on a zones screen; several routes a day; a separate home page.
+- **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10

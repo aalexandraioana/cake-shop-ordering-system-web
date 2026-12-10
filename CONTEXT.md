@@ -14,7 +14,7 @@ _Avoid_: store, bakery, vendor
 **Product** (noun) — an item in the catalog that a customer can order: a cake, or a box of prăjituri, tarts or eclairs from the shop's standard menu (D-010).
 _Avoid_: item, article, SKU
 
-**Option** (noun) — one choice a customer makes on a product: every product takes notes; a cake also takes a weight, a message, figurines and a reference photo (D-010). There are no sponge, cream or colour options.
+**Option** (noun) — one choice a customer makes on a product: every product takes notes; a cake also takes a weight, a message, figurines or a special design, and a reference photo (D-010, D-012). There are no sponge, cream or colour options.
 _Avoid_: variant, add-on, customization
 
 **Order** (noun) — a customer's request for one or more configured products, for one fulfilment date and window (_comandă_).
@@ -59,6 +59,9 @@ _Avoid_: blocked day, day off, holiday (unless it is one)
 **Busy day** (noun) — a day the owner marks as busy, such as Christmas, Easter, 14 February, 1 or 8 March; orders for it need the busy-day notice (D-008) (_zi aglomerată_).
 _Avoid_: peak day, rush day
 
+**No-delivery day** (noun) — a day the owner marks without deliveries; pickup stays open and booked deliveries get reschedule proposals (D-008) (_fără livrări_).
+_Avoid_: pickup-only day, courier day off
+
 **Holiday capacity** (noun) — a raised daily capacity the owner sets for a busy day, up to double the default (D-009).
 _Avoid_: peak mode, rush capacity
 
@@ -80,5 +83,5 @@ _Avoid_: kitchen view, dashboard
 **Reschedule proposal** (noun) — a suggested new date or window for an order that is no longer feasible, offered instead of cancelling; the owner sends it and the customer accepts it or picks another feasible date (Q-020).
 _Avoid_: rebooking, move request
 
-**Feasible date** (noun) — a fulfilment date and window that respect lead time, daily capacity and window capacity; the only dates a customer sees.
+**Feasible date** (noun) — a fulfilment date and window that respect the notice, closed days, lead time, daily capacity and window capacity; the only dates a customer sees.
 _Avoid_: available date, free date

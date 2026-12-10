@@ -13,12 +13,13 @@ and a courier delivers on an ordered route.
 ## Scope
 - The site sells the shop's standard products only: cakes, prăjituri, tarts and eclairs.
   Candy bars and event cakes are ordered in person or by phone ([D-010](docs/agents/DECISIONS.md)).
-- A cake is ordered by weight (1.5–4 kg), with a free message, figurines, a reference
-  photo and notes; the price is an estimate per 100 g, settled at the real weight (D-010, D-012).
-- Delivery is free, in fixed windows; pickup is in shop hours (D-011).
+- A cake is ordered by weight (1.5–4 kg), with a free message, figurines or a special design,
+  a reference photo and notes; the price is an estimate per 100 g, settled at the real weight (D-010, D-012).
+- An order holds one or more products; the customer orders from an account and pays at delivery or pickup, nothing online (D-018).
+- Delivery is free, in fixed windows, inside the official boundaries of Sibiu, Șelimbăr and Cisnădie; pickup is any time in shop hours (D-011, D-019).
 - The server computes the price, the feasible dates and the capacity; it never trusts the client.
-- Roles: **customer**, **confectioner** (production list), **courier** (route on the phone,
-  photo at delivery), **owner** (everything a confectioner can, plus capacity and closed days) (D-014).
+- Roles: **customer**, **confectioner** (production board), **courier** (route on the phone,
+  photo at delivery), **owner** (everything a confectioner can, plus the menu, capacity, the notice, busy days and closed days) (D-008, D-014).
 - Customer notifications by email (D-013).
 
 ## Personal variables
@@ -87,7 +88,7 @@ Every requirement, with its status, code, test and live proof, is in
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design
-- Approved mocks: catalog, cake order, production list, courier ([docs/design](docs/design))
+- Approved mocks: catalog, cake order, production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
 - Catalog, ordering, capacity check, owner calendar, courier route and the 8 March simulation
