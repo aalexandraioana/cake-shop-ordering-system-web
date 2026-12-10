@@ -49,6 +49,17 @@ class OrderItemConstraintTest extends TestCase
         $this->assertRejected(fn () => $this->insertItem(['price_per_100g' => '0.00']), self::CHECK_VIOLATION, 'a price of 0');
     }
 
+    public function test_units_follow_the_item_a_cake_is_one_and_n_boxes_are_n(): void
+    {
+        // D-009: capacity is counted from units, so the database ties them to the item.
+        $this->assertRejected(fn () => $this->insertItem(['weight_g' => 2300, 'units' => 3]), self::CHECK_VIOLATION, 'a cake counted as 3 units');
+        $this->assertRejected(fn () => $this->insertItem(['weight_g' => null, 'boxes' => 10, 'units' => 1]), self::CHECK_VIOLATION, '10 boxes counted as 1 unit');
+
+        $this->insertItem(['weight_g' => 4000, 'units' => 1]);
+        $this->insertItem(['weight_g' => null, 'boxes' => 10, 'units' => 10]);
+        $this->assertSame(2, DB::table('order_items')->count());
+    }
+
     public function test_prices_keep_their_decimals_in_lei(): void
     {
         $this->insertItem(['price_per_100g' => '12.55', 'estimate' => '288.65']);

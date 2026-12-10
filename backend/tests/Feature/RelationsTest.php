@@ -49,7 +49,7 @@ class RelationsTest extends TestCase
         $zone = DeliveryZone::query()->create(['name' => 'Cisnădie', 'polygons' => [[[24.1, 45.7], [24.2, 45.7], [24.2, 45.8]]]]);
         $geocode = Geocode::query()->create(['query' => 'strada exemplu 1 cisnadie', 'lat' => 45.71, 'lng' => 24.15, 'zone_id' => $zone->id]);
         $order = Order::factory()->create(['fulfilment' => 'delivery', 'address' => 'Strada Exemplu 1, Cisnădie', 'geocode_id' => $geocode->id]);
-        $proposal = RescheduleProposal::query()->create(['order_id' => $order->id, 'proposed_date' => '2026-12-17', 'reason' => 'capacity']);
+        $proposal = RescheduleProposal::query()->forceCreate(['order_id' => $order->id, 'proposed_date' => '2026-12-17', 'reason' => 'capacity']);
 
         $this->assertSame([$proposal->id], $order->proposals->pluck('id')->all());
         $this->assertTrue($order->geocode->zone->is($zone));
@@ -59,11 +59,11 @@ class RelationsTest extends TestCase
     public function test_a_route_reaches_its_courier_and_stops_in_order(): void
     {
         $courier = User::factory()->create();
-        $route = Route::query()->create(['date' => '2026-12-15', 'courier_id' => $courier->id]);
+        $route = Route::query()->forceCreate(['date' => '2026-12-15', 'courier_id' => $courier->id]);
         $second = Order::factory()->create(['fulfilment' => 'delivery', 'address' => 'B']);
         $first = Order::factory()->create(['fulfilment' => 'delivery', 'address' => 'A']);
-        $route->stops()->create(['order_id' => $second->id, 'position' => 2]);
-        $route->stops()->create(['order_id' => $first->id, 'position' => 1]);
+        $route->stops()->forceCreate(['order_id' => $second->id, 'position' => 2]);
+        $route->stops()->forceCreate(['order_id' => $first->id, 'position' => 1]);
 
         $this->assertTrue($route->courier->is($courier));
         $this->assertSame([$first->id, $second->id], $route->stops->pluck('order_id')->all());
