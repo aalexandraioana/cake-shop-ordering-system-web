@@ -45,3 +45,15 @@ describe('language toggle', () => {
     expect(screen.getAllByText(en['app.title']).length).toBeGreaterThan(0)
   })
 })
+
+describe('category names', () => {
+  // The four categories of D-009/D-010; their names are UI text in both dictionaries (D-005, D-030).
+  const keys = ['category.cake', 'category.prajituri', 'category.tarte', 'category.eclere']
+
+  it('has a Romanian and an English name for each category', () => {
+    for (const key of keys) {
+      expect((ro as Record<string, string>)[key], key).toBeTruthy()
+      expect((en as Record<string, string>)[key], key).toBeTruthy()
+    }
+  })
+})
