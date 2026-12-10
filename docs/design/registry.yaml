@@ -33,6 +33,12 @@ designs:
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-order.html
     status: approved
+  - id: DS-cake-checkout
+    kind: screen
+    source: none yet
+    screenshots: []
+    design_ref: docs/design/mocks/DS-cake-checkout.html
+    status: approved
   - id: DS-cake-production
     kind: screen
     source: none yet
