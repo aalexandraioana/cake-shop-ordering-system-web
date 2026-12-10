@@ -160,7 +160,8 @@
 <!-- The order (D-018): one or more products, one date and one delivery or pickup. The date must fit every product:
      the calendar shows only days with room for all of them (D-009), with the notice from the owner's settings (D-008).
      Delivery is free inside Sibiu / Șelimbăr / Cisnădie (D-011, D-019); pickup is any day in shop hours, no time slot.
-     Nothing is paid online: payment at delivery or pickup (D-018). Change or cancel until the day before (D-008).
+     Nothing is paid online: payment at delivery or pickup (D-018). A phone number is required with every order; a
+     different recipient's name is optional (D-021). Change or cancel until the day before (D-008).
      Products, prices and the box's price are placeholders (Q-017). ?state=empty: no products; ?state=error: address outside the zones. -->
 <main class="wrap">
   <a class="back label" href="DS-cake-catalog.html">Catalog</a>
@@ -205,6 +206,16 @@
           <input id="addr" type="text" autocomplete="street-address" placeholder="Strada, numărul, localitatea" aria-describedby="addr-hint">
           <p class="hint" id="addr-hint">Livrăm în Sibiu, Șelimbăr și Cisnădie.</p>
           <p class="field-error" id="addr-error" hidden><strong>Adresă în afara zonei</strong>Nu livrăm la această adresă. Poți alege ridicarea de la cofetărie.</p>
+        </div>
+        <div class="field">
+          <label for="phone">Telefon</label>
+          <input id="phone" type="tel" autocomplete="tel" required placeholder="07xx xxx xxx" aria-describedby="phone-hint">
+          <p class="hint" id="phone-hint">Te sunăm doar dacă e nevoie, de exemplu când curierul nu te găsește.</p>
+        </div>
+        <div class="field">
+          <label for="recipient">Destinatar <span class="opt">· opțional</span></label>
+          <input id="recipient" type="text" autocomplete="off" aria-describedby="recipient-hint">
+          <p class="hint" id="recipient-hint">Dacă e un cadou, numele celui care îl primește.</p>
         </div>
       </fieldset>
 

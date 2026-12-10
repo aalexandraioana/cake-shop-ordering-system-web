@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-signup · Cont nou (mock, draft)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .page { min-height: 100vh; display: grid; grid-template-rows: 200px 1fr; }
+  @media (min-width: 900px) { .page { grid-template-columns: 1fr 1fr; grid-template-rows: none; } }
+
+  /* the shop's best cake photo, full height on desktop, a strip on phones */
+  .photo { min-height: 200px; }
+
+  .side { display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-6); }
+  @media (min-width: 900px) { .side { padding: var(--space-5) var(--space-7) var(--space-6); } }
+  .side-top { display: flex; justify-content: space-between; align-items: center; }
+  .side-top .logo-slot { width: 132px; height: 52px; }
+
+  .content { width: 100%; max-width: 400px; margin: auto; padding: var(--space-7) 0; display: grid; gap: var(--space-6); text-align: center; }
+  .title { display: grid; justify-items: center; }
+  .title .cake-art { width: 76px; margin-bottom: var(--space-3); }
+  .title .script { font-size: 3.25rem; margin-bottom: var(--space-4); position: relative; z-index: 1; }
+  .title .caps { font-size: var(--text-2xl); }
+  @media (min-width: 600px) { .title .script { font-size: var(--text-script); } .title .caps { font-size: 3.25rem; } }
+  .title .diamond { margin-top: var(--space-4); }
+  .lead { color: var(--color-text-muted); }
+  .lead.italic { font-size: var(--text-lg); }
+
+  form { display: grid; gap: var(--space-5); text-align: left; }
+  form .btn { width: 100%; margin-top: var(--space-2); }
+  .switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--color-text-muted); font-size: var(--text-lg); }
+  .foot { text-align: center; color: var(--color-text-muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="photo ph ambient" data-label="fotografie produs — de la cofetărie" aria-hidden="true"><div class="img"></div></div>
+
+  <!-- Sign-up (D-021): name, email and password; the phone is given with each order, not here. Linked from the login page.
+     ?state=error shows an email that already has an account. -->
+  <main class="side">
+    <div class="side-top">
+      <span class="logo-slot">Logo</span>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="title">
+        <svg class="art draw cake-art" viewBox="0 0 80 66" aria-hidden="true"><g style="--d:.2s"><path pathLength="1" d="M8 50 Q40 56 72 50"/><path pathLength="1" d="M40 53 V60"/><path pathLength="1" d="M29 62 Q40 58 51 62"/></g><g style="--d:.7s"><path pathLength="1" d="M18 31 V49"/><path pathLength="1" d="M62 31 V49"/><path pathLength="1" d="M18 31 Q40 23 62 31 Q40 37 18 31Z"/></g><g style="--d:1.2s"><path class="soft" pathLength="1" d="M18 33 q2.75 7 5.5 0 q2.75 9 5.5 0 q2.75 5 5.5 0 q2.75 8 5.5 0 q2.75 6 5.5 0 q2.75 9 5.5 0 q2.75 5 5.5 0 q2.75 7 5.5 0"/></g><g style="--d:1.6s"><circle pathLength="1" cx="28" cy="28" r="1.6"/><circle pathLength="1" cx="52" cy="28" r="1.6"/><circle pathLength="1" cx="40" cy="22" r="3.2"/><path pathLength="1" d="M40 19 q2 -7 8 -9"/></g></svg>
+        <span class="script write" aria-hidden="true">bine ai venit</span>
+        <h1 class="caps rise" style="--d: 0.4s">Cont nou</h1>
+        <div class="diamond grow" aria-hidden="true">◆</div>
+      </div>
+      <p class="lead italic rise" style="--d: 1s">Creează-ți un cont ca să comanzi și să-ți urmărești comenzile. Telefonul ni-l dai la fiecare comandă.</p>
+      <form class="rise" style="--d: 1.2s">
+        <div class="alert" role="alert" data-state="error" hidden>
+          <span><strong>Nu am putut crea contul</strong>Există deja un cont cu acest email. Intră în cont sau folosește alt email.</span>
+        </div>
+        <div class="field">
+          <label for="name">Nume</label>
+          <input id="name" type="text" autocomplete="name" required>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Parolă</label>
+          <input id="password" type="password" autocomplete="new-password" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Creează contul</button>
+      </form>
+      <p class="switch italic rise" style="--d: 1.4s">Ai deja cont? <a class="arrow-link" href="DS-cake-login.html">Intră în cont</a></p>
+    </div>
+
+    <p class="foot label">Comenzi cofetărie</p>
+  </main>
+</div>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark and ?state=error for review and screenshots.
+  const q = new URLSearchParams(location.search), root = document.documentElement;
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  if (q.get('state') === 'error') document.querySelectorAll('[data-state="error"]').forEach(e => e.hidden = false);
+  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+</script>
+</body>
+</html>
