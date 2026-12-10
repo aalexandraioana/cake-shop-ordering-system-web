@@ -83,7 +83,7 @@ the VM, then runs `scripts/smoke.sh` against the live URL (D-006). Setup and rol
 
 ## Status
 Every requirement, with its status, code, test and live proof, is in
-[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). That file is also the task list; there is no separate `TODO.md`.
+[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). That file is also the task list; there is no separate `TODO.md`. The order of the work and its dates are in [docs/PLAN.md](docs/PLAN.md).
 
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
