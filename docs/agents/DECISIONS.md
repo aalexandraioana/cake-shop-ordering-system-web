@@ -37,6 +37,7 @@
 - D-028 · Photos are deleted 30 days after the order is fulfilled
 - D-029 · The app runs on Romanian time
 - D-030 · Product names and descriptions, and emails, are in Romanian only
+- D-031 · Two Laravel advisories with miswritten version ranges are ignored in the audit
 
 ---
 
@@ -333,5 +334,15 @@
 - **Why:** The user (2026-12-10): "let's keep translation as out of scope now", and chose Romanian-only emails over storing each customer's language.
 - **Rejected (for now):** DeepL or Azure AI Translator on save; English typed by hand; users.locale for emails in the customer's language.
 - **Evidence:** user decision 2026-12-10; docs/PLAN.md plans 1, 7 and 10
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-031 · Two Laravel advisories with miswritten version ranges are ignored in the audit
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** `composer audit` ignores exactly two advisories, by ID, listed in backend/composer.json (`config.audit.ignore`) with their reason: PKSA-4hy6-m98j-dz9f ("Unauthorized Data Destruction", range `>=12.45.0|<13.27.0`) and PKSA-8qx3-n5y5-vvnd ("File Validation Bypass", range `<11.44.1|>=12|<12.1.1`). In Composer `|` means "or", so both ranges match every Laravel 13 version, although the fixes shipped in 13.27.0 and 12.1.1. Every other advisory still fails CI. Remove both entries once the advisory data is corrected.
+- **Why:** On 2026-12-10 six real advisories against Laravel 13.45.0 were fixed in 13.46.0, but Composer refused to install any Laravel 13 version because of these two ranges, so CI was red on every branch. The user chose to ignore the two and update (option a).
+- **Rejected:** waiting for the advisory data to be corrected (CI red, nothing merges); turning off Composer's security blocking.
+- **Evidence:** user decision 2026-12-10; backend/composer.json (config.audit.ignore); backend/composer.lock (laravel/framework v13.46.0); `composer audit` exit 0
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10

@@ -80,6 +80,12 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-4hy6-m98j-dz9f": "D-031: miswritten range '>=12.45.0|<13.27.0' matches every version; fixed in 13.27.0",
+                "PKSA-8qx3-n5y5-vvnd": "D-031: miswritten range '<11.44.1|>=12|<12.1.1' matches every version; fixed in 12.1.1"
+            }
         }
     },
     "minimum-stability": "stable",
