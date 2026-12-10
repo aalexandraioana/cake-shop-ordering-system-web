@@ -44,13 +44,13 @@ Mocks still to draw and approve: "Comenzile mele" (11), menu and prices (7), pic
 ## Questions that unblock plans
 | # | Question | Unblocks | Answer |
 |---|---|---|---|
-| 1 | Add `react-router` (screens, links from emails, the back button) and `leaflet` (the courier map in the approved mock)? | 4, 16 | open |
-| 2 | Which service sends the emails on the live site? | 10 | open |
-| 3 | When a day's capacity is lowered, which orders move? | 17 | open |
-| 4 | Who marks an order "picked up", and where? | 13 | open |
-| 5 | The shop's address, how far ahead a customer can order, the speed in town and minutes per stop, the time of the morning email | 9, 14, 15 | open |
-| 6 | How is 8 March simulated, and with how many orders? | 19 | open |
-| 7 | How long are reference and delivery photos kept? | 16 | open |
+| 1 | Add `react-router` (screens, links from emails, the back button) and `leaflet` (the courier map in the approved mock)? | 4, 16 | both added (2026-12-10) |
+| 2 | Which service sends the emails on the live site? | 10 | an email-sending service, Brevo (2026-12-10) |
+| 3 | When a day's capacity is lowered, which orders move? | 17 | the ones placed last; each customer gets the nearest possible date (2026-12-10) |
+| 4 | Who marks an order "picked up", and where? | 13 | the owner, from "Comenzi ridicate astăzi" on the production board (2026-12-10) |
+| 5 | The shop's address, how far ahead a customer can order, the speed in town and minutes per stop, the time of the morning email | 9, 14, 15 | Strada Octav Doicescu nr. 2, Cisnădie; 60 days; 25 km/h and 5 minutes per stop; 10:00 (2026-12-10) |
+| 6 | How is 8 March simulated, and with how many orders? | 19 | a command creates simulated orders for Sunday 7 March 2027, marked and removable; the owner works through them in the app (2026-12-10). How many orders: open |
+| 7 | How long are reference and delivery photos kept? | 16 | 30 days after the order is fulfilled, then deleted automatically (2026-12-10) |
 
 Answers that settle a rule become decisions in `docs/agents/DECISIONS.md`; values the shop must give become Q- entries.
 
