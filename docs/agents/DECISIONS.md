@@ -14,7 +14,7 @@
 - D-005 · Bilingual UI: Romanian (default) and English
 - D-006 · Deploy pipeline: green CI on main → GHCR → restricted SSH deploy → live smoke test
 - D-007 · OpenStreetMap for addresses, maps and route distances
-- D-008 · Ordering notice: 2 days, 4 before busy days; changes until the day before
+- D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - D-009 · Capacity is counted per category on the production day, the day before delivery
 - D-010 · The site sells standard products only, with a notes field
 - D-011 · Free delivery to Sibiu, Șelimbăr and Cisnădie in fixed windows; pickup in shop hours
@@ -95,15 +95,15 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-07
 
-## D-008 · Ordering notice: 2 days, 4 before busy days; changes until the day before
+## D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** An order needs at least 2 days' notice; an order for a busy day the owner marks (Christmas, 14 February, 1 and 8 March…) needs 4. The customer can change or cancel it until the day before delivery, when production starts. The server enforces both.
-- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity.
-- **Rejected:** 3 days before busy days.
-- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
+- **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) and closed days for any date or range of dates, each year. Notice is checked when an order is placed or changed. The customer can change or cancel an order until the day before delivery, when production starts. The server enforces all of it.
+- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008).
+- **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
+- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decision 2026-12-10; no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-09
+- **Confirmed:** 2026-12-10
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved

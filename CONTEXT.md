@@ -35,7 +35,7 @@ _Avoid_: admin, manager
 **Lead time** (noun) — how many days a product needs in production before its fulfilment date: every product is made the day before (D-009) (_termen de producție_).
 _Avoid_: preparation time, delay
 
-**Notice** (noun) — the minimum days between placing an order and its fulfilment date: 2, or 4 for a busy day (D-008).
+**Notice** (noun) — the minimum days between placing an order and its fulfilment date; the owner sets it, 2 days to start, 4 for a busy day (D-008).
 _Avoid_: lead time, advance
 
 **Production day** (noun) — the day an order is produced; it consumes capacity on this day, not on the fulfilment day.
@@ -56,7 +56,7 @@ _Avoid_: daily limit, quota
 **Closed day** (noun) — a day the owner closes the shop, with no production or fulfilment, such as the summer break, 1 December or Christmas (_zi liberă_).
 _Avoid_: blocked day, day off, holiday (unless it is one)
 
-**Busy day** (noun) — a day the owner marks as busy, such as Christmas, 14 February, 1 or 8 March; orders for it need 4 days' notice (D-008) (_zi aglomerată_).
+**Busy day** (noun) — a day the owner marks as busy, such as Christmas, Easter, 14 February, 1 or 8 March; orders for it need the busy-day notice (D-008) (_zi aglomerată_).
 _Avoid_: peak day, rush day
 
 **Holiday capacity** (noun) — a raised daily capacity the owner sets for a busy day, up to double the default (D-009).

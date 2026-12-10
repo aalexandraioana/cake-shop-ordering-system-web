@@ -27,7 +27,7 @@ and a courier delivers on an ordered route.
 | Shop, catalog, zones | cofetăria Doi Frați; cakes, prăjituri, tarts, eclairs; delivery to Sibiu, Șelimbăr and Cisnădie | D-010, D-011 |
 | Capacity units | counted on the production day, the day before delivery; every cake of 1.5–4 kg counts as 1; default 20 cakes and 50 boxes each of prăjituri, tarts and eclairs per day | D-009 |
 | Window limits | 12:00–15:00 Tuesday–Saturday, 10:00–13:00 Sunday, none Monday; at most 10 deliveries per window and only as many as the route fits; at most 2 hours in the car | D-011 |
-| Holidays | busy days (Christmas, 14 February, 1 and 8 March…) need 4 days' notice instead of 2; the owner can raise a day's capacity up to double and sets closed days; 8 March 2027 is a Monday, when the shop is closed, so it is simulated on Sunday 7 March | D-008, D-009, Q-021 |
+| Holidays | busy days (Christmas, Easter, 14 February, 1 and 8 March…) need 4 days' notice instead of 2, both values set by the owner; the owner can raise a day's capacity up to double and sets closed days; 8 March 2027 is a Monday, when the shop is closed, so it is simulated on Sunday 7 March | D-008, D-009, Q-021 |
 
 The values come from the interview; the reasons are in [docs/agents/DECISIONS.md](docs/agents/DECISIONS.md).
 
