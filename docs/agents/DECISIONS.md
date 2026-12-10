@@ -28,6 +28,13 @@
 - D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
 - D-020 · Order statuses; confirmation is automatic
 - D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
+- D-022 · Frontend libraries: react-router and leaflet
+- D-023 · Emails go through Brevo
+- D-024 · When a day is over capacity, the orders placed last move
+- D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
+- D-026 · Shop location, ordering horizon and route timings
+- D-027 · 8 March is simulated with 40 generated orders against a capacity of 25
+- D-028 · Photos are deleted 30 days after the order is fulfilled
 
 ---
 
@@ -236,5 +243,72 @@
 - **Why:** The user (2026-12-10): "the phone number should be added when you order"; "only users 16+ can create an account and order", with a checkbox rather than a birth date (less personal data); the courier must be able to call when a customer does not answer (D-017).
 - **Rejected:** a phone number on the account; a birth date on the account.
 - **Evidence:** user decision 2026-12-10; D-017, D-018; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-022 · Frontend libraries: react-router and leaflet
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** The SPA uses react-router for its screens, links from emails and the back button, and leaflet for the courier's map, with OpenStreetMap tiles (D-007). No other map or router library.
+- **Why:** The user (2026-12-10): "add both"; the app has about 14 screens, and the approved DS-cake-courier mock has a map.
+- **Rejected:** a hand-written router; a route list without a map.
+- **Evidence:** user decision 2026-12-10; docs/PLAN.md plans 4 and 16; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-023 · Emails go through Brevo
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** On the live site the queue worker sends emails through Brevo's SMTP. Its login lives only in the server's .env (MAIL_* in .env.production.example, left empty). Locally and in tests emails go to the log or Mail::fake; no real email is sent.
+- **Why:** The user (2026-12-10) chose an email-sending service, Brevo, over the shop's own mailbox.
+- **Rejected:** the shop's own email account.
+- **Evidence:** user decision 2026-12-10; D-013; docs/PLAN.md plan 10; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-024 · When a day is over capacity, the orders placed last move
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** When the owner lowers a day's capacity, the orders that no longer fit are the ones placed last. Each gets a reschedule proposal for the nearest feasible date (D-020: the order waits for the customer; declining cancels it).
+- **Why:** The user (2026-12-10): "the ones placed last, each customer then gets the nearest possible date".
+- **Evidence:** user decision 2026-12-10; Q-020; DS-cake-owner-calendar; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** The production board has a section "Comenzi ridicate astăzi", visible to the owner only, listing the day's pickup orders and the day's unfulfilled deliveries (D-017); the owner marks each one picked up. A confectioner does not see it.
+- **Why:** The user (2026-12-10): "the owner from a 'Comenzi ridicate astazi' on the production board".
+- **Rejected:** the confectioner marking pickups.
+- **Evidence:** user decision 2026-12-10; D-014, D-017; DS-cake-production (to change); no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-026 · Shop location, ordering horizon and route timings
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** The courier's route starts and ends at the shop, Strada Octav Doicescu nr. 2, Cisnădie. Customers can order up to 60 days ahead. The route assumes 25 km/h and 5 minutes at each stop. The "în producție" email (D-013) goes out at 10:00 on the production day.
+- **Why:** The user (2026-12-10) gave the shop's address, the 60-day horizon, 25 km/h and 5 minutes per stop, and 10:00.
+- **Evidence:** user decision 2026-12-10; D-007, D-011, D-013; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-027 · 8 March is simulated with 40 generated orders against a capacity of 25
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** A command creates 40 simulated orders for Sunday 7 March 2027 (Q-021) while the day's capacity allows 25, the example in the P34 brief. The orders are marked as simulation, are removed with one command, and never count in the reports. The owner works through them in the app (raises capacity, sends reschedule proposals) and writes the conclusion in INTERVIEW.md.
+- **Why:** The user (2026-12-10) agreed to a generated simulation and chose the brief's numbers ("De 8 martie se acceptă 40 de comenzi când se pot face 25") over an estimate from the owner.
+- **Rejected:** an estimate from the owner for the number of orders.
+- **Evidence:** user decision 2026-12-10; catalog-de-proiecte-web.md, P34 "Context real"; Q-021; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-028 · Photos are deleted 30 days after the order is fulfilled
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** Reference photos and delivery photos are kept until 30 days after the order is fulfilled or ends, then a scheduled job deletes them. Only the order's customer and the staff can see them.
+- **Why:** The user (2026-12-10) agreed to keep photos 30 days; they are personal data, so they are kept no longer than needed.
+- **Evidence:** user decision 2026-12-10; D-010, D-017; no code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10

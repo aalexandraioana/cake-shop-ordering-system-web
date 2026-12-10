@@ -5,7 +5,7 @@ P34 sheet (`catalog-de-proiecte-web.md` → "P34 · Cofetărie / florărie"), an
 requirement from section 2 of the catalog.
 
 **This file is also the project's task list:** it replaces a separate `TODO.md`. Every row
-that is not OK is work still to do.
+that is not OK is work still to do. The order and dates of the work are in [PLAN.md](PLAN.md).
 
 **Status:** `TODO` nothing built · `PARTIAL` some of it built and tested · `OK` built, wired
 to a route and a screen, with a test. A row is OK only with a test name and a file:line.
