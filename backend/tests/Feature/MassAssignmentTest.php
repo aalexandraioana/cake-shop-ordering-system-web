@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\RescheduleProposal;
 use App\Models\Route;
 use App\Models\RouteStop;
+use Illuminate\Database\Eloquent\MassAssignmentException;
 use Tests\TestCase;
 
 /**
@@ -46,11 +47,22 @@ class MassAssignmentTest extends TestCase
         $this->assertDrops(OrderItem::class, ['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes']);
     }
 
-    public function test_proposals_routes_and_stops_take_nothing_the_server_sets(): void
+    public function test_a_route_stop_takes_only_the_problem_the_courier_types(): void
     {
-        $this->assertDrops(RescheduleProposal::class, []);
-        $this->assertDrops(Route::class, []);
         $this->assertDrops(RouteStop::class, ['problem']);
+    }
+
+    /** No field of these is typed by a user, so Laravel refuses any fill outright (the user's choice, 2026-12-10). */
+    public function test_proposals_and_routes_refuse_any_input(): void
+    {
+        foreach ([RescheduleProposal::class, Route::class] as $model) {
+            try {
+                (new $model)->fill(self::SNEAKY);
+                $this->fail("{$model} accepted input");
+            } catch (MassAssignmentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
     }
 
     public function test_a_zone_does_not_send_its_boundary_unless_asked(): void
