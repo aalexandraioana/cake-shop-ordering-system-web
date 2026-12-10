@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    // Romanian time, including the summer and winter clock change (D-029).
+    'timezone' => env('APP_TIMEZONE', 'Europe/Bucharest'),
 
     /*
     |--------------------------------------------------------------------------

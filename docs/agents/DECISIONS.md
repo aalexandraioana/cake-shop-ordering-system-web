@@ -35,6 +35,9 @@
 - D-026 · Shop location, ordering horizon and route timings
 - D-027 · 8 March is simulated with 40 generated orders against a capacity of 25
 - D-028 · Photos are deleted 30 days after the order is fulfilled
+- D-029 · The app runs on Romanian time
+- D-030 · Product names and descriptions, and emails, are in Romanian only
+- D-031 · Two Laravel advisories with miswritten version ranges are ignored in the audit
 
 ---
 
@@ -86,6 +89,7 @@
 - **Rejected:** react-i18next (two dependencies for ~15 strings); showing the backend's English error texts.
 - **Evidence:** frontend/src/i18n/en.ts:4 (keys typed from ro.ts), frontend/src/i18n/index.tsx, frontend/src/i18n/i18n.test.tsx
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
 
 ## D-006 · Deploy pipeline: green CI on main → GHCR → restricted SSH deploy → live smoke test
 - **Status:** approved
@@ -310,5 +314,35 @@
 - **Rule:** Reference photos and delivery photos are kept until 30 days after the order is fulfilled or ends, then a scheduled job deletes them. Only the order's customer and the staff can see them.
 - **Why:** The user (2026-12-10) agreed to keep photos 30 days; they are personal data, so they are kept no longer than needed.
 - **Evidence:** user decision 2026-12-10; D-010, D-017; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-029 · The app runs on Romanian time
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** Laravel's timezone is Europe/Bucharest (APP_TIMEZONE, default Europe/Bucharest), so now(), today() and the scheduler use Romanian time, including the summer and winter clock change. Calendar days (production, fulfilment, closed, busy, no-delivery) are stored as plain dates. The server's own clock may stay on UTC.
+- **Why:** The shop's days and times are local: the production day is the day before (D-009), the windows and shop hours (D-011), the 10:00 email (D-026). In UTC they would be two hours off in winter and three in summer. The user approved it on 2026-12-10.
+- **Rejected:** storing everything in UTC and converting at every date calculation (one forgotten conversion is a bug at midnight).
+- **Evidence:** user decision 2026-12-10; backend/config/app.php ('timezone' => 'UTC' today); docs/PLAN.md plan 1
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-030 · Product names and descriptions, and emails, are in Romanian only
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** The owner types product names and descriptions in Romanian; the English UI shows them in Romanian, next to the translated category name. No translation service and no English product fields. Emails to customers are in Romanian only, so the customer's language is not stored on the account. The app's own screen text stays bilingual (D-005).
+- **Why:** The user (2026-12-10): "let's keep translation as out of scope now", and chose Romanian-only emails over storing each customer's language.
+- **Rejected (for now):** DeepL or Azure AI Translator on save; English typed by hand; users.locale for emails in the customer's language.
+- **Evidence:** user decision 2026-12-10; docs/PLAN.md plans 1, 7 and 10
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-031 · Two Laravel advisories with miswritten version ranges are ignored in the audit
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** `composer audit` ignores exactly two advisories, by ID, listed in backend/composer.json (`config.audit.ignore`) with their reason: PKSA-4hy6-m98j-dz9f ("Unauthorized Data Destruction", range `>=12.45.0|<13.27.0`) and PKSA-8qx3-n5y5-vvnd ("File Validation Bypass", range `<11.44.1|>=12|<12.1.1`). In Composer `|` means "or", so both ranges match every Laravel 13 version, although the fixes shipped in 13.27.0 and 12.1.1. Every other advisory still fails CI. Remove both entries once the advisory data is corrected.
+- **Why:** On 2026-12-10 six real advisories against Laravel 13.45.0 were fixed in 13.46.0, but Composer refused to install any Laravel 13 version because of these two ranges, so CI was red on every branch. The user chose to ignore the two and update (option a).
+- **Rejected:** waiting for the advisory data to be corrected (CI red, nothing merges); turning off Composer's security blocking.
+- **Evidence:** user decision 2026-12-10; backend/composer.json (config.audit.ignore); backend/composer.lock (laravel/framework v13.46.0); `composer audit` exit 0
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10

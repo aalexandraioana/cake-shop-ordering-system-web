@@ -9,7 +9,7 @@
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
-built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder. Catalog, ordering, capacity and the courier route are not built yet.
+built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder, and the data model (13 tables, below) with its seed of categories and settings. Catalog, ordering, capacity and the courier route are not built yet.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
@@ -47,11 +47,108 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | test data | PostgreSQL database `app_test` | PHPUnit | created by `docker/postgres/init.sql` on a new volume |
 | users and roles | table `users`, column `role` (CHECK: 4 values) | backend | one role per user (Q-014) |
 | sessions | table `sessions` | Laravel session (database driver) | |
+| catalog | `categories` (4, seeded), `products` (the owner's menu, Q-017) | backend | prices in lei, `numeric(10,2)`; texts in Romanian (D-030) |
+| shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
+| orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
+| zones and addresses | `delivery_zones` (plan 3), `geocodes` (the geocoding cache, D-007) | backend | |
+| courier | `routes` (one a day), `route_stops` | backend | |
+
+## Data model
+Every rule the database can hold is a constraint, so a bug in the app cannot store a bad row
+(tests: `backend/tests/Feature/*ConstraintTest.php`). Not shown: `users.role`, timestamps.
+
+```mermaid
+erDiagram
+    users ||--o{ orders : places
+    users ||--o{ routes : "drives (courier)"
+    categories ||--o{ products : groups
+    categories ||--o{ day_capacities : "capacity per day"
+    calendar_days ||--o{ day_capacities : has
+    delivery_zones ||--o{ geocodes : contains
+    geocodes ||--o{ orders : "address of"
+    orders ||--|{ order_items : holds
+    products ||--o{ order_items : "ordered as"
+    orders ||--o{ reschedule_proposals : "gets (one open at a time)"
+    routes ||--o{ route_stops : "ordered stops"
+    orders ||--o| route_stops : "delivered at"
+
+    categories {
+        string key "cake, prajituri, tarte, eclere"
+        string unit "cake or box"
+        int default_capacity ">= 0"
+    }
+    products {
+        string name "Romanian"
+        decimal price_per_100g "lei, > 0"
+        int box_weight_g
+        bool active
+    }
+    shop_settings {
+        int id "= 1"
+        int notice_days
+        int busy_notice_days
+    }
+    calendar_days {
+        date date PK
+        bool is_busy
+        bool is_closed
+        bool is_no_delivery
+    }
+    day_capacities {
+        date date FK
+        int category_id FK
+        int capacity ">= 0, unique per date and category"
+    }
+    delivery_zones {
+        string name
+        jsonb polygons "multipolygon, lng-lat"
+    }
+    geocodes {
+        string query "unique"
+        decimal lat
+        decimal lng
+        int zone_id "null: outside"
+    }
+    orders {
+        string status "D-020 list"
+        string fulfilment "delivery or pickup"
+        date fulfilment_date
+        date production_date "= fulfilment_date - 1"
+        string address "required for delivery"
+        string phone
+        decimal estimate
+        bool is_simulation
+    }
+    order_items {
+        int weight_g "1500-4000, step 100"
+        int boxes ">= 1, xor weight"
+        decimal price_per_100g
+        decimal extras
+        decimal estimate
+        int units ">= 1"
+    }
+    reschedule_proposals {
+        date proposed_date
+        string reason
+        string status "open, accepted, declined"
+    }
+    routes {
+        date date "unique"
+        int courier_id FK
+    }
+    route_stops {
+        int position ">= 1, unique per route"
+        int order_id "unique"
+        string photo_path
+        string problem
+    }
+```
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
 | APP_KEY | root `.env` | backend | generated with `artisan key:generate --show` |
+| APP_TIMEZONE | server `.env`; default in `config/app.php` | backend, scheduler | `Europe/Bucharest` (D-029) |
 | DB_DATABASE, DB_USERNAME, DB_PASSWORD | root `.env` | db, backend | |
 | DB_PORT, API_PORT | root `.env` | host port bindings (127.0.0.1 only) | |
 | SANCTUM_STATEFUL_DOMAINS | compose default, root `.env` | backend | origins that get session login |
@@ -69,7 +166,7 @@ Local: `docker compose up -d` (AGENTS.md section 2).
 
 Production images: `backend/Dockerfile` target `prod` (php:8.5-fpm, no dev packages, `www-data`, config and
 routes cached at start, `expose_php` off) and `deploy/Dockerfile.web` (Node builds the SPA; `caddy:2` serves it).
-Migrations and the test-account seed run at deploy (`artisan migrate --force`, `db:seed --force`), never in
+Migrations and the seed (categories, settings, test accounts; each safe to re-run) run at deploy (`artisan migrate --force`, `db:seed --force`), never in
 the entrypoint.
 
 Deploy (D-006, `docs/DEPLOY.md`): `ci` green on a push to `main` → `.github/workflows/deploy.yml` builds both

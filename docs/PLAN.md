@@ -19,7 +19,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 
 | # | Day | Plan | Size | Requirements | Needs first | Status |
 |---|---|---|---|---|---|---|
-| 1 | Thu 10 – Fri 11 | **Data model:** migrations for all tables, CHECK constraints, the schema diagram in `ARCHITECTURE.md`, seeds for the categories and settings | M | CR-03 | — | TODO |
+| 1 | Thu 10 – Fri 11 | **Data model:** migrations for all tables, CHECK constraints, the schema diagram in `ARCHITECTURE.md`, seeds for the categories and settings | M | CR-03 | — | built, not merged |
 | 2 | Fri 11 – Sat 12 | **Capacity core:** capacity, feasibility and price on the server; the locked transaction; at least 6 tests, including two simultaneous orders | M | W-01, W-02, T-03, T-04, DOD-02 | 1 | TODO |
 | 3 | ‖ with 2 | **Zones:** the OpenStreetMap boundaries of Sibiu, Șelimbăr and Cisnădie, committed; point in polygon with tests | S | M-05, T-01 | 1 | TODO |
 | 4 | Sun 13 | **Router and app shell:** navigation per role | S | CR-15 | question 1 | TODO |
