@@ -26,8 +26,8 @@ Live URL: https://cake-shop-ordering.swedencentral.cloudapp.azure.com
 | M-03 | Daily capacity per category, closed days, raised holiday capacity; a full day is refused with an alternative | D-008, D-009, DS-cake-owner-calendar | TODO | | | |
 | M-04 | Production board: what is made today and tomorrow, by deadline, with a checklist per order | D-009, D-014, DS-cake-production | TODO | | | |
 | M-05 | Delivery zones (polygons on the map) with fees and windows; the address is checked to be in a zone; a limit of orders per window per zone. Adapted: the zones are the localities' official boundaries, free delivery, the same windows in every zone, the limit is per window | D-002, D-007, D-011, D-019 | TODO | | | |
-| M-06 | Courier app (mobile first): the day's list, an ordered route, navigation, delivered with a photo, problems ("nu răspunde") | D-007, D-011, D-017, DS-cake-courier | TODO | | | |
-| M-07 | Notifications: confirmation, "e în producție", "curierul e pe drum" with an estimated time | D-013 ("in production" on the morning of the production day) | TODO | | | |
+| M-06 | Courier app (mobile first): the day's list, an ordered route, navigation, delivered with a photo, problems ("nu răspunde") | D-007, D-011, D-017, D-021 ("Sună"), DS-cake-courier | TODO | | | |
+| M-07 | Notifications: confirmation, "e în producție", "curierul e pe drum" with an estimated time | D-013 ("in production" on the morning of the production day), D-020 | TODO | | | |
 | M-08 | Reports: orders per product, load per day, deliveries on time. Roles: customer, confectioner, courier, owner | D-014, D-019, C-002 | PARTIAL: the four roles and the server-side role check exist; no reports | `backend/app/Http/Middleware/EnsureRole.php:17` | `RoleGuardTest::test_a_customer_is_forbidden_on_an_owner_only_route`, `UserRoleConstraintTest::test_the_database_rejects_a_role_outside_the_four` | log in as each test account |
 
 ## Specific technical requirements (P34 "Cerințe tehnice specifice")

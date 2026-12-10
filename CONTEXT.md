@@ -20,7 +20,7 @@ _Avoid_: variant, add-on, customization
 **Order** (noun) — a customer's request for one or more configured products, for one fulfilment date and window (_comandă_).
 _Avoid_: booking, request, purchase
 
-**Customer** (noun) — the role that places and follows orders (_client_).
+**Customer** (noun) — the role that places and follows orders from an account (name, email, password); each order gives a phone number and, optionally, a recipient (D-018, D-021) (_client_).
 _Avoid_: user, buyer, client (in code)
 
 **Confectioner** (noun) — the role that produces orders from the production board (_cofetar_).
@@ -79,6 +79,9 @@ _Avoid_: fresh product, fragile product
 
 **Production board** (noun) — the confectioner's view of what to produce today and tomorrow (for delivery tomorrow and the day after), by deadline, with a checklist per order (_tablou de producție_).
 _Avoid_: kitchen view, dashboard
+
+**Order status** (noun) — where an order is: confirmed, in production, on the way, delivered, ready for pickup, picked up, unfulfilled, waiting for the customer, cancelled (D-020) (_stare_).
+_Avoid_: state, phase
 
 **Reschedule proposal** (noun) — a suggested new date or window for an order that is no longer feasible, offered instead of cancelling; the owner sends it and the customer accepts it or picks another feasible date (Q-020).
 _Avoid_: rebooking, move request
