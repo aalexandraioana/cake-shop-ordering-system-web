@@ -59,6 +59,9 @@ _Avoid_: blocked day, day off, holiday (unless it is one)
 **Busy day** (noun) — a day the owner marks as busy, such as Christmas, Easter, 14 February, 1 or 8 March; orders for it need the busy-day notice (D-008) (_zi aglomerată_).
 _Avoid_: peak day, rush day
 
+**No-delivery day** (noun) — a day the owner marks without deliveries; pickup stays open and booked deliveries get reschedule proposals (D-008) (_fără livrări_).
+_Avoid_: pickup-only day, courier day off
+
 **Holiday capacity** (noun) — a raised daily capacity the owner sets for a busy day, up to double the default (D-009).
 _Avoid_: peak mode, rush capacity
 

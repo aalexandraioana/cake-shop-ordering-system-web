@@ -15,7 +15,8 @@ and a courier delivers on an ordered route.
   Candy bars and event cakes are ordered in person or by phone ([D-010](docs/agents/DECISIONS.md)).
 - A cake is ordered by weight (1.5–4 kg), with a free message, figurines or a special design,
   a reference photo and notes; the price is an estimate per 100 g, settled at the real weight (D-010, D-012).
-- Delivery is free, in fixed windows; pickup is in shop hours (D-011).
+- An order holds one or more products; the customer orders from an account and pays at delivery or pickup, nothing online (D-018).
+- Delivery is free, in fixed windows, inside the official boundaries of Sibiu, Șelimbăr and Cisnădie; pickup is any time in shop hours (D-011, D-019).
 - The server computes the price, the feasible dates and the capacity; it never trusts the client.
 - Roles: **customer**, **confectioner** (production board), **courier** (route on the phone,
   photo at delivery), **owner** (everything a confectioner can, plus the menu, capacity, the notice, busy days and closed days) (D-008, D-014).

@@ -21,14 +21,14 @@ Live URL: https://cake-shop-ordering.swedencentral.cloudapp.azure.com
 
 | ID | Requirement | Decisions | Status | Code | Test | Live proof |
 |---|---|---|---|---|---|---|
-| M-01 | Catalog of configurable products, price computed from the options, reference photos uploaded by the customer ("mărime, blat, cremă, mesaj, culori"). Adapted: standard products only; a cake takes weight 1.5–4 kg, message, figurines or a special design, a photo and notes; no sponge, cream or colour choices | D-010, D-012, Q-017 (product list and prices), DS-cake-catalog, DS-cake-order | TODO | | | |
-| M-02 | An order has a date and a delivery or pickup window, computed from the production time and the day's capacity; the customer sees only feasible dates | D-008, D-009, D-011, DS-cake-order | TODO | | | |
+| M-01 | Catalog of configurable products, price computed from the options, reference photos uploaded by the customer ("mărime, blat, cremă, mesaj, culori"). Adapted: standard products only; a cake takes weight 1.5–4 kg, message, figurines or a special design, a photo and notes; no sponge, cream or colour choices | D-010, D-012, D-018, D-019, Q-017 (product list and prices), DS-cake-catalog, DS-cake-order | TODO | | | |
+| M-02 | An order has a date and a delivery or pickup window, computed from the production time and the day's capacity; the customer sees only feasible dates | D-008, D-009, D-011, D-018, DS-cake-order | TODO | | | |
 | M-03 | Daily capacity per category, closed days, raised holiday capacity; a full day is refused with an alternative | D-008, D-009, DS-cake-owner-calendar | TODO | | | |
 | M-04 | Production board: what is made today and tomorrow, by deadline, with a checklist per order | D-009, D-014, DS-cake-production | TODO | | | |
-| M-05 | Delivery zones (polygons on the map) with fees and windows; the address is checked to be in a zone; a limit of orders per window per zone. Adapted: free delivery, the same windows in every zone, the limit is per window | D-002, D-007, D-011 | TODO | | | |
+| M-05 | Delivery zones (polygons on the map) with fees and windows; the address is checked to be in a zone; a limit of orders per window per zone. Adapted: the zones are the localities' official boundaries, free delivery, the same windows in every zone, the limit is per window | D-002, D-007, D-011, D-019 | TODO | | | |
 | M-06 | Courier app (mobile first): the day's list, an ordered route, navigation, delivered with a photo, problems ("nu răspunde") | D-007, D-011, D-017, DS-cake-courier | TODO | | | |
-| M-07 | Notifications: confirmation, "e în producție", "curierul e pe drum" with an estimated time | D-013 | TODO | | | |
-| M-08 | Reports: orders per product, load per day, deliveries on time. Roles: customer, confectioner, courier, owner | D-014, C-002 | PARTIAL: the four roles and the server-side role check exist; no reports | `backend/app/Http/Middleware/EnsureRole.php:17` | `RoleGuardTest::test_a_customer_is_forbidden_on_an_owner_only_route`, `UserRoleConstraintTest::test_the_database_rejects_a_role_outside_the_four` | log in as each test account |
+| M-07 | Notifications: confirmation, "e în producție", "curierul e pe drum" with an estimated time | D-013 ("in production" on the morning of the production day) | TODO | | | |
+| M-08 | Reports: orders per product, load per day, deliveries on time. Roles: customer, confectioner, courier, owner | D-014, D-019, C-002 | PARTIAL: the four roles and the server-side role check exist; no reports | `backend/app/Http/Middleware/EnsureRole.php:17` | `RoleGuardTest::test_a_customer_is_forbidden_on_an_owner_only_route`, `UserRoleConstraintTest::test_the_database_rejects_a_role_outside_the_four` | log in as each test account |
 
 ## Specific technical requirements (P34 "Cerințe tehnice specifice")
 
@@ -48,7 +48,7 @@ Live URL: https://cake-shop-ordering.swedencentral.cloudapp.azure.com
 | W-03 | Delivery windows have a capacity (at most N deliveries per window) | D-011 | TODO | | | |
 | W-04 | A perishable product's maximum time in the car limits the route order (2 hours) | D-011 | TODO | | | |
 | W-05 | When the owner changes capacity or closes a day, the app recalculates which orders stay feasible and proposes new dates instead of cancelling | D-009, Q-020, DS-cake-owner-calendar | TODO | | | |
-| W-06 | When the courier is ill, the app recalculates that day's deliveries and proposes reschedules | Q-020, Q-023 (open: what the shop does that day) | TODO | | | |
+| W-06 | When the courier is ill, the app recalculates that day's deliveries and proposes reschedules | D-008 (no-delivery days), Q-020, Q-023 (open: what the shop does that day) | TODO | | | |
 
 ## Definition of Done (P34)
 
