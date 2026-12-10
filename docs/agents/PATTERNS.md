@@ -7,6 +7,7 @@
 
 ## Index
 - PATTERN-001 · Screens copy their approved mock; app and mocks share one stylesheet · candidate
+- PATTERN-002 · Every build updates its rows in docs/REQUIREMENTS.md · candidate
 
 ---
 
@@ -20,3 +21,13 @@
 - **Evidence:** frontend/src/pages/Login.tsx, frontend/src/pages/Login.css, docs/design/mocks/mock.css
 - **Source:** agent · confidence medium
 
+
+## PATTERN-002 · Every build updates its rows in docs/REQUIREMENTS.md
+- **Status:** candidate
+- **Date:** 2026-12-10
+- **Rule:** A change that builds or tests a requirement updates that requirement's row in docs/REQUIREMENTS.md in the same branch: status, code (file:line), test name, live proof.
+- **How:** Mark a row OK only with a test name and a file:line that exist; otherwise PARTIAL, saying what is missing. A requirement about a document or the repo names its check (CI job, script or command) as the test. Never mark OK a row whose code is not wired to a route and a screen.
+- **Example:** docs/REQUIREMENTS.md rows M-08, CR-05
+- **Why:** The guide asks for a traceability matrix kept current; the file is also the task list, so a stale row hides remaining work.
+- **Evidence:** docs/REQUIREMENTS.md, updated-work-guide.md section D
+- **Source:** agent · confidence medium
