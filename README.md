@@ -19,7 +19,7 @@ and a courier delivers on an ordered route.
 - Delivery is free, in fixed windows, inside the official boundaries of Sibiu, Șelimbăr and Cisnădie; pickup is any time in shop hours (D-011, D-019).
 - The server computes the price, the feasible dates and the capacity; it never trusts the client.
 - Roles: **customer**, **confectioner** (production board), **courier** (route on the phone,
-  photo at delivery), **owner** (everything a confectioner can, plus the menu, capacity, the notice, busy days and closed days) (D-008, D-014).
+  photo at delivery), **owner** (everything a confectioner can, plus the menu, capacity, the notice, busy, closed and no-delivery days, and reports) (D-008, D-014, D-019).
 - Customer notifications by email (D-013).
 
 ## Personal variables
@@ -88,7 +88,7 @@ Every requirement, with its status, code, test and live proof, is in
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design
-- Approved mocks: catalog, cake order, production board, courier, owner calendar ([docs/design](docs/design))
+- Approved mocks: catalog, cake order, box order, checkout, sign-up, production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
 - Catalog, ordering, capacity check, owner calendar, courier route and the 8 March simulation

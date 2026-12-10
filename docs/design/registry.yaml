@@ -21,6 +21,12 @@ designs:
     screenshots: []
     design_ref: none
     status: implemented
+  - id: DS-cake-signup
+    kind: screen
+    source: none yet
+    screenshots: []
+    design_ref: docs/design/mocks/DS-cake-signup.html
+    status: approved
   - id: DS-cake-catalog
     kind: screen
     source: none yet
@@ -32,6 +38,12 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-order.html
+    status: approved
+  - id: DS-cake-box
+    kind: screen
+    source: none yet
+    screenshots: []
+    design_ref: docs/design/mocks/DS-cake-box.html
     status: approved
   - id: DS-cake-checkout
     kind: screen

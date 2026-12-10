@@ -26,6 +26,8 @@
 - D-017 · A failed delivery can be picked up the same day, or the order ends
 - D-018 · Orders: several products, a customer account, no online payment
 - D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
+- D-020 · Order statuses; confirmation is automatic
+- D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 
 ---
 
@@ -214,5 +216,25 @@
 - **Why:** The user (2026-12-10) accepted each recommendation. One person from the shop delivers (INTERVIEW.md Q28); the reports are the brief's three.
 - **Rejected:** zones drawn by the owner on a zones screen; several routes a day; a separate home page.
 - **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-020 · Order statuses; confirmation is automatic
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** An order is "confirmed" as soon as the server accepts its date and capacity (no owner approval), with the D-013 email. Then: "in production" on the morning of the production day; "on the way" → "delivered", or "ready for pickup" → "picked up"; "unfulfilled" (D-017); "waiting for the customer" while a reschedule proposal is open (Q-020); "cancelled" when the customer cancels before the day before (D-008) or declines a reschedule proposal.
+- **Why:** The user (2026-12-10) accepted the proposed statuses, automatic confirmation, and cancelling when a customer declines a reschedule proposal.
+- **Rejected:** the owner approving each order before it is confirmed.
+- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** Sign-up asks for name, email and password, and a required checkbox "Am cel puțin 16 ani"; the login page links to it. Only people aged 16 or over can create an account, and so order (D-018); the server refuses a sign-up without the checkbox. No birth date is stored. Each order asks for a phone number (required) and, optionally, a different recipient's name, for a cake sent as a gift. The courier sees the phone with each stop and can call ("Sună").
+- **Why:** The user (2026-12-10): "the phone number should be added when you order"; "only users 16+ can create an account and order", with a checkbox rather than a birth date (less personal data); the courier must be able to call when a customer does not answer (D-017).
+- **Rejected:** a phone number on the account; a birth date on the account.
+- **Evidence:** user decision 2026-12-10; D-017, D-018; no code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10
