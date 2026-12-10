@@ -49,10 +49,10 @@ Mocks still to draw and approve: "Comenzile mele" (11), menu and prices (7), pic
 | 3 | When a day's capacity is lowered, which orders move? | 17 | the ones placed last; each customer gets the nearest possible date (2026-12-10) |
 | 4 | Who marks an order "picked up", and where? | 13 | the owner, from "Comenzi ridicate astăzi" on the production board (2026-12-10) |
 | 5 | The shop's address, how far ahead a customer can order, the speed in town and minutes per stop, the time of the morning email | 9, 14, 15 | Strada Octav Doicescu nr. 2, Cisnădie; 60 days; 25 km/h and 5 minutes per stop; 10:00 (2026-12-10) |
-| 6 | How is 8 March simulated, and with how many orders? | 19 | a command creates simulated orders for Sunday 7 March 2027, marked and removable; the owner works through them in the app (2026-12-10). How many orders: open |
+| 6 | How is 8 March simulated, and with how many orders? | 19 | a command creates simulated orders for Sunday 7 March 2027, marked and removable; the owner works through them in the app (2026-12-10). 40 orders against a capacity of 25, as in the brief |
 | 7 | How long are reference and delivery photos kept? | 16 | 30 days after the order is fulfilled, then deleted automatically (2026-12-10) |
 
-Answers that settle a rule become decisions in `docs/agents/DECISIONS.md`; values the shop must give become Q- entries.
+Recorded as D-022 to D-028 (questions 1 to 7, in order).
 
 ## Risks
 - The shop's data: the real menu (Q-017) and a real week of orders (Q-018). Until then the catalog stays empty and nothing is invented.
