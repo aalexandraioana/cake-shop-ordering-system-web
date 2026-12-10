@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/** One delivery on a route: its position, estimated arrival, photo or problem (D-017). */
+#[Fillable(['route_id', 'order_id', 'position', 'eta', 'delivered_at', 'photo_path', 'problem'])]
+class RouteStop extends Model
+{
+    protected function casts(): array
+    {
+        return ['position' => 'integer', 'eta' => 'datetime', 'delivered_at' => 'datetime'];
+    }
+
+    public function route(): BelongsTo
+    {
+        return $this->belongsTo(Route::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
+    }
+}

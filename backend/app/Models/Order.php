@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
+use Database\Factories\OrderFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+/** A customer's order: one or more products, one date, delivery or pickup (D-018). */
+#[Fillable(['user_id', 'status', 'fulfilment', 'fulfilment_date', 'production_date', 'address', 'geocode_id',
+    'phone', 'recipient_name', 'estimate', 'is_simulation', 'cancelled_at'])]
+class Order extends Model
+{
+    /** @use HasFactory<OrderFactory> */
+    use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OrderStatus::class,
+            'fulfilment' => Fulfilment::class,
+            'fulfilment_date' => 'date',
+            'production_date' => 'date',
+            'estimate' => 'decimal:2',
+            'is_simulation' => 'boolean',
+            'cancelled_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function geocode(): BelongsTo
+    {
+        return $this->belongsTo(Geocode::class);
+    }
+
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(RescheduleProposal::class);
+    }
+
+    public function routeStop(): HasOne
+    {
+        return $this->hasOne(RouteStop::class);
+    }
+}
