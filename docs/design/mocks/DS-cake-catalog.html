@@ -20,6 +20,9 @@
   .bar .logo-slot { width: 148px; height: 56px; }
   .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
   .bar .account { display: none; color: var(--color-text-muted); }
+  .basket { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--hit-target); text-decoration: none; color: var(--color-text); }
+  @media (max-width: 599px) { .basket .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .bar .right { gap: var(--space-3); } }
+  .basket .count { color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
   .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
   @media (min-width: 900px) { .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } }
   @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } .bar .logo-slot { width: 116px; height: 48px; justify-self: center; } }
@@ -74,6 +77,7 @@
     <span class="logo-slot">Logo</span>
     <div class="right">
       <span class="account label">Contul meu</span>
+      <a class="basket label" href="DS-cake-checkout.html"><span class="word">Comanda</span> <span class="count">(1)</span></a>
       <div class="lang" role="group" aria-label="Limba">
         <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
       </div>

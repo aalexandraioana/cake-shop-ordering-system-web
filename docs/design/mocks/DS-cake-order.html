@@ -20,6 +20,9 @@
   .bar .logo-slot { width: 148px; height: 56px; }
   .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
   .bar .account { display: none; color: var(--color-text-muted); }
+  .basket { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--hit-target); text-decoration: none; color: var(--color-text); }
+  @media (max-width: 599px) { .basket .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .bar .right { gap: var(--space-3); } }
+  .basket .count { color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
   .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
   @media (min-width: 900px) { .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } }
   @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } .bar .logo-slot { width: 116px; height: 48px; justify-self: center; } }
@@ -115,6 +118,9 @@
   .summary .btn { width: 100%; }
   @media (min-width: 600px) { .summary .btn { width: auto; justify-self: start; } }
 
+  .added { display: grid; gap: var(--space-2); padding: var(--space-3) 0; border-top: var(--rule) solid var(--color-gold-strong); border-bottom: var(--rule) solid var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
+  .added strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); font-style: normal; }
+  .added .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center; font-style: normal; }
   .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
   .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
 
@@ -133,6 +139,7 @@
     <span class="logo-slot">Logo</span>
     <div class="right">
       <span class="account label">Contul meu</span>
+      <a class="basket label" href="DS-cake-checkout.html" id="basket"><span class="word">Comanda</span> <span class="count" id="count">(1)</span></a>
       <div class="lang" role="group" aria-label="Limba">
         <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
       </div>
@@ -142,10 +149,10 @@
 
 <!-- Content from the interview: weight 1.5-4 kg at any weight, price per 100 g as an estimate, free message,
      figurines or a special design +35 lei as one choice, described in the notes or the photo (D-012, Q-022),
-     reference photo with the warning that the cake may not look exactly like it (D-010), notes, free delivery to
-     Sibiu / Șelimbăr / Cisnădie 12-15 (Sunday 10-13), pickup in shop hours, no delivery on Monday, at least 2 days'
-     notice and 4 before busy days, both set by the owner and shown here from the settings, change or cancel until the day before (D-008..D-012). Name, photo, description and price are placeholders (Q-017).
-     The day marked "complet" is an example of a full day, not real data. -->
+     reference photo with the warning that the cake may not look exactly like it (D-010), notes.
+     An order holds one or more products (D-018): this page adds the cake to the order; delivery or pickup, the date and
+     the estimate for the whole order are on DS-cake-checkout, because the date must fit every product.
+     Name, photo, description and price are placeholders (Q-017). ?state=added shows the page after adding. -->
 <main class="wrap">
   <a class="back label" href="DS-cake-catalog.html">Catalog</a>
   <div class="layout">
@@ -162,7 +169,7 @@
 
       <form onsubmit="return false">
         <fieldset class="on-scroll">
-          <legend class="label"><span class="num" aria-hidden="true">i.</span>Tortul</legend>
+          <legend class="label">Tortul</legend>
           <div class="field">
             <label id="w-label">Greutate</label>
             <div class="stepper" role="group" aria-labelledby="w-label">
@@ -195,45 +202,20 @@
           </div>
         </fieldset>
 
-        <fieldset class="on-scroll">
-          <legend class="label"><span class="num" aria-hidden="true">ii.</span>Cum îl primești</legend>
-          <div class="choices">
-            <label class="choice"><input type="radio" name="how" value="delivery" checked><span class="t">Livrare</span><span class="s">gratuită</span></label>
-            <label class="choice"><input type="radio" name="how" value="pickup"><span class="t">Ridicare</span><span class="s">de la cofetărie</span></label>
-          </div>
-          <div class="field" id="addr-field">
-            <label for="addr">Adresa de livrare</label>
-            <input id="addr" type="text" autocomplete="street-address" placeholder="Strada, numărul, localitatea" aria-describedby="addr-hint">
-            <p class="hint" id="addr-hint">Livrăm în Sibiu, Șelimbăr și Cisnădie.</p>
-            <p class="field-error" id="addr-error" hidden><strong>Adresă în afara zonei</strong>Nu livrăm la această adresă. Poți alege ridicarea de la cofetărie.</p>
-          </div>
-        </fieldset>
-
-        <fieldset class="on-scroll">
-          <legend class="label"><span class="num" aria-hidden="true">iii.</span>Data</legend>
-          <p class="hint">Îți arătăm doar zilele în care îl putem pregăti. Comanda se face cu cel puțin 2 zile înainte, iar pentru zilele aglomerate cu 4.</p>
-          <div>
-            <div class="cal-head">
-              <button type="button" id="prev" aria-label="Luna anterioară">←</button>
-              <h3 id="month" aria-live="polite"></h3>
-              <button type="button" id="next" aria-label="Luna următoare">→</button>
-            </div>
-            <div class="cal label" id="cal" role="group" aria-labelledby="month"></div>
-          </div>
-          <p class="legend"><span><span class="swatch" aria-hidden="true"></span> zi aleasă</span><span>complet — ziua e plină</span><span>închis — nu livrăm</span><span><s>tăiat</s> — prea devreme</span></p>
-          <div class="when" aria-live="polite"><span class="label" id="when-label">Livrare</span><strong id="when"></strong></div>
-        </fieldset>
-
         <section class="summary on-scroll" aria-labelledby="sum-title">
-          <h2 id="sum-title" class="label" style="color: var(--color-text-muted)">Estimare</h2>
+          <h2 id="sum-title" class="label" style="color: var(--color-text-muted)">Estimare pentru acest tort</h2>
           <dl>
             <dt id="sum-weight">Tort, 2,0 kg</dt><dd>— lei</dd>
             <dt id="sum-fig-t" hidden>Figurine sau design special</dt><dd id="sum-fig" hidden>35 lei</dd>
-            <dt id="sum-how">Livrare</dt><dd>gratuită</dd>
-            <div class="rule" aria-hidden="true"></div><dt class="total">Total estimat</dt><dd class="total">≈ — lei</dd>
+            <div class="rule" aria-hidden="true"></div><dt class="total">Estimat</dt><dd class="total">≈ — lei</dd>
           </dl>
-          <p class="note">Prețul final se stabilește la livrare, după greutatea reală a tortului, și poate varia ușor. Poți modifica sau anula comanda până cu o zi înainte.</p>
-          <button class="btn btn-primary" type="submit">Trimite comanda</button>
+          <p class="note">Prețul final se stabilește la livrare, după greutatea reală a tortului, și poate varia ușor.</p>
+          <button class="btn btn-primary" type="submit" id="add">Adaugă în comandă</button>
+          <div class="added" id="added" role="status" hidden>
+            <strong>Adăugat în comandă</strong>
+            <span>Data și livrarea sau ridicarea le alegi când trimiți comanda.</span>
+            <span class="links"><a class="arrow-link" href="DS-cake-checkout.html">Vezi comanda</a><a class="label" href="DS-cake-catalog.html" style="color: var(--color-text-muted)">Mai alege din catalog</a></span>
+          </div>
         </section>
       </form>
     </div>
@@ -247,7 +229,7 @@
 
 <div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
 <script>
-  // Mock only: ?theme=dark and ?state=error for review and screenshots.
+  // Mock only: ?theme=dark; ?state=added shows the page after the cake was added to the order.
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
   document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -264,46 +246,10 @@
   showW();
   $('fig').onchange = e => { $('sum-fig').hidden = $('sum-fig-t').hidden = !e.target.checked; };
 
-  // delivery or pickup
-  let how = 'delivery';
-  document.querySelectorAll('input[name=how]').forEach(r => r.onchange = () => { how = r.value; $('addr-field').hidden = how !== 'delivery';
-    $('sum-how').textContent = how === 'delivery' ? 'Livrare' : 'Ridicare'; $('when-label').textContent = how === 'delivery' ? 'Livrare' : 'Ridicare'; showWhen(); });
-  if (q.get('state') === 'error') { $('addr').value = 'Str. Principală 12, Avrig'; $('addr').setAttribute('aria-invalid', 'true');
-    $('addr').setAttribute('aria-describedby', 'addr-error'); $('addr-hint').hidden = true; $('addr-error').hidden = false; }
-
-  // calendar: today is 7 Dec 2026 in the mock; at least 2 days' notice; no delivery on Monday; example full days
-  const today = new Date(2026, 11, 7), earliest = new Date(2026, 11, 9);
-  const full = ['2026-12-12', '2026-12-19'];
-  const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  const fmt = (d, o) => d.toLocaleDateString('ro-RO', o);
-  let view = new Date(2026, 11, 1), picked = new Date(2026, 11, 10);
-  function render() {
-    $('month').textContent = fmt(view, { month: 'long', year: 'numeric' });
-    $('prev').disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
-    const cal = $('cal'); cal.innerHTML = '';
-    ['L', 'Ma', 'Mi', 'J', 'V', 'S', 'D'].forEach(d => cal.insertAdjacentHTML('beforeend', `<span class="dow" aria-hidden="true">${d}</span>`));
-    const first = (view.getDay() + 6) % 7; for (let i = 0; i < first; i++) cal.insertAdjacentHTML('beforeend', '<span></span>');
-    const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-    for (let n = 1; n <= days; n++) {
-      const d = new Date(view.getFullYear(), view.getMonth(), n), b = document.createElement('button');
-      let why = '';
-      if (d < earliest) why = 'prea devreme'; else if (d.getDay() === 1) why = 'închis'; else if (full.includes(key(d))) why = 'complet';
-      b.type = 'button'; b.className = 'day';
-      b.innerHTML = `<span class="n">${n}</span>${why && why !== 'prea devreme' ? `<small>${why}</small>` : ''}`;
-      b.setAttribute('aria-label', fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (why ? ', ' + why : ', disponibil'));
-      if (why) b.setAttribute('aria-disabled', 'true');
-      else { b.setAttribute('aria-pressed', String(key(d) === key(picked))); b.onclick = () => { picked = d; render(); showWhen(); }; }
-      cal.appendChild(b);
-    }
-  }
-  function showWhen() {
-    const sun = picked.getDay() === 0;
-    const hours = how === 'delivery' ? (sun ? '10:00 – 13:00' : '12:00 – 15:00') : (sun ? '10:00 – 14:00' : '10:00 – 18:00');
-    $('when').textContent = fmt(picked, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + hours;
-  }
-  $('prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); };
-  $('next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); };
-  render(); showWhen();
+  // adding: the order already holds one product (a box of eclairs) in the mock
+  const add = () => { $('added').hidden = false; $('add').hidden = true; $('count').textContent = '(2)'; };
+  $('add').onclick = add;
+  if (q.get('state') === 'added') add();
 </script>
 </body>
 </html>
