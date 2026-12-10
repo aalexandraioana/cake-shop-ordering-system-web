@@ -26,7 +26,7 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-signup.html
-    status: draft
+    status: approved
   - id: DS-cake-catalog
     kind: screen
     source: none yet
@@ -44,13 +44,13 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-box.html
-    status: draft
+    status: approved
   - id: DS-cake-checkout
     kind: screen
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-checkout.html
-    status: draft
+    status: approved
   - id: DS-cake-production
     kind: screen
     source: none yet

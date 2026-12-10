@@ -88,7 +88,7 @@ Every requirement, with its status, code, test and live proof, is in
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design
-- Approved mocks: catalog, cake order, checkout, production board, courier, owner calendar ([docs/design](docs/design))
+- Approved mocks: catalog, cake order, box order, checkout, sign-up, production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
 - Catalog, ordering, capacity check, owner calendar, courier route and the 8 March simulation
