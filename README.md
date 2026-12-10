@@ -81,6 +81,9 @@ the VM, then runs `scripts/smoke.sh` against the live URL (D-006). Setup and rol
 [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Status
+Every requirement, with its status, code, test and live proof, is in
+[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). That file is also the task list; there is no separate `TODO.md`.
+
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design

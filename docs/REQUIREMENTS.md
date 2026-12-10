@@ -1,0 +1,89 @@
+# Requirements · P34 · traceability
+
+One row per must, technical requirement, twist rule and Definition of Done item from the
+P34 sheet (`catalog-de-proiecte-web.md` → "P34 · Cofetărie / florărie"), and per common
+requirement from section 2 of the catalog.
+
+**This file is also the project's task list:** it replaces a separate `TODO.md`. Every row
+that is not OK is work still to do.
+
+**Status:** `TODO` nothing built · `PARTIAL` some of it built and tested · `OK` built, wired
+to a route and a screen, with a test. A row is OK only with a test name and a file:line.
+For a requirement about a document or the repo, the test is the check named (a CI job, a
+script or a command).
+
+Where the shop's answers changed the brief, the row says so and links the decision. Those
+differences are decisions, not gaps.
+
+Live URL: https://cake-shop-ordering.swedencentral.cloudapp.azure.com
+
+## Musts (P34 "Cerințe funcționale")
+
+| ID | Requirement | Decisions | Status | Code | Test | Live proof |
+|---|---|---|---|---|---|---|
+| M-01 | Catalog of configurable products, price computed from the options, reference photos uploaded by the customer ("mărime, blat, cremă, mesaj, culori"). Adapted: standard products only; a cake takes weight 1.5–4 kg, message, figurines or a special design, a photo and notes; no sponge, cream or colour choices | D-010, D-012, Q-017 (product list and prices), DS-cake-catalog, DS-cake-order | TODO | | | |
+| M-02 | An order has a date and a delivery or pickup window, computed from the production time and the day's capacity; the customer sees only feasible dates | D-008, D-009, D-011, DS-cake-order | TODO | | | |
+| M-03 | Daily capacity per category, closed days, raised holiday capacity; a full day is refused with an alternative | D-008, D-009, DS-cake-owner-calendar | TODO | | | |
+| M-04 | Production board: what is made today and tomorrow, by deadline, with a checklist per order | D-009, D-014, DS-cake-production | TODO | | | |
+| M-05 | Delivery zones (polygons on the map) with fees and windows; the address is checked to be in a zone; a limit of orders per window per zone. Adapted: free delivery, the same windows in every zone, the limit is per window | D-002, D-007, D-011 | TODO | | | |
+| M-06 | Courier app (mobile first): the day's list, an ordered route, navigation, delivered with a photo, problems ("nu răspunde") | D-007, D-011, D-017, DS-cake-courier | TODO | | | |
+| M-07 | Notifications: confirmation, "e în producție", "curierul e pe drum" with an estimated time | D-013 | TODO | | | |
+| M-08 | Reports: orders per product, load per day, deliveries on time. Roles: customer, confectioner, courier, owner | D-014, C-002 | PARTIAL: the four roles and the server-side role check exist; no reports | `backend/app/Http/Middleware/EnsureRole.php:17` | `RoleGuardTest::test_a_customer_is_forbidden_on_an_owner_only_route`, `UserRoleConstraintTest::test_the_database_rejects_a_role_outside_the_four` | log in as each test account |
+
+## Specific technical requirements (P34 "Cerințe tehnice specifice")
+
+| ID | Requirement | Decisions | Status | Code | Test | Live proof |
+|---|---|---|---|---|---|---|
+| T-01 | The address is checked geometrically (point in polygon) after geocoding, with a cache | D-002, D-007 | TODO | | | |
+| T-02 | The route order is our own heuristic (nearest neighbour + 2-opt or similar) over real or estimated distances, within the windows; tested on the real addresses | D-007, D-011, Q-018 (real addresses) | TODO | | | |
+| T-03 | Capacity is checked in a transaction when an order is placed: two simultaneous orders cannot exceed the limit (test) | D-009 | TODO | | | |
+| T-04 | Price and available dates are computed on the server (test that a customer cannot send an invalid date or a changed price) | D-008, D-012 | TODO | | | |
+
+## Twist: 8 March (P34 "Twist")
+
+| ID | Requirement | Decisions | Status | Code | Test | Live proof |
+|---|---|---|---|---|---|---|
+| W-01 | Capacity is counted in units, not orders. Adapted: every cake of 1.5–4 kg is 1 unit, a box is 1 unit (the shop's answer, INTERVIEW.md Q19) | D-009, REJECTED.md 2026-12-10 | TODO | | | |
+| W-02 | An order uses capacity on its production day, not its delivery day. Adapted: every product is made the day before delivery | D-009 | TODO | | | |
+| W-03 | Delivery windows have a capacity (at most N deliveries per window) | D-011 | TODO | | | |
+| W-04 | A perishable product's maximum time in the car limits the route order (2 hours) | D-011 | TODO | | | |
+| W-05 | When the owner changes capacity or closes a day, the app recalculates which orders stay feasible and proposes new dates instead of cancelling | D-009, Q-020, DS-cake-owner-calendar | TODO | | | |
+| W-06 | When the courier is ill, the app recalculates that day's deliveries and proposes reschedules | Q-020, Q-023 (open: what the shop does that day) | TODO | | | |
+
+## Definition of Done (P34)
+
+| ID | Requirement | Decisions | Status | Code | Test | Live proof |
+|---|---|---|---|---|---|---|
+| DOD-01 | The real week of orders is in the system on the live site; a new order gets only feasible dates | Q-018 (open: ORDERS.md), D-008, D-009 | TODO | | | |
+| DOD-02 | Capacity in units, on the production day, has at least 6 tests, including simultaneous orders | D-009 | TODO | | | |
+| DOD-03 | The courier's route respects the windows and perishability on the real addresses (test) | D-011, Q-018 | TODO | | | |
+| DOD-04 | The courier app works on a phone, with a photo at delivery | D-017, DS-cake-courier | TODO | | | |
+| DOD-05 | The owner simulated 8 March in the app; the conclusion is in INTERVIEW.md. Adapted: 8 March 2027 is a Monday, when the shop is closed; the simulation runs on Sunday 7 March | Q-021 | TODO | | | |
+
+## Human input (P34 "Input uman obligatoriu")
+
+| ID | Requirement | Decisions | Status | Code | Test | Live proof |
+|---|---|---|---|---|---|---|
+| H-01 | Interview with the owner, dated, with consent: what can be customised, production time, orders per day, delivery, transport, holidays | Q-001 | PARTIAL: interview done; the 8 March conclusion and the demo feedback are still to come | `INTERVIEW.md` | `ls INTERVIEW.md` | |
+| H-02 | A real week of anonymized orders and the delivery zones (ORDERS.md) | Q-018 (open) | TODO | | | |
+
+## Common requirements (catalog section 2 and the minimum conditions)
+
+| ID | Requirement | Decisions | Status | Code | Test | Live proof |
+|---|---|---|---|---|---|---|
+| CR-01 | Agentic setup: AGENTS.md, CLAUDE.md, CONTEXT.md, the ledger in docs/agents; `ledger-lint.py` passes | | OK | `docs/agents/tools/ledger-lint.py` | CI job `ledger` (`.github/workflows/ci.yml:157`) | |
+| CR-02 | Backend API with documented routes (OpenAPI or API.md) and a C- entry linking to the docs | C-001, C-002 | PARTIAL: C-001 and C-002 recorded; no API docs yet | `backend/routes/api.php` | `HealthTest`, `AuthTest` | `GET /api/health` |
+| CR-03 | Relational database with versioned migrations and a seed of real data; at least 6 tables with real relations | D-002, Q-017, Q-018 | PARTIAL: migrations run; only users, sessions and framework tables; seed has test accounts only | `backend/database/migrations/` | `TestAccountsSeederTest::test_it_creates_one_account_per_role_with_the_configured_passwords` | |
+| CR-04 | Docker Compose: `docker compose up` starts the database and every service | D-003 | OK | `docker-compose.yml` | `TestDatabaseTest::test_tests_run_on_the_app_test_database`; CI job `prod-check` (`.github/workflows/ci.yml:92`) | |
+| CR-05 | Auth: at least 2 roles with different permissions, hashed passwords, sessions, routes protected on the server | D-004, D-014, C-002 | OK | `backend/app/Http/Middleware/EnsureRole.php:17`, `backend/app/Models/User.php:31` | `RoleGuardTest::test_a_customer_is_forbidden_on_an_owner_only_route`, `AuthTest::test_correct_credentials_log_the_user_in_and_return_them` | log in as `owner@cake.test` |
+| CR-06 | Server validation for every input, useful error messages, protection against SQL injection and XSS | | PARTIAL: login only | `backend/app/Http/Controllers/AuthController.php:21` | `AuthTest::test_missing_or_invalid_fields_return_field_errors` | |
+| CR-07 | At least 10 relevant tests (unit + integration), at least 4 on the business rules / twist | | PARTIAL: 21 backend and 23 frontend tests; none on business rules yet | `backend/tests/`, `frontend/src/` | CI jobs `backend` and `frontend` | |
+| CR-08 | CI on GitHub Actions runs the tests and `ledger-lint.py` on every push | D-006 | OK | `.github/workflows/ci.yml:4` | CI jobs `backend` (`ci.yml:56`), `frontend` (`ci.yml:82`), `ledger` (`ci.yml:157`) | |
+| CR-09 | Live on a public HTTPS URL | D-003, D-006 | OK | `.github/workflows/deploy.yml:80` | `scripts/smoke.sh` (23 PASS on the last deploy) | the live URL |
+| CR-10 | Public GitHub repo; at least 25 commits on at least 8 different days, descriptive messages | | PARTIAL: 89 commits on 6 days | | `git log --format=%ad --date=short \| sort -u \| wc -l` | |
+| CR-11 | README.md: what the app does, local run in 5 minutes, environment variables, an architecture diagram, what is done and what is not | | OK | `README.md` | `ls README.md` | |
+| CR-12 | SUBMISSION.md with the Definition of Done self-check (written by the student) | | TODO | | | |
+| CR-13 | At least 8 approved D- decisions in docs/agents/DECISIONS.md | | OK: 17 approved | `docs/agents/DECISIONS.md` | CI job `ledger` (`ci.yml:157`) | |
+| CR-14 | AI_LOG.md, at least 10 entries (written by the student) | | OK | `AI_LOG.md` | `grep -c '^## ' AI_LOG.md` | |
+| CR-15 | Responsive and accessible: keyboard navigation, labelled inputs, decent contrast | D-015, D-016, PATTERN-001 | PARTIAL: login screen only | `frontend/src/pages/Login.tsx` | `Login.test.tsx`: "labels the email and password inputs", "has one heading; the script word and the line art are decoration, hidden from screen readers" | the login page on a phone |
+| CR-16 | Secrets in .env, never in the repo | | OK | `.gitignore:3` | `git ls-files \| grep -E '(^\|/)\.env$'` (no output) | |
