@@ -35,6 +35,7 @@
 - D-026 · Shop location, ordering horizon and route timings
 - D-027 · 8 March is simulated with 40 generated orders against a capacity of 25
 - D-028 · Photos are deleted 30 days after the order is fulfilled
+- D-029 · The app runs on Romanian time
 
 ---
 
@@ -310,5 +311,15 @@
 - **Rule:** Reference photos and delivery photos are kept until 30 days after the order is fulfilled or ends, then a scheduled job deletes them. Only the order's customer and the staff can see them.
 - **Why:** The user (2026-12-10) agreed to keep photos 30 days; they are personal data, so they are kept no longer than needed.
 - **Evidence:** user decision 2026-12-10; D-010, D-017; no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-10
+
+## D-029 · The app runs on Romanian time
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Rule:** Laravel's timezone is Europe/Bucharest (APP_TIMEZONE, default Europe/Bucharest), so now(), today() and the scheduler use Romanian time, including the summer and winter clock change. Calendar days (production, fulfilment, closed, busy, no-delivery) are stored as plain dates. The server's own clock may stay on UTC.
+- **Why:** The shop's days and times are local: the production day is the day before (D-009), the windows and shop hours (D-011), the 10:00 email (D-026). In UTC they would be two hours off in winter and three in summer. The user approved it on 2026-12-10.
+- **Rejected:** storing everything in UTC and converting at every date calculation (one forgotten conversion is a bug at midnight).
+- **Evidence:** user decision 2026-12-10; backend/config/app.php ('timezone' => 'UTC' today); docs/PLAN.md plan 1
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10
