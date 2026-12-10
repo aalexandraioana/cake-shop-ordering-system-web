@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One delivery on a route: its position, estimated arrival, photo or problem (D-017). */
-#[Fillable(['route_id', 'order_id', 'position', 'eta', 'delivered_at', 'photo_path', 'problem'])]
+// Only the problem the courier types; position, times and the photo path are set by the server (D-017, D-028).
+#[Fillable(['problem'])]
 class RouteStop extends Model
 {
     protected function casts(): array

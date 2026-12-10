@@ -13,8 +13,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** A customer's order: one or more products, one date, delivery or pickup (D-018). */
-#[Fillable(['user_id', 'status', 'fulfilment', 'fulfilment_date', 'production_date', 'address', 'geocode_id',
-    'phone', 'recipient_name', 'estimate', 'is_simulation', 'cancelled_at'])]
+// Only what the customer types. The server sets the owner, status, production date, address match,
+// estimate and simulation flag on purpose (forceFill), never from request input (AGENTS.md §4).
+#[Fillable(['fulfilment', 'fulfilment_date', 'address', 'phone', 'recipient_name'])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */

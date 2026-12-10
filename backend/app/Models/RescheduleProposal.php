@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A new date offered instead of cancelling (Q-020, D-024); open, accepted or declined. */
-#[Fillable(['order_id', 'proposed_date', 'reason', 'status', 'answered_at'])]
+// Nothing fillable: the server creates and answers proposals (forceFill / forceCreate).
+#[Fillable([])]
 class RescheduleProposal extends Model
 {
     protected function casts(): array

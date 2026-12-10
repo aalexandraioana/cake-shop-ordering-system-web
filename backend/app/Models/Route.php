@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** The courier's route for one day (D-019). */
-#[Fillable(['date', 'courier_id', 'started_at'])]
+// Nothing fillable: the server builds the route and assigns the courier (forceFill / forceCreate).
+#[Fillable([])]
 class Route extends Model
 {
     protected function casts(): array

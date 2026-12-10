@@ -9,8 +9,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One product in an order: a cake by weight or a box product by boxes, with its price snapshot and units. */
-#[Fillable(['order_id', 'product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes', 'reference_photo_path',
-    'price_per_100g', 'extras', 'estimate', 'units', 'produced_at'])]
+// Only what the customer chooses. Price, extras, estimate, units, the photo path and the order are set by the
+// server (forceFill), never from request input (AGENTS.md §4, D-028).
+#[Fillable(['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes'])]
 class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */

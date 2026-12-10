@@ -11,7 +11,8 @@ return new class extends Migration
     {
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('order_id')->constrained()->cascadeOnDelete();
+            // Indexed: read on every capacity check (D-009).
+            $table->foreignId('order_id')->index()->constrained()->cascadeOnDelete();
             $table->foreignId('product_id')->constrained()->restrictOnDelete();
             // A cake is ordered by weight, a box product by the number of boxes; never both.
             $table->integer('weight_g')->nullable();
@@ -38,7 +39,9 @@ return new class extends Migration
         DB::statement('ALTER TABLE order_items ADD CONSTRAINT order_items_weight_check
             CHECK (weight_g IS NULL OR (weight_g BETWEEN 1500 AND 4000 AND weight_g % 100 = 0))');
         DB::statement('ALTER TABLE order_items ADD CONSTRAINT order_items_boxes_check CHECK (boxes IS NULL OR boxes >= 1)');
-        DB::statement('ALTER TABLE order_items ADD CONSTRAINT order_items_units_check CHECK (units >= 1)');
+        // A cake is 1 unit whatever its weight; n boxes are n units (D-009).
+        DB::statement('ALTER TABLE order_items ADD CONSTRAINT order_items_units_check
+            CHECK ((weight_g IS NOT NULL AND units = 1) OR (boxes IS NOT NULL AND units = boxes))');
         DB::statement('ALTER TABLE order_items ADD CONSTRAINT order_items_money_check
             CHECK (price_per_100g > 0 AND extras >= 0 AND estimate >= 0)');
     }

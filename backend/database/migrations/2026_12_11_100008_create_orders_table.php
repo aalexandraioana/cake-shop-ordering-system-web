@@ -11,7 +11,8 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->restrictOnDelete();
+            // Indexed: PostgreSQL does not index a foreign key by itself ("Comenzile mele").
+            $table->foreignId('user_id')->index()->constrained()->restrictOnDelete();
             $table->string('status', 30)->default('confirmed');
             $table->string('fulfilment', 10);
             $table->date('fulfilment_date')->index();
