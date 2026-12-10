@@ -31,6 +31,10 @@
 
   form { display: grid; gap: var(--space-5); text-align: left; }
   form .btn { width: 100%; margin-top: var(--space-2); }
+  .age { display: grid; gap: var(--space-1); }
+  .check { display: flex; gap: var(--space-3); align-items: center; min-height: var(--hit-target); cursor: pointer; font-size: var(--text-lg); }
+  .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+  .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
   .switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--color-text-muted); font-size: var(--text-lg); }
   .foot { text-align: center; color: var(--color-text-muted); }
 </style>
@@ -39,8 +43,8 @@
 <div class="page">
   <div class="photo ph ambient" data-label="fotografie produs — de la cofetărie" aria-hidden="true"><div class="img"></div></div>
 
-  <!-- Sign-up (D-021): name, email and password; the phone is given with each order, not here. Linked from the login page.
-     ?state=error shows an email that already has an account. -->
+  <!-- Sign-up (D-021): name, email and password, and "Am cel puțin 16 ani" (required; no birth date is stored); the phone is given with each order, not here. Linked from the login page.
+     ?state=error shows an email that already has an account; ?state=age shows the checkbox left unticked. -->
   <main class="side">
     <div class="side-top">
       <span class="logo-slot">Logo</span>
@@ -73,6 +77,10 @@
           <label for="password">Parolă</label>
           <input id="password" type="password" autocomplete="new-password" required>
         </div>
+        <div class="age">
+          <label class="check"><input type="checkbox" id="age" required aria-describedby="age-error"> Am cel puțin 16 ani</label>
+          <p class="field-error" id="age-error" data-state="age" hidden>Ca să-ți faci cont și să comanzi trebuie să ai cel puțin 16 ani.</p>
+        </div>
         <button class="btn btn-primary" type="submit">Creează contul</button>
       </form>
       <p class="switch italic rise" style="--d: 1.4s">Ai deja cont? <a class="arrow-link" href="DS-cake-login.html">Intră în cont</a></p>
@@ -88,6 +96,7 @@
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
   if (q.get('state') === 'error') document.querySelectorAll('[data-state="error"]').forEach(e => e.hidden = false);
+  if (q.get('state') === 'age') { document.querySelectorAll('[data-state="age"]').forEach(e => e.hidden = false); document.getElementById('age').setAttribute('aria-invalid', 'true'); }
   document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
 </script>
 </body>

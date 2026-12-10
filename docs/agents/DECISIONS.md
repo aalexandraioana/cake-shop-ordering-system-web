@@ -232,9 +232,9 @@
 ## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** Sign-up asks for name, email and password; the login page links to it. Each order asks for a phone number (required) and, optionally, a different recipient's name, for a cake sent as a gift. The courier sees the phone with each stop and can call ("Sună").
-- **Why:** The user (2026-12-10): "the phone number should be added when you order"; the courier must be able to call when a customer does not answer (D-017).
-- **Rejected:** a phone number on the account.
+- **Rule:** Sign-up asks for name, email and password, and a required checkbox "Am cel puțin 16 ani"; the login page links to it. Only people aged 16 or over can create an account, and so order (D-018); the server refuses a sign-up without the checkbox. No birth date is stored. Each order asks for a phone number (required) and, optionally, a different recipient's name, for a cake sent as a gift. The courier sees the phone with each stop and can call ("Sună").
+- **Why:** The user (2026-12-10): "the phone number should be added when you order"; "only users 16+ can create an account and order", with a checkbox rather than a birth date (less personal data); the courier must be able to call when a customer does not answer (D-017).
+- **Rejected:** a phone number on the account; a birth date on the account.
 - **Evidence:** user decision 2026-12-10; D-017, D-018; no code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10

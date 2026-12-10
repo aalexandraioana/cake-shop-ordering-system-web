@@ -20,7 +20,7 @@ _Avoid_: variant, add-on, customization
 **Order** (noun) — a customer's request for one or more configured products, for one fulfilment date and window (_comandă_).
 _Avoid_: booking, request, purchase
 
-**Customer** (noun) — the role that places and follows orders from an account (name, email, password); each order gives a phone number and, optionally, a recipient (D-018, D-021) (_client_).
+**Customer** (noun) — the role that places and follows orders from an account (name, email, password; 16 or over); each order gives a phone number and, optionally, a recipient (D-018, D-021) (_client_).
 _Avoid_: user, buyer, client (in code)
 
 **Confectioner** (noun) — the role that produces orders from the production board (_cofetar_).
