@@ -26,19 +26,19 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-catalog.html
-    status: draft
+    status: approved
   - id: DS-cake-order
     kind: screen
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-order.html
-    status: draft
+    status: approved
   - id: DS-cake-checkout
     kind: screen
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-checkout.html
-    status: draft
+    status: approved
   - id: DS-cake-production
     kind: screen
     source: none yet
