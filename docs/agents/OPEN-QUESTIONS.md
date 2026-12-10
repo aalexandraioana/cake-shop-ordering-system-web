@@ -31,6 +31,7 @@
 - Q-020 · When an order no longer fits after the owner changes a day, who accepts the new date? · _answered_
 - Q-021 · 1 and 8 March 2027 fall on a Monday, when the shop has no delivery windows or opening hours. Does it open those days? · _answered_
 - Q-022 · How does a customer ask for a special design on a regular cake, and is the 35 lei charged once when it comes with figurines? · _answered_
+- Q-023 · When the person who delivers is ill, what happens to that day's deliveries?
 
 ---
 
@@ -97,6 +98,7 @@
 - **From the interview (2026-12-06, INTERVIEW.md):** Q12: busiest are "Craciun, Valentine's Day, 1 martie, 8 martie, perioadele de nunti, botezuri si petrecerile de sfarsit de an ale firmelor"; "s-ar putea sa fie nevoie de o marja mai mare de standardul de 2-3 zile". Q13: "Poate ore in plus, dar in principal incercam sa ne pregatim din timp"; no reduced menu. Q14 (blocked): "Zilele de concediu, de obicei candva pe timpul verii, plus anumite sarbatori legale, cum ar fi 1 decembrie si de Craciun".
 - **Interview detail (2026-12-06, relayed by the user 2026-12-07):** closed days: "depends on the year, generally a one or two week break in the summer, also generally during winter holidays and easter"; busy days: "maybe the capacity can be doubled by preparing efficiently and anticipating increasing volumes"; notice before them: "maybe a bit more ahead, 3-4 days".
 - **Answer:** the owner blocks dates in the app each year; on busy days the owner raises capacity, up to double; orders for busy days need 4 days' notice (the high end, to protect capacity).
+- **Follow-up (the user, 2026-12-10):** Easter: "the same principles apply. like for Christmas, 8th of march etc". Easter is a busy day like the others (4 days' notice, capacity up to double, D-008, D-009); like Christmas, any day the shop closes around it is a closed day the owner sets each year (D-009).
 - **Recorded as:** D-008, D-009
 
 ## Q-009 · Which geocoding and map service, and which distance source for the route (real or estimated)?
@@ -212,3 +214,9 @@
 - **Context:** INTERVIEW.md Q27: "Un mesaj simplu e gratuit, figurinele sau un design special costă în plus." The user (2026-12-09): a special design on a regular cake costs 35 lei, like figurines; only big event cakes are handled separately. Not known: whether the form gets a "special design" choice or the customer describes it in the notes or the reference photo, and whether figurines plus a special design cost 35 or 70 lei.
 - **Answer (the user, 2026-12-09):** one choice, "figurines or a special design", +35 lei once; the customer describes it in the notes or the inspiration photo.
 - **Recorded as:** D-012, DS-cake-order
+
+## Q-023 · When the person who delivers is ill, what happens to that day's deliveries?
+- **Status:** open
+- **Blocks:** the twist's "un curier se îmbolnăvește" case: which orders stay feasible, the reschedule proposals, the owner calendar
+- **Who answers:** the shop owner
+- **Context:** the brief asks the app to recalculate and propose reschedules when a courier is ill. The shop has no courier of its own: "Cineva de la cofetărie" delivers (INTERVIEW.md Q28). Not known: whether someone else delivers that day, the deliveries become pickups at the shop, or the orders move to another day (Q-020: the owner sends the proposals, the customer accepts).
