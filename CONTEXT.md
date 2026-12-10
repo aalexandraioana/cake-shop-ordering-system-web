@@ -29,7 +29,7 @@ _Avoid_: baker, cook, staff
 **Courier** (noun) — the role that delivers orders on a route (_curier_).
 _Avoid_: driver, delivery guy
 
-**Owner** (noun) — the role that manages the menu, sets capacity, busy days and closed days, sends reschedule proposals and sees reports; can do everything a confectioner can (D-014) (_proprietar_).
+**Owner** (noun) — the role that manages the menu, sets capacity, the notice, busy, closed and no-delivery days, sends reschedule proposals and sees reports; can do everything a confectioner can (D-014) (_proprietar_).
 _Avoid_: admin, manager
 
 **Lead time** (noun) — how many days a product needs in production before its fulfilment date: every product is made the day before (D-009) (_termen de producție_).
