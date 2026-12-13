@@ -99,3 +99,5 @@ Not done yet:
 - `docs/agents/`: decisions, patterns, contracts, open questions, architecture
 - `docs/design/`: design rules, mocks, screenshots
 - [INTERVIEW.md](INTERVIEW.md), [AI_LOG.md](AI_LOG.md)
+
+Delivery zone boundaries: © OpenStreetMap contributors, ODbL 1.0 ([source and licence](backend/database/data/README.md)).
