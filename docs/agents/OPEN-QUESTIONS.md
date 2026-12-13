@@ -34,6 +34,7 @@
 - Q-023 · When the person who delivers is ill, what happens to that day's deliveries?
 - Q-024 · Which territory is each delivery zone: the administrative unit, or only the built-up town? · _answered_
 - Q-025 · Is an address exactly on a zone's outer boundary inside or outside the zone? · _answered_
+- Q-026 · Sibiu's administrative unit has a separate part in the mountains, most likely Păltiniș. Is it a free delivery zone? · _answered_
 
 ---
 
@@ -238,3 +239,12 @@
 - **Who answers:** the user
 - **Answer (the user, 2026-12-13):** "inside".
 - **Recorded as:** D-033
+
+## Q-026 · Sibiu's administrative unit has a separate part in the mountains, most likely Păltiniș. Is it a free delivery zone?
+- **Status:** answered 2026-12-13
+- **Blocks:** plan 3 (the Sibiu zone)
+- **Who answers:** the user
+- **Context:** the OSM relation 9846497 (Sibiu municipality, D-033) is a multipolygon of two parts: the city, and a separate part about 20 km west near 45.66 N, 23.93 E, where Păltiniș lies.
+- **Answer (the user, 2026-12-13):** "no": the separate part is not a delivery zone.
+- **Recorded as:** D-033
+

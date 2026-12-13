@@ -39,7 +39,7 @@
 - D-030 · Product names and descriptions, and emails, are in Romanian only
 - D-031 · Two Laravel advisories with miswritten version ranges are ignored in the audit
 - D-032 · A box is priced per 100 g of its weight
-- D-033 · Each delivery zone is the whole administrative unit; its boundary counts as inside
+- D-033 · Each delivery zone is the administrative unit, its largest part only; its boundary counts as inside
 - D-034 · What counts against capacity, and how dates are counted
 
 ---
@@ -361,13 +361,13 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-13
 
-## D-033 · Each delivery zone is the whole administrative unit; its boundary counts as inside
+## D-033 · Each delivery zone is the administrative unit, its largest part only; its boundary counts as inside
 - **Status:** approved
 - **Date:** 2026-12-13
-- **Rule:** The zones are the administrative units in OpenStreetMap: Sibiu municipality, the commune of Șelimbăr with its villages, and the town of Cisnădie with Cisnădioara (D-019). A point exactly on a zone's outer boundary counts as inside.
-- **Why:** The user (2026-12-13): "administrative units" (Q-024) and "inside" (Q-025). The administrative units are the official boundaries D-019 names, one clean OSM relation each; the boundary rule keeps the edge from refusing a free delivery.
+- **Rule:** The zones are the administrative units in OpenStreetMap: Sibiu municipality, the commune of Șelimbăr with its villages, and the town of Cisnădie with Cisnădioara (D-019). A unit made of separate parts keeps only its largest part, the town itself: Sibiu's separate mountain part (Păltiniș) is not a zone. A point exactly on a zone's outer boundary counts as inside.
+- **Why:** The user (2026-12-13): "administrative units" (Q-024) and "inside" (Q-025). The user (2026-12-13) answered "no" to Păltiniș as a free delivery zone (Q-026). The administrative units are the official boundaries D-019 names, one clean OSM relation each; the boundary rule keeps the edge from refusing a free delivery.
 - **Rejected:** the built-up area only (mapped less reliably in OSM); a boundary point counted as outside.
-- **Evidence:** user decision 2026-12-13; Q-024, Q-025; no zone code yet
+- **Evidence:** user decision 2026-12-13; Q-024, Q-025, Q-026; backend/database/data/delivery-zones.geojson (relation 9846497 has two parts)
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-13
 
