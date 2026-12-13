@@ -29,15 +29,28 @@ class DeliveryZonesSeeder extends Seeder
                 throw new RuntimeException("A feature in $path has no name or osm_id.");
             }
 
-            // Stored as a multipolygon (see the delivery_zones migration): a single Polygon becomes a list of one.
+            // Stored as a multipolygon (see the delivery_zones migration) of one polygon: a unit made of separate
+            // parts keeps only its largest, the town itself (D-033: Sibiu's Păltiniș is not a zone).
             $geometry = $feature['geometry'];
             $polygons = match ($geometry['type']) {
                 'Polygon' => [$geometry['coordinates']],
                 'MultiPolygon' => $geometry['coordinates'],
                 default => throw new RuntimeException("Zone $name: unexpected geometry {$geometry['type']}."),
             };
+            $largest = collect($polygons)->sortByDesc(fn (array $polygon) => self::area($polygon[0]))->first();
 
-            DeliveryZone::query()->updateOrCreate(['name' => $name], ['osm_id' => $osmId, 'polygons' => $polygons]);
+            DeliveryZone::query()->updateOrCreate(['name' => $name], ['osm_id' => $osmId, 'polygons' => [$largest]]);
         }
+    }
+
+    /** The area enclosed by a ring of [lng, lat] points (shoelace), in square degrees: only for comparing parts. */
+    private static function area(array $ring): float
+    {
+        $sum = 0.0;
+        for ($i = 0, $j = count($ring) - 1; $i < count($ring); $j = $i++) {
+            $sum += $ring[$j][0] * $ring[$i][1] - $ring[$i][0] * $ring[$j][1];
+        }
+
+        return abs($sum) / 2;
     }
 }

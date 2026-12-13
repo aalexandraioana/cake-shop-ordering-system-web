@@ -4,9 +4,13 @@
 the administrative units in OpenStreetMap, as Nominatim returned them, unsimplified.
 `DeliveryZonesSeeder` reads it into the `delivery_zones` table (D-002) on every `db:seed`.
 
+The seeder keeps only each unit's largest part, by the area of its outer ring (D-033). The file stays as
+downloaded: Sibiu's relation also has a separate mountain part, Păltiniș, which the shop does not deliver to
+for free (Q-026), so it is not a zone.
+
 | Zone | OSM relation | admin_level | Geometry |
 |---|---|---|---|
-| Sibiu (municipality) | [9846497](https://www.openstreetmap.org/relation/9846497) | 8 | MultiPolygon: 2 separate parts (283 and 769 points), no holes |
+| Sibiu (municipality) | [9846497](https://www.openstreetmap.org/relation/9846497) | 8 | MultiPolygon: 2 separate parts, no holes; the zone is the 769-point main part, Păltiniș (283 points) is dropped |
 | Șelimbăr (commune, with its villages) | [9982546](https://www.openstreetmap.org/relation/9982546) | 8 | Polygon: 644 points, no holes |
 | Cisnădie (town, with Cisnădioara) | [9982544](https://www.openstreetmap.org/relation/9982544) | 8 | Polygon: 1957 points, no holes |
 
