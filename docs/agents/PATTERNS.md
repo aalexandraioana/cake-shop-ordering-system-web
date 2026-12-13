@@ -10,6 +10,7 @@
 - PATTERN-002 · Every build updates its rows in docs/REQUIREMENTS.md · candidate
 - PATTERN-003 · Lock the production day's calendar_days row before changing its load or capacity · candidate
 - PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier · candidate
+- PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file · candidate
 
 ---
 
@@ -55,4 +56,15 @@
 - **Example:** backend/tests/Feature/SimultaneousOrdersTest.php with backend/tests/Support/place-order.php
 - **Why:** Two requests in one PHP process share one connection, so they cannot race; only separate connections show that the lock really serialises them. The barrier makes the race happen every run instead of by chance.
 - **Evidence:** backend/tests/Feature/SimultaneousOrdersTest.php
+- **Source:** agent · confidence medium
+
+
+## PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file
+- **Status:** candidate
+- **Date:** 2026-12-13
+- **Rule:** Data taken from an outside source is committed as the raw file under backend/database/data/, with a README giving its provenance, and a seeder loads it from that file in a way that is safe to re-run.
+- **How:** Save the response as received (no hand edits, no simplification). The README names the exact URL, the IDs asked for, the download date, the licence and its notice, the sha256, and how to refresh. The seeder throws a clear exception when the file or a required field is missing, and uses updateOrCreate on a natural key so every run leaves the table matching the file. Credit the source in README.md when the licence asks for it.
+- **Example:** backend/database/data/delivery-zones.geojson with backend/database/data/README.md, read by backend/database/seeders/DeliveryZonesSeeder.php
+- **Why:** The deploy seeds on every run (D-006); the data must be reproducible and its licence (ODbL for OpenStreetMap) honoured, and no request to the outside service happens at deploy or in tests.
+- **Evidence:** backend/database/data/README.md, backend/tests/Feature/DeliveryZonesSeederTest.php
 - **Source:** agent · confidence medium

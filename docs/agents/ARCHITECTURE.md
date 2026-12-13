@@ -9,7 +9,7 @@
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
-built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder, the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The catalog, the ordering screens and the courier route are not built yet.
+built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder, the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The three delivery zones (D-019, D-033) are seeded from the committed OpenStreetMap boundaries (`backend/database/data/`, ODbL) with the point-in-polygon check in PHP (D-002, `App\Support\PointInPolygon`). The catalog, the ordering screens and the courier route are not built yet.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
@@ -52,7 +52,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
 | the production day's lock | one `calendar_days` row per production day, created on the first order | `PlaceOrder` (PATTERN-003) | every write that changes a day's load or capacity locks it first, so capacity checks run one at a time per day |
-| zones and addresses | `delivery_zones` (plan 3), `geocodes` (the geocoding cache, D-007) | backend | |
+| zones and addresses | `delivery_zones` (3 rows seeded by `DeliveryZonesSeeder` from `backend/database/data/delivery-zones.geojson`; OpenStreetMap, ODbL, provenance in that folder's README), `geocodes` (the geocoding cache, D-007) | backend | a zone is a multipolygon of [lng, lat] rings, holding only the unit's largest part (D-033: Sibiu's Păltiniș is not a zone); `DeliveryZone::contains` / `::containing` (boundary inside, D-033) |
 | courier | `routes` (one a day), `route_stops` | backend | |
 
 ## Data model
@@ -168,7 +168,7 @@ Local: `docker compose up -d` (AGENTS.md section 2).
 
 Production images: `backend/Dockerfile` target `prod` (php:8.5-fpm, no dev packages, `www-data`, config and
 routes cached at start, `expose_php` off) and `deploy/Dockerfile.web` (Node builds the SPA; `caddy:2` serves it).
-Migrations and the seed (categories, settings, test accounts; each safe to re-run) run at deploy (`artisan migrate --force`, `db:seed --force`), never in
+Migrations and the seed (categories, settings, delivery zones, test accounts; each safe to re-run) run at deploy (`artisan migrate --force`, `db:seed --force`), never in
 the entrypoint.
 
 Deploy (D-006, `docs/DEPLOY.md`): `ci` green on a push to `main` → `.github/workflows/deploy.yml` builds both
