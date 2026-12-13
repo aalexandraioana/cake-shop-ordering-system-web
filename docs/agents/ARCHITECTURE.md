@@ -52,7 +52,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
 | the production day's lock | one `calendar_days` row per production day, created on the first order | `PlaceOrder` (PATTERN-003) | every write that changes a day's load or capacity locks it first, so capacity checks run one at a time per day |
-| zones and addresses | `delivery_zones` (3 rows seeded by `DeliveryZonesSeeder` from `backend/database/data/delivery-zones.geojson`; OpenStreetMap, ODbL, provenance in that folder's README), `geocodes` (the geocoding cache, D-007) | backend | a zone is a multipolygon of [lng, lat] rings; `DeliveryZone::contains` / `::containing` (boundary inside, D-033) |
+| zones and addresses | `delivery_zones` (3 rows seeded by `DeliveryZonesSeeder` from `backend/database/data/delivery-zones.geojson`; OpenStreetMap, ODbL, provenance in that folder's README), `geocodes` (the geocoding cache, D-007) | backend | a zone is a multipolygon of [lng, lat] rings, holding only the unit's largest part (D-033: Sibiu's Păltiniș is not a zone); `DeliveryZone::contains` / `::containing` (boundary inside, D-033) |
 | courier | `routes` (one a day), `route_stops` | backend | |
 
 ## Data model

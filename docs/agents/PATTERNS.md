@@ -56,6 +56,9 @@
 - **Example:** backend/tests/Feature/SimultaneousOrdersTest.php with backend/tests/Support/place-order.php
 - **Why:** Two requests in one PHP process share one connection, so they cannot race; only separate connections show that the lock really serialises them. The barrier makes the race happen every run instead of by chance.
 - **Evidence:** backend/tests/Feature/SimultaneousOrdersTest.php
+- **Source:** agent · confidence medium
+
+
 ## PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file
 - **Status:** candidate
 - **Date:** 2026-12-13
