@@ -71,6 +71,9 @@ class SimultaneousOrdersTest extends TestCase
     /** Backends of this database, other than ours, waiting for a lock. */
     private function waitingOnALock(): int
     {
+        // Inside a transaction PostgreSQL keeps one snapshot of pg_stat_activity: drop it to see the children now.
+        DB::select('SELECT pg_stat_clear_snapshot()');
+
         return (int) DB::scalar("SELECT count(*) FROM pg_stat_activity
             WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'");
     }

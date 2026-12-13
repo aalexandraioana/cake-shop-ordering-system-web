@@ -18,6 +18,7 @@ class ProductFactory extends Factory
             'category_id' => fn () => Category::query()->firstOrCreate(['key' => 'cake'], ['unit' => 'cake', 'default_capacity' => 20])->id,
             'name' => 'Tort de test',
             'price_per_100g' => '12.50',
+            'active' => true,
         ];
     }
 
