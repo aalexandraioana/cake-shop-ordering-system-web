@@ -8,6 +8,8 @@
 ## Index
 - PATTERN-001 · Screens copy their approved mock; app and mocks share one stylesheet · candidate
 - PATTERN-002 · Every build updates its rows in docs/REQUIREMENTS.md · candidate
+- PATTERN-003 · Lock the production day's calendar_days row before changing its load or capacity · candidate
+- PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier · candidate
 
 ---
 
@@ -30,4 +32,27 @@
 - **Example:** docs/REQUIREMENTS.md rows M-08, CR-05
 - **Why:** The guide asks for a traceability matrix kept current; the file is also the task list, so a stale row hides remaining work.
 - **Evidence:** docs/REQUIREMENTS.md, updated-work-guide.md section D
+- **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-13
+
+
+## PATTERN-003 · Lock the production day's calendar_days row before changing its load or capacity
+- **Status:** candidate
+- **Date:** 2026-12-13
+- **Rule:** Every write that changes a production day's load or capacity (placing, changing or moving an order, setting a day's capacity) first locks that day's `calendar_days` row, then reads the load, checks, and writes in the same transaction.
+- **How:** Inside `DB::transaction`: `insertOrIgnore` the row for the production date (a day with no orders has none), then `where('date', …)->lockForUpdate()->first()`, then read the units and check (`Feasibility::check`), then write. A write that touches two days (moving an order) locks both, earlier date first, so two such writes cannot deadlock. Pricing and anything that does not depend on the day's load runs before the transaction, to keep the lock short.
+- **Example:** backend/app/Services/PlaceOrder.php (place)
+- **Why:** Two orders for the last unit must not both pass the check (T-03). Locking one row per day serialises only the writes for that day; a table lock or SERIALIZABLE would block or retry every other day too.
+- **Evidence:** backend/app/Services/PlaceOrder.php, backend/tests/Feature/SimultaneousOrdersTest.php; D-009, D-034
+- **Source:** agent · confidence medium
+
+
+## PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier
+- **Status:** candidate
+- **Date:** 2026-12-13
+- **Rule:** A test that proves two simultaneous writes cannot both pass runs them in two real PHP processes that wait at the same row lock, held by the test, and releases them together.
+- **How:** No RefreshDatabase (the children must see committed rows): `migrate`, then `TRUNCATE … RESTART IDENTITY CASCADE` in setUp and tearDown. Commit the setup. Open a transaction on the test connection and `SELECT … FOR UPDATE` the row the code locks. Start two children with `proc_open` running a script in `backend/tests/Support/` that boots Laravel, refuses to run unless the database is `app_test`, calls the service and prints one JSON line. Poll `pg_stat_activity` (after `pg_stat_clear_snapshot()`, since a transaction keeps one snapshot of it) until both wait on a `Lock`, with a 10 s timeout; commit; read the children's output with a timeout; assert exactly one success and the database total. tearDown rolls back and terminates the children whatever happened.
+- **Example:** backend/tests/Feature/SimultaneousOrdersTest.php with backend/tests/Support/place-order.php
+- **Why:** Two requests in one PHP process share one connection, so they cannot race; only separate connections show that the lock really serialises them. The barrier makes the race happen every run instead of by chance.
+- **Evidence:** backend/tests/Feature/SimultaneousOrdersTest.php
 - **Source:** agent · confidence medium

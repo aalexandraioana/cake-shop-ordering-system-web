@@ -9,7 +9,7 @@
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
-built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder, and the data model (13 tables, below) with its seed of categories and settings. Catalog, ordering, capacity and the courier route are not built yet.
+built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder, the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The catalog, the ordering screens and the courier route are not built yet.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
@@ -39,6 +39,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 1. Health: `GET /api/health` → `HealthController` runs `select 1` → 200 ok, or 503 when the query fails (C-001).
 2. Login (D-004, C-002): SPA (`App` checks `GET /api/me` on load; `Login` calls `api.login`) → `GET /sanctum/csrf-cookie` (XSRF-TOKEN cookie) → `POST /api/login` with `X-XSRF-TOKEN` → Sanctum marks the request stateful (Origin in SANCTUM_STATEFUL_DOMAINS) → `AuthController@login`: rate limit `login`, `Auth::attempt`, new session id → session row in `sessions`, cookie to the browser.
 3. Authorised request: session cookie → `auth:sanctum` → optional `role:<roles>` (`EnsureRole`, 403 otherwise) → controller.
+4. Placing an order (`PlaceOrder::place`; no route yet, plan 9 adds `POST /api/orders`): `OrderPricing` prices each item in integer bani (D-012, D-032) and refuses a hidden product or a wrong item, outside any lock → `DB::transaction`: insert the production day's `calendar_days` row if missing, then `SELECT … FOR UPDATE` on it (PATTERN-003) → `Feasibility::check`: notice, 60-day horizon, Monday, closed and no-delivery days, then the units used per category on the production day (every status but cancelled, D-034) against `day_capacities` or the category default; refused → `OrderNotFeasible` (a reason code, the full categories, later feasible dates) and nothing is written → the order (confirmed, D-020) and its items with the price snapshot and units → commit, which releases the lock for the next order of that day.
 
 ## State and storage
 | What | Where | Owner | Notes |
@@ -50,6 +51,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | catalog | `categories` (4, seeded), `products` (the owner's menu, Q-017) | backend | prices in lei, `numeric(10,2)`; texts in Romanian (D-030) |
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
+| the production day's lock | one `calendar_days` row per production day, created on the first order | `PlaceOrder` (PATTERN-003) | every write that changes a day's load or capacity locks it first, so capacity checks run one at a time per day |
 | zones and addresses | `delivery_zones` (plan 3), `geocodes` (the geocoding cache, D-007) | backend | |
 | courier | `routes` (one a day), `route_stops` | backend | |
 
@@ -182,4 +184,4 @@ CI (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-latest`, on every push and
 - `ledger`: `python3 docs/agents/tools/ledger-lint.py`.
 
 ## Boundaries
-HTTPS and security headers at Caddy (`deploy/Caddyfile`: HSTS, CSP, nosniff, Referrer-Policy; no Server/X-Powered-By). Production runs with `APP_DEBUG=false` and Secure cookies. Login and roles: D-004 (session cookies, CSRF, one domain), `role:<roles>` middleware, the users.role CHECK constraint. Price, feasible dates and capacity are computed on the server (AGENTS.md section 4). Contracts go in CONTRACTS.md.
+HTTPS and security headers at Caddy (`deploy/Caddyfile`: HSTS, CSP, nosniff, Referrer-Policy; no Server/X-Powered-By). Production runs with `APP_DEBUG=false` and Secure cookies. Login and roles: D-004 (session cookies, CSRF, one domain), `role:<roles>` middleware, the users.role CHECK constraint. Price, feasible dates and capacity are computed on the server (AGENTS.md section 4): `OrderPricing`, `Feasibility`, `PlaceOrder` in `backend/app/Services/`; their refusals carry codes, never text (D-005). Contracts go in CONTRACTS.md.

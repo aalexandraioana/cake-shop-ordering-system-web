@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CalendarDay;
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\User;
+use Database\Seeders\CategoriesSeeder;
+use Database\Seeders\ShopSettingsSeeder;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * T-03, DOD-02: two customers order the last cake of a day at the same moment; exactly one gets it.
+ * Two real PHP processes (tests/Support/place-order.php) are held at the day's lock and released together
+ * (PATTERN-004). No RefreshDatabase: the children must see committed rows, so this test commits its
+ * setup and truncates the tables before and after. Runs on the real date: no travelTo, the children
+ * have their own clock.
+ */
+class SimultaneousOrdersTest extends TestCase
+{
+    private const TABLES = 'order_items, orders, day_capacities, calendar_days, products, categories, shop_settings, users';
+
+    private const TIMEOUT = 10;
+
+    /** @var list<array{process: resource, stdout: resource, stderr: resource}> */
+    private array $children = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Artisan::call('migrate');
+        DB::statement('TRUNCATE '.self::TABLES.' RESTART IDENTITY CASCADE');
+    }
+
+    protected function tearDown(): void
+    {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        foreach ($this->children as $child) {
+            proc_terminate($child['process']);
+            proc_close($child['process']);
+        }
+        DB::statement('TRUNCATE '.self::TABLES.' RESTART IDENTITY CASCADE');
+        parent::tearDown();
+    }
+
+    /** The first date from today that is not a Monday and respects the 2-day notice (D-008, D-011). */
+    private function fulfilmentDate(): string
+    {
+        $date = today()->addDays(2);
+        if ($date->isMonday()) {
+            $date->addDay();
+        }
+
+        return $date->toDateString();
+    }
+
+    private function start(int $userId, int $productId, string $date): void
+    {
+        $env = array_merge(getenv(), ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'LOG_CHANNEL' => 'null']);
+        $command = [PHP_BINARY, base_path('tests/Support/place-order.php'), (string) $userId, (string) $productId, $date];
+        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path(), $env);
+        $this->assertIsResource($process, 'could not start a child process');
+        $this->children[] = ['process' => $process, 'stdout' => $pipes[1], 'stderr' => $pipes[2]];
+    }
+
+    /** Backends of this database, other than ours, waiting for a lock. */
+    private function waitingOnALock(): int
+    {
+        // Inside a transaction PostgreSQL keeps one snapshot of pg_stat_activity: drop it to see the children now.
+        DB::select('SELECT pg_stat_clear_snapshot()');
+
+        return (int) DB::scalar("SELECT count(*) FROM pg_stat_activity
+            WHERE datname = current_database() AND pid <> pg_backend_pid() AND wait_event_type = 'Lock'");
+    }
+
+    /** @return array<string, mixed> the child's JSON line */
+    private function childResult(array $child): array
+    {
+        // Read while waiting, so a long error message cannot fill the pipe and block the child.
+        stream_set_blocking($child['stdout'], false);
+        stream_set_blocking($child['stderr'], false);
+        $out = $err = '';
+        $deadline = microtime(true) + self::TIMEOUT;
+        do {
+            $running = proc_get_status($child['process'])['running'];
+            $out .= stream_get_contents($child['stdout']);
+            $err .= stream_get_contents($child['stderr']);
+            $this->assertLessThan($deadline, microtime(true), 'a child process did not finish in time');
+            if ($running) {
+                usleep(20_000);
+            }
+        } while ($running);
+        $result = json_decode(trim($out), true);
+        $this->assertIsArray($result, "a child printed no result: {$out} {$err}");
+
+        return $result;
+    }
+
+    public function test_two_simultaneous_orders_for_the_last_cake_place_exactly_one(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        $date = $this->fulfilmentDate();
+        $production = date('Y-m-d', strtotime("{$date} -1 day"));
+        CalendarDay::query()->create(['date' => $production])
+            ->capacities()->create(['category_id' => Category::query()->where('key', 'cake')->value('id'), 'capacity' => 1]);
+        $product = Product::factory()->create();
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+
+        // The barrier: hold the production day's row, so both children stop at the same lock.
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$production]);
+
+        $this->start($first->id, $product->id, $date);
+        $this->start($second->id, $product->id, $date);
+
+        $deadline = microtime(true) + self::TIMEOUT;
+        while ($this->waitingOnALock() < 2) {
+            $this->assertLessThan($deadline, microtime(true), 'the two orders never both waited on the lock');
+            usleep(20_000);
+        }
+        DB::commit();
+
+        $results = array_map(fn (array $child) => $this->childResult($child), $this->children);
+
+        $placed = array_values(array_filter($results, fn (array $r) => isset($r['placed'])));
+        $refused = array_values(array_filter($results, fn (array $r) => isset($r['refused'])));
+        $this->assertCount(1, $placed, 'exactly one order is placed: '.json_encode($results));
+        $this->assertCount(1, $refused, json_encode($results));
+        $this->assertSame(['refused' => 'full', 'categories' => ['cake']], $refused[0]);
+        $this->assertSame(1, DB::table('orders')->count());
+        $this->assertSame(1, (int) DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->where('orders.production_date', $production)->where('orders.status', '<>', 'cancelled')->sum('units'));
+    }
+}

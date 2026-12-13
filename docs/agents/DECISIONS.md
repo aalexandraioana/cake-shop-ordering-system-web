@@ -38,6 +38,9 @@
 - D-029 · The app runs on Romanian time
 - D-030 · Product names and descriptions, and emails, are in Romanian only
 - D-031 · Two Laravel advisories with miswritten version ranges are ignored in the audit
+- D-032 · A box is priced per 100 g of its weight
+- D-033 · Each delivery zone is the whole administrative unit; its boundary counts as inside
+- D-034 · What counts against capacity, and how dates are counted
 
 ---
 
@@ -99,6 +102,7 @@
 - **Rejected:** building on the VM (slow on 1 GB RAM); the VM polling for new versions (more moving parts, no smoke result in GitHub); SSH open only to GitHub's IP ranges (hundreds of changing ranges); repository-level secrets (every job could read them).
 - **Evidence:** .github/workflows/deploy.yml, deploy/deploy.sh:8, scripts/test-deploy-sh.sh, docs/DEPLOY.md
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-13
 
 ## D-007 · OpenStreetMap for addresses, maps and route distances
 - **Status:** approved
@@ -346,3 +350,33 @@
 - **Evidence:** user decision 2026-12-10; backend/composer.json (config.audit.ignore); backend/composer.lock (laravel/framework v13.46.0); `composer audit` exit 0
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-10
+
+## D-032 · A box is priced per 100 g of its weight
+- **Status:** approved
+- **Date:** 2026-12-13
+- **Rule:** A box of prăjituri, tarts or eclairs is priced per 100 g × the box weight the owner enters for that product × the number of boxes, shown as an estimate like a cake (D-012). A box product without a weight cannot be ordered.
+- **Why:** The user (2026-12-13): "for the boxes, the price is per 100 grams" (Q-017). The weight of each box is still to come from the shop's menu.
+- **Rejected:** a fixed price per box.
+- **Evidence:** user decision 2026-12-13; Q-017; products.box_weight_g (backend/database/migrations/2026_12_11_100002_create_products_table.php:22); no pricing code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-13
+
+## D-033 · Each delivery zone is the whole administrative unit; its boundary counts as inside
+- **Status:** approved
+- **Date:** 2026-12-13
+- **Rule:** The zones are the administrative units in OpenStreetMap: Sibiu municipality, the commune of Șelimbăr with its villages, and the town of Cisnădie with Cisnădioara (D-019). A point exactly on a zone's outer boundary counts as inside.
+- **Why:** The user (2026-12-13): "administrative units" (Q-024) and "inside" (Q-025). The administrative units are the official boundaries D-019 names, one clean OSM relation each; the boundary rule keeps the edge from refusing a free delivery.
+- **Rejected:** the built-up area only (mapped less reliably in OSM); a boundary point counted as outside.
+- **Evidence:** user decision 2026-12-13; Q-024, Q-025; no zone code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-13
+
+## D-034 · What counts against capacity, and how dates are counted
+- **Status:** approved
+- **Date:** 2026-12-13
+- **Rule:** Every order except a cancelled one uses capacity on its production day, including orders waiting for the customer's answer (D-024) and unfulfilled ones; simulated orders (D-027) use the real capacity of their day. Notice and the 60-day horizon (D-026) count calendar days with no hour cut-off, both ends inclusive. A closed production day blocks the order even when the fulfilment day is open. Estimates round half-up to the nearest ban.
+- **Why:** The user confirmed these as the assumptions of plan 2 (2026-12-13: "approve all, confirm everything"). CONTEXT.md "Closed day": no production or fulfilment.
+- **Rejected:** none considered.
+- **Evidence:** user decision 2026-12-13; docs/PLAN.md plan 2; no capacity code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-13

@@ -32,6 +32,8 @@
 - Q-021 · 1 and 8 March 2027 fall on a Monday, when the shop has no delivery windows or opening hours. Does it open those days? · _answered_
 - Q-022 · How does a customer ask for a special design on a regular cake, and is the 35 lei charged once when it comes with figurines? · _answered_
 - Q-023 · When the person who delivers is ill, what happens to that day's deliveries?
+- Q-024 · Which territory is each delivery zone: the administrative unit, or only the built-up town? · _answered_
+- Q-025 · Is an address exactly on a zone's outer boundary inside or outside the zone? · _answered_
 
 ---
 
@@ -172,7 +174,8 @@
 - **From the interview (2026-12-06, INTERVIEW.md):** Q5: "prajituri, tarte, eclere, dar si torturi si candy bar-uri"; "as adauga doar comenzi de produse rulate zilnic, nu comenzi pentru evenimente mari". Q6 (cake options): size from 1.5 kg, "Se poate adauga si un mesaj personalizat, eventual diverse figurine pentru copii".
 - **Interview detail (2026-12-06, relayed by the user 2026-12-07):** "only standard products, for candy bars and cakes for big events -> in-person/by phone ordering"; options: "cannot be chosen, maybe only a text box for observations, the recipes are standard".
 - **Interview detail 2 (2026-12-06, relayed by the user 2026-12-07):** a customer may upload a reference photo: "yes".
-- **Still needed:** the product list with photos and the price per 100 g of each; how a box of prăjituri, tarts or eclairs is sold (its weight); the user will ask the shop.
+- **Still needed:** the product list with photos and the price per 100 g of each; the weight of each box; the user will ask the shop.
+- **Partial answer (the user, 2026-12-13):** "for the boxes, the price is per 100 grams": a box of prăjituri, tarts or eclairs is priced per 100 g, like a cake. Recorded as D-032.
 - **Answer:** the site sells standard products only; no flavour or sponge options; every product has a notes field; a cake adds weight, message, figurines and an optional reference photo.
 - **Recorded as:** D-010 (scope); the menu is still needed
 
@@ -220,3 +223,18 @@
 - **Blocks:** the twist's "un curier se îmbolnăvește" case: which orders stay feasible, the reschedule proposals, the owner calendar
 - **Who answers:** the shop owner
 - **Context:** the brief asks the app to recalculate and propose reschedules when a courier is ill. The shop has no courier of its own: "Cineva de la cofetărie" delivers (INTERVIEW.md Q28). Not known: whether someone else delivers that day, the deliveries become pickups at the shop, or the orders move to another day (Q-020: the owner sends the proposals, the customer accepts).
+
+## Q-024 · Which territory is each delivery zone: the administrative unit, or only the built-up town?
+- **Status:** answered 2026-12-13
+- **Blocks:** plan 3 (the zone boundaries)
+- **Who answers:** the user
+- **Context:** D-019 says the zones are "the localities' official boundaries" from OpenStreetMap. In OSM these are administrative units: the commune of Șelimbăr also covers its villages (Bungard, Mohu, Rusciori, Veștem), and the town of Cisnădie covers Cisnădioara.
+- **Answer (the user, 2026-12-13):** "administrative units": each zone is the whole administrative unit, its villages included.
+- **Recorded as:** D-033
+
+## Q-025 · Is an address exactly on a zone's outer boundary inside or outside the zone?
+- **Status:** answered 2026-12-13
+- **Blocks:** plan 3 (the point-in-polygon rule)
+- **Who answers:** the user
+- **Answer (the user, 2026-12-13):** "inside".
+- **Recorded as:** D-033
