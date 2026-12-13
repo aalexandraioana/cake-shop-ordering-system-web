@@ -31,3 +31,4 @@
 - **Why:** The guide asks for a traceability matrix kept current; the file is also the task list, so a stale row hides remaining work.
 - **Evidence:** docs/REQUIREMENTS.md, updated-work-guide.md section D
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-13
