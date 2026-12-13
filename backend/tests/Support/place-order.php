@@ -1,0 +1,37 @@
+<?php
+
+/*
+ * Places one cake order in its own PHP process, for SimultaneousOrdersTest (PATTERN-004).
+ * Usage: php tests/Support/place-order.php <user id> <product id> <fulfilment date>
+ * Prints one JSON line: {"placed": <order id>} or {"refused": <reason>, "categories": [...]}.
+ * Refuses to run on any database but app_test.
+ */
+
+use App\Exceptions\OrderNotFeasible;
+use App\Models\User;
+use App\Services\PlaceOrder;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+
+require __DIR__.'/../../vendor/autoload.php';
+
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+if (DB::connection()->getDatabaseName() !== 'app_test') {
+    fwrite(STDERR, "place-order.php runs only on the app_test database\n");
+    exit(2);
+}
+
+[, $userId, $productId, $date] = $argv;
+
+try {
+    $order = app(PlaceOrder::class)->place(
+        User::query()->findOrFail((int) $userId),
+        ['fulfilment' => 'pickup', 'fulfilment_date' => $date, 'phone' => '0700000000'],
+        [['product_id' => (int) $productId, 'weight_g' => 2000]],
+    );
+    echo json_encode(['placed' => $order->id]), "\n";
+} catch (OrderNotFeasible $e) {
+    echo json_encode(['refused' => $e->reason, 'categories' => $e->categories]), "\n";
+}
