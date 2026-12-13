@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PointInPolygon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
@@ -21,5 +22,17 @@ class DeliveryZone extends Model
     public function geocodes(): HasMany
     {
         return $this->hasMany(Geocode::class, 'zone_id');
+    }
+
+    /** Is the point in this zone? Its boundary counts as inside (D-033). */
+    public function contains(float $lat, float $lng): bool
+    {
+        return PointInPolygon::inMultiPolygon($this->polygons, $lng, $lat);
+    }
+
+    /** The zone the point is in, or none: outside every zone. */
+    public static function containing(float $lat, float $lng): ?self
+    {
+        return self::query()->get()->first(fn (self $zone) => $zone->contains($lat, $lng));
     }
 }
