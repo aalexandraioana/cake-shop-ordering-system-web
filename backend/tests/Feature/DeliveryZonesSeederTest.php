@@ -35,6 +35,17 @@ class DeliveryZonesSeederTest extends TestCase
         }
     }
 
+    public function test_each_zone_keeps_only_its_largest_part(): void
+    {
+        // D-033: Sibiu's relation has two parts in the file (283 and 769 points); only the main part is a zone.
+        $this->seed(DeliveryZonesSeeder::class);
+
+        foreach (DeliveryZone::query()->get() as $zone) {
+            $this->assertCount(1, $zone->polygons, $zone->name);
+        }
+        $this->assertCount(769, DeliveryZone::query()->where('name', 'Sibiu')->sole()->polygons[0][0]);
+    }
+
     public function test_a_second_run_creates_nothing_and_restores_a_changed_zone_from_the_file(): void
     {
         $this->seed(DeliveryZonesSeeder::class);
@@ -59,7 +70,6 @@ class DeliveryZonesSeederTest extends TestCase
         // distance is in the comment), so no rounding or vertex can put it on an edge or in another zone.
         $points = [
             ['Sibiu', 45.8056, 24.1558],     // main part, 2.8 km from any zone boundary
-            ['Sibiu', 45.6589, 23.9296],     // the second, separate part (the multipolygon's first polygon), 410 m inside
             ['Șelimbăr', 45.7409, 24.2176],  // 2.5 km from any zone boundary
             ['Cisnădie', 45.5722, 24.0356],  // 3.0 km from any zone boundary
         ];
@@ -91,6 +101,9 @@ class DeliveryZonesSeederTest extends TestCase
             // Inside that box but in no zone: derived from the committed file as the grid point
             // farthest (15 km) from every zone boundary, south-east of Cisnădie.
             [45.5334, 24.2834],
+            // Sibiu's separate mountain part (Păltiniș) is not a zone (D-033, Q-026): this point is 410 m inside
+            // it, derived from the committed file like the inside points.
+            [45.6589, 23.9296],
         ];
 
         foreach ($outside as [$lat, $lng]) {
