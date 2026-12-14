@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ApiError, logout, type ApiErrorKind, type User } from '../api'
+import { useBasket } from '../basket'
 import { LanguageToggle, useT } from '../i18n'
-import { LOGIN_PATH, navFor, startPath } from '../routes'
+import { BASKET_PATH, LOGIN_PATH, navFor, startPath } from '../routes'
 import ShopLogo from './ShopLogo'
 import './AppHeader.css'
 
 type Open = 'none' | 'menu' | 'account'
 
 // Component DS-cake-shell, built from its approved mock (docs/design/mocks/DS-cake-shell.html):
-// the role's links, the shop's logo, the account menu and the language; on phones a menu panel.
+// the role's links, the shop's logo, the account menu, the order being built and the language; on phones a menu panel.
 export default function AppHeader({ user, onLogout }: { user: User | null; onLogout: () => void }) {
   const { t } = useT()
   const { pathname } = useLocation()
@@ -25,6 +26,9 @@ export default function AppHeader({ user, onLogout }: { user: User | null; onLog
   const viewer = user?.role ?? 'guest'
   const links = navFor(viewer)
   const courier = viewer === 'courier'
+  // The order being built, for those who shop: guests and customers (DS-cake-shell).
+  const shops = viewer === 'guest' || viewer === 'customer'
+  const { count } = useBasket()
 
   useEffect(() => {
     if (open === 'none') return
@@ -108,6 +112,11 @@ export default function AppHeader({ user, onLogout }: { user: User | null; onLog
           ) : (
             <Link className="signin wide label" to={LOGIN_PATH}>
               {t('account.signin')}
+            </Link>
+          )}
+          {shops && (
+            <Link className="basket label" to={BASKET_PATH}>
+              <span className="word">{t('basket.word')}</span> <span className="count">({count})</span>
             </Link>
           )}
           <LanguageToggle />

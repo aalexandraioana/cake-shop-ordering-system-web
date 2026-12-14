@@ -1,1 +1,320 @@
-export default function Product() { return null }
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Link, useParams } from 'react-router'
+import { catalog, estimate as fetchEstimate, type Estimate, type ItemOptions, type Product as ProductData } from '../api'
+import { useBasket } from '../basket'
+import { useT } from '../i18n'
+import type { MessageKey } from '../i18n/ro'
+import { bani, formatBani, formatKg, formatLei } from '../money'
+import { useReveal } from '../reveal'
+import { BASKET_PATH, startPath } from '../routes'
+import NotFound from './NotFound'
+import './Page.css'
+import './Product.css'
+
+// Cakes: 1.5 to 4 kg in 100 g steps, 2 kg to start, as in the mock (D-012).
+const MIN_G = 1500
+const MAX_G = 4000
+const STEP_G = 100
+// Reference photo (D-037): checked again by the server when the order is sent.
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const PHOTO_MAX_BYTES = 10 * 1024 * 1024
+// The estimate is asked once the customer stops clicking (60 a minute per IP, C-003).
+const ESTIMATE_DELAY_MS = 250
+
+type Load = { status: 'loading' } | { status: 'error' } | { status: 'missing' } | { status: 'ok'; product: ProductData }
+type Quote = { status: 'loading' } | { status: 'error' } | { status: 'ok'; estimate: Estimate }
+
+/** Romanian: 1 cutie, 2-19 cutii, 20 de cutii (the numbers ending in 01-19 take no "de"). */
+function boxesKey(n: number): MessageKey {
+  if (n === 1) return 'product.box_one'
+  return n % 100 >= 1 && n % 100 <= 19 ? 'product.boxes_few' : 'product.boxes_many'
+}
+
+// Screens DS-cake-order (a cake) and DS-cake-box (a box), built from their approved mocks. The page adds one line to
+// the order kept in the browser (D-018); the date, delivery or pickup and the whole estimate are at checkout (plan 9).
+export default function Product() {
+  const { id } = useParams()
+  const { t, lang } = useT()
+  const { add } = useBasket()
+  const [load, setLoad] = useState<Load>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [weight, setWeight] = useState(2000)
+  const [boxes, setBoxes] = useState(2)
+  const [message, setMessage] = useState('')
+  const [figurines, setFigurines] = useState(false)
+  const [notes, setNotes] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [photoError, setPhotoError] = useState(false)
+  const [quote, setQuote] = useState<Quote>({ status: 'loading' })
+  const [added, setAdded] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState(false)
+  const page = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let live = true
+    catalog()
+      .then((data) => {
+        if (!live) return
+        const product = data.products.find((p) => String(p.id) === id)
+        setLoad(product ? { status: 'ok', product } : { status: 'missing' })
+      })
+      .catch(() => live && setLoad({ status: 'error' }))
+    return () => {
+      live = false
+    }
+  }, [id, attempt])
+
+  const product = load.status === 'ok' ? load.product : null
+  const cake = product?.unit === 'cake'
+  useReveal(page, load.status)
+
+  // The server's estimate for the current options; a newer change cancels the older request.
+  useEffect(() => {
+    if (!product) return
+    const options: ItemOptions = product.unit === 'cake' ? { weight_g: weight, figurines } : { boxes }
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      setQuote({ status: 'loading' })
+      fetchEstimate(product.id, options, controller.signal)
+        .then((estimate) => setQuote({ status: 'ok', estimate }))
+        .catch(() => !controller.signal.aborted && setQuote({ status: 'error' }))
+    }, ESTIMATE_DELAY_MS)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [product, weight, figurines, boxes])
+
+  if (load.status === 'missing') return <NotFound home={startPath('guest')} />
+  if (!product) {
+    return (
+      <main className="wrap product-page">
+        {load.status === 'error' ? (
+          <div className="alert product-state" role="alert">
+            <span>{t('catalog.error')}</span>
+            <button className="arrow-link" type="button" onClick={() => { setLoad({ status: 'loading' }); setAttempt((a) => a + 1) }}>
+              {t('catalog.retry')}
+            </button>
+          </div>
+        ) : (
+          <p className="product-state italic" role="status">
+            {t('app.loading')}
+          </p>
+        )}
+      </main>
+    )
+  }
+
+  // Any change after adding offers the button again, for another line.
+  function changed<T>(set: (v: T) => void) {
+    return (value: T) => {
+      set(value)
+      setAdded(false)
+    }
+  }
+
+  function pickPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    const ok = PHOTO_TYPES.includes(file.type) && file.size <= PHOTO_MAX_BYTES
+    setPhotoError(!ok)
+    setPhoto(ok ? file : null)
+    setAdded(false)
+  }
+
+  async function handleAdd(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!product) return
+    setAdding(true)
+    setAddError(false)
+    try {
+      if (product.unit === 'cake') {
+        await add({ product_id: product.id, weight_g: weight, message, figurines, notes }, photo ?? undefined)
+      } else {
+        await add({ product_id: product.id, boxes, notes })
+      }
+      setAdded(true)
+    } catch {
+      setAddError(true)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const est = quote.status === 'ok' ? quote.estimate : null
+  const money = (b: number) => t('product.lei', { amount: formatBani(b, lang) })
+  const base = est ? money(bani(est.estimate) - bani(est.extras)) : '— lei'
+  const total = est ? `≈ ${money(bani(est.estimate))}` : quote.status === 'error' ? '≈ — lei' : '≈ … lei'
+  const boxesText = t(boxesKey(boxes), { n: String(boxes) })
+
+  return (
+    <div className="product-page" ref={page}>
+      <main className="wrap">
+        <Link className="back label" to="/catalog">
+          {t('nav.catalog')}
+        </Link>
+        <div className="layout">
+          <div className="photo rise">
+            <div className="ph ambient" aria-hidden="true">
+              {product.photo_url ? <img className="img" src={product.photo_url} alt="" /> : <div className="img" />}
+            </div>
+          </div>
+          <div>
+            <div className="intro">
+              <span className="label kicker rise">{t(`category.${product.category}`)}</span>
+              <h1 className="caps rise">{product.name}</h1>
+              {product.description && <p className="desc italic rise">{product.description}</p>}
+              <p className="price italic rise">{t('catalog.per_100g', { price: formatLei(product.price_per_100g, lang) })}</p>
+              <div className="diamond grow" aria-hidden="true">
+                ◆
+              </div>
+            </div>
+
+            <form onSubmit={handleAdd}>
+              <fieldset className="on-scroll">
+                <legend className="label">{t(cake ? 'product.cake_legend' : 'product.box_legend')}</legend>
+                {cake ? (
+                  <>
+                    <div className="field">
+                      <span className="label-text" id="w-label">
+                        {t('product.weight')}
+                      </span>
+                      <div className="stepper" role="group" aria-labelledby="w-label">
+                        <button type="button" aria-label={t('product.less')} disabled={weight <= MIN_G} onClick={() => changed(setWeight)(weight - STEP_G)}>
+                          −
+                        </button>
+                        <output aria-live="polite">{formatKg(weight, lang)}</output>
+                        <button type="button" aria-label={t('product.more')} disabled={weight >= MAX_G} onClick={() => changed(setWeight)(weight + STEP_G)}>
+                          +
+                        </button>
+                      </div>
+                      <p className="hint">{t('product.weight_hint')}</p>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="msg">
+                        {t('product.message')} <span className="opt">{t('product.message_opt')}</span>
+                      </label>
+                      <input id="msg" type="text" placeholder={t('product.message_placeholder')} value={message} onChange={(e) => changed(setMessage)(e.target.value)} />
+                    </div>
+                    <div className="check-field">
+                      <label className="check">
+                        <input type="checkbox" aria-describedby="fig-hint" checked={figurines} onChange={(e) => changed(setFigurines)(e.target.checked)} />{' '}
+                        {t('product.figurines')} <span className="extra">+35 lei</span>
+                      </label>
+                      <p className="hint" id="fig-hint">
+                        {t('product.figurines_hint')}
+                      </p>
+                    </div>
+                    <div className="field">
+                      <span className="label-text">
+                        {t('product.photo')} <span className="opt">{t('product.optional')}</span>
+                      </span>
+                      <div className="upload">
+                        <svg className="art" viewBox="0 0 40 40" aria-hidden="true">
+                          <rect x="5" y="9" width="30" height="24" rx="1" />
+                          <circle cx="14" cy="17" r="3" />
+                          <path d="M5 29 L15 21 L22 27 L27 23 L35 30" />
+                        </svg>
+                        <input
+                          id="photo"
+                          type="file"
+                          accept={PHOTO_TYPES.join(',')}
+                          aria-invalid={photoError || undefined}
+                          aria-describedby={photoError ? 'photo-error' : undefined}
+                          onChange={pickPhoto}
+                        />
+                        <label htmlFor="photo" className="arrow-link">
+                          {t('product.photo_pick')}
+                        </label>
+                        {photo ? <span className="hint">{t('product.photo_chosen', { name: photo.name })}</span> : <span className="hint">{t('product.photo_hint')}</span>}
+                        {photoError && (
+                          <p className="field-error" id="photo-error">
+                            {t('product.photo_error')}
+                          </p>
+                        )}
+                      </div>
+                      <p className="hint">{t('product.photo_warning')}</p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="field">
+                    <span className="label-text" id="b-label">
+                      {t('product.boxes')}
+                    </span>
+                    <div className="stepper" role="group" aria-labelledby="b-label">
+                      <button type="button" aria-label={t('product.fewer')} disabled={boxes <= 1} onClick={() => changed(setBoxes)(boxes - 1)}>
+                        −
+                      </button>
+                      <output aria-live="polite">{boxesText}</output>
+                      <button type="button" aria-label={t('product.more_boxes')} onClick={() => changed(setBoxes)(boxes + 1)}>
+                        +
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div className="field">
+                  <label htmlFor="notes">
+                    {t('product.notes')} <span className="opt">{t('product.optional')}</span>
+                  </label>
+                  <textarea id="notes" placeholder={t('product.notes_placeholder')} value={notes} onChange={(e) => changed(setNotes)(e.target.value)} />
+                </div>
+              </fieldset>
+
+              <section className="summary on-scroll" aria-labelledby="sum-title">
+                <h2 id="sum-title" className="label">
+                  {t(cake ? 'product.estimate_cake' : 'product.estimate_box')}
+                </h2>
+                <dl aria-busy={quote.status === 'loading'}>
+                  <dt>{cake ? t('product.line_cake', { weight: formatKg(weight, lang) }) : t('product.line_box', { name: product.name, boxes: boxesText })}</dt>
+                  <dd>{base}</dd>
+                  {cake && figurines && (
+                    <>
+                      <dt>{t('product.figurines')}</dt>
+                      <dd>{est ? money(bani(est.extras)) : '— lei'}</dd>
+                    </>
+                  )}
+                  <div className="rule" aria-hidden="true" />
+                  <dt className="total">{t('product.total')}</dt>
+                  <dd className="total">{total}</dd>
+                </dl>
+                <p className="note">{t(cake ? 'product.note_cake' : 'product.note_box')}</p>
+                {addError && (
+                  <p className="alert" role="alert">
+                    {t('product.add_error')}
+                  </p>
+                )}
+                {added ? (
+                  <div className="added" role="status">
+                    <strong>{t('product.added')}</strong>
+                    <span>{t('product.added_text')}</span>
+                    <span className="links">
+                      <Link className="arrow-link" to={BASKET_PATH}>
+                        {t('product.see_order')}
+                      </Link>
+                      <Link className="label more" to="/catalog">
+                        {t('product.choose_more')}
+                      </Link>
+                    </span>
+                  </div>
+                ) : (
+                  <button className="btn btn-primary" type="submit" disabled={adding}>
+                    {t('product.add')}
+                  </button>
+                )}
+              </section>
+            </form>
+          </div>
+        </div>
+      </main>
+
+      <footer className="page-foot">
+        <div className="diamond" aria-hidden="true">
+          ◆
+        </div>
+        <p className="label">{t('app.title')}</p>
+      </footer>
+    </div>
+  )
+}

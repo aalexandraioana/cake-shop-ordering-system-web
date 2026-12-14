@@ -4,7 +4,7 @@ import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ro } from '../i18n/ro'
 import { savePhoto } from '../photos'
-import { boxProduct, cakeProduct, catalogBody, json, mockFetch, renderAt } from '../test/helpers'
+import { catalogBody, json, mockFetch, renderAt } from '../test/helpers'
 import Product from './Product'
 
 vi.mock('../photos', () => ({ savePhoto: vi.fn(async () => {}) }))

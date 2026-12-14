@@ -9,3 +9,7 @@
 .page-hero h1 { font-size: var(--text-2xl); }
 @media (min-width: 600px) { .page-hero .script { font-size: var(--text-script); } .page-hero h1 { font-size: var(--text-3xl); } }
 .page-hero p { max-width: 46ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+/* page footer, as in the catalog and product mocks */
+.page-foot { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
+.page-foot .diamond { margin-bottom: var(--space-3); }
