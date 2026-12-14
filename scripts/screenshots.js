@@ -37,6 +37,25 @@ async function loginAs(page, role) {
   await page.getByRole('heading', { level: 1 }).waitFor()
 }
 
+// DS-cake-signup: the empty form, then its error states. Sign-up allows 5 a minute per IP and would create
+// accounts, so the error states answer /api/register with the server's own 422 codes (C-002) instead.
+async function signup(browser, theme) {
+  const page = (p) => p.goto(`${base}/cont-nou`)
+  await shoot(browser, 'DS-cake-signup', theme, page)
+  const refused = (errors) => async (p) => {
+    await p.route('**/api/register', (r) => r.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ message: 'invalid', errors }) }))
+    await page(p)
+    await p.getByLabel('Nume').fill('Ioana Pop')
+    await p.getByLabel('Email').fill('ioana@example.ro')
+    await p.getByLabel('Parolă').fill('tortcuvisine')
+    await p.getByRole('button', { name: 'Creează contul' }).click()
+    await p.locator('.alert, .field-error').first().waitFor()
+  }
+  await shoot(browser, 'DS-cake-signup-error', theme, refused({ email: ['taken'] }))
+  await shoot(browser, 'DS-cake-signup-age', theme, refused({ age_confirmed: ['accepted'] }))
+  await shoot(browser, 'DS-cake-signup-password', theme, refused({ password: ['mixed', 'numbers'] }))
+}
+
 // One login per role per run (the login allows 5 attempts a minute, C-002); the shots reuse its session.
 const sessions = {}
 async function sessionOf(browser, role) {
@@ -80,6 +99,7 @@ async function shell(browser, theme) {
       await p.getByRole('button', { name: 'Intră în cont' }).click()
       await p.getByRole('alert').waitFor()
     })
+    await signup(browser, theme)
     await shell(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)

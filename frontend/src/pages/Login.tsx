@@ -1,11 +1,17 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router'
 import { ApiError, login, type ApiErrorKind, type User } from '../api'
+import CakeArt from '../components/CakeArt'
+import ShopLogo from '../components/ShopLogo'
 import { LanguageToggle, useT } from '../i18n'
+import { SIGNUP_PATH, startPath } from '../routes'
 import './Login.css'
 
 // Screen DS-cake-login, built from its approved mock (docs/design/mocks/DS-cake-login.html).
 export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
   const { t } = useT()
+  // Passed on to sign-up, so a new customer also lands where they were going (D-035).
+  const { state } = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -32,7 +38,7 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
 
       <main className="side">
         <div className="side-top">
-          <span className="brand label">{t('app.title')}</span>
+          <ShopLogo to={startPath('guest')} />
           <LanguageToggle />
         </div>
 
@@ -83,41 +89,16 @@ export default function Login({ onLogin }: { onLogin: (user: User) => void }) {
               {submitting ? t('login.submitting') : t('login.submit')}
             </button>
           </form>
+          <p className="switch italic rise">
+            {t('login.no_account')}{' '}
+            <Link className="arrow-link" to={SIGNUP_PATH} state={state}>
+              {t('login.signup_link')}
+            </Link>
+          </p>
         </div>
 
         <p className="foot label">{t('app.title')}</p>
       </main>
     </div>
-  )
-}
-
-// Gold line art: a cake on a stand that draws itself (decoration, hidden from screen readers).
-function CakeArt() {
-  return (
-    <svg className="art draw cake-art" viewBox="0 0 80 66" aria-hidden="true">
-      <g className="stand">
-        <path pathLength={1} d="M8 50 Q40 56 72 50" />
-        <path pathLength={1} d="M40 53 V60" />
-        <path pathLength={1} d="M29 62 Q40 58 51 62" />
-      </g>
-      <g className="cake">
-        <path pathLength={1} d="M18 31 V49" />
-        <path pathLength={1} d="M62 31 V49" />
-        <path pathLength={1} d="M18 31 Q40 23 62 31 Q40 37 18 31Z" />
-      </g>
-      <g className="drips">
-        <path
-          className="soft"
-          pathLength={1}
-          d="M18 33 q2.75 7 5.5 0 q2.75 9 5.5 0 q2.75 5 5.5 0 q2.75 8 5.5 0 q2.75 6 5.5 0 q2.75 9 5.5 0 q2.75 5 5.5 0 q2.75 7 5.5 0"
-        />
-      </g>
-      <g className="top">
-        <circle pathLength={1} cx="28" cy="28" r="1.6" />
-        <circle pathLength={1} cx="52" cy="28" r="1.6" />
-        <circle pathLength={1} cx="40" cy="22" r="3.2" />
-        <path pathLength={1} d="M40 19 q2 -7 8 -9" />
-      </g>
-    </svg>
   )
 }

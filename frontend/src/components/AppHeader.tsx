@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ApiError, logout, type ApiErrorKind, type User } from '../api'
-import logoDark from '../assets/logo-dark.png'
-import logoLight from '../assets/logo-light.png'
 import { LanguageToggle, useT } from '../i18n'
 import { LOGIN_PATH, navFor, startPath } from '../routes'
+import ShopLogo from './ShopLogo'
 import './AppHeader.css'
 
 type Open = 'none' | 'menu' | 'account'
@@ -84,10 +83,7 @@ export default function AppHeader({ user, onLogout }: { user: User | null; onLog
           </>
         )}
 
-        <Link className="logo" to={startPath(viewer)} aria-label={t('nav.home')}>
-          <img className="on-light" src={logoLight} alt="" width={400} height={238} />
-          <img className="on-dark" src={logoDark} alt="" width={400} height={238} />
-        </Link>
+        <ShopLogo to={startPath(viewer)} />
 
         <div className="right">
           {user ? (

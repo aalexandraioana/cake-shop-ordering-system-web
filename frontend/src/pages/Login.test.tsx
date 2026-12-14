@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/en'
 import { ro } from '../i18n/ro'
-import { json, mockFetch, owner, renderWithLang } from '../test/helpers'
+import { json, mockFetch, owner, renderAt } from '../test/helpers'
 import Login from './Login'
 
 async function submit(email = 'owner@cake.test', password = 'secret') {
@@ -16,7 +16,7 @@ async function submit(email = 'owner@cake.test', password = 'secret') {
 
 describe('Login', () => {
   it('labels the email and password inputs', () => {
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
 
     expect(screen.getByLabelText(ro['login.email'])).toHaveAttribute('type', 'email')
     expect(screen.getByLabelText(ro['login.password'])).toHaveAttribute('type', 'password')
@@ -24,7 +24,7 @@ describe('Login', () => {
 
   it('shows its own translated message for wrong credentials (422) and stays usable', async () => {
     mockFetch({ 'POST /api/login': () => json(422, { message: 'These credentials do not match our records.' }) })
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
 
     await submit()
 
@@ -35,7 +35,7 @@ describe('Login', () => {
 
   it('shows the too-many-attempts message on 429', async () => {
     mockFetch({ 'POST /api/login': () => json(429) })
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
 
     await submit()
 
@@ -46,7 +46,7 @@ describe('Login', () => {
     let finish: (r: Response) => void = () => {}
     mockFetch({ 'POST /api/login': () => new Promise<Response>((resolve) => (finish = resolve)) })
     const onLogin = vi.fn()
-    renderWithLang(<Login onLogin={onLogin} />)
+    renderAt('/autentificare', <Login onLogin={onLogin} />)
 
     await submit()
 
@@ -57,7 +57,7 @@ describe('Login', () => {
 
   it('translates a shown error when the language changes', async () => {
     mockFetch({ 'POST /api/login': () => json(422) })
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
     const user = await submit()
     await screen.findByRole('alert')
 
@@ -67,7 +67,7 @@ describe('Login', () => {
   })
 
   it('has one heading; the script word and the line art are decoration, hidden from screen readers', () => {
-    const { container } = renderWithLang(<Login onLogin={vi.fn()} />)
+    const { container } = renderAt('/autentificare', <Login onLogin={vi.fn()} />)
 
     expect(screen.getAllByRole('heading')).toHaveLength(1)
     expect(screen.getByRole('heading', { level: 1, name: ro['login.title'] })).toBeInTheDocument()
@@ -79,7 +79,7 @@ describe('Login', () => {
 
   it('titles the error box, and the title follows the language too', async () => {
     mockFetch({ 'POST /api/login': () => json(422) })
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
     const user = await submit()
 
     const alert = await screen.findByRole('alert')
@@ -90,5 +90,12 @@ describe('Login', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(en['login.error_title'])
     expect(screen.getByRole('alert')).toHaveTextContent(en['error.invalid_credentials'])
+  })
+
+  it("links to the sign-up page and shows the shop's logo, linked to the catalog", () => {
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
+
+    expect(screen.getByRole('link', { name: ro['login.signup_link'] })).toHaveAttribute('href', '/cont-nou')
+    expect(screen.getByRole('link', { name: ro['nav.home'] })).toHaveAttribute('href', '/catalog')
   })
 })

@@ -23,10 +23,10 @@ designs:
     status: implemented
   - id: DS-cake-signup
     kind: screen
-    source: none yet
-    screenshots: []
+    source: frontend/src/pages/SignUp.tsx
+    screenshots: [docs/design/screens/DS-cake-signup.light.png, docs/design/screens/DS-cake-signup.light.mobile.png, docs/design/screens/DS-cake-signup.dark.png, docs/design/screens/DS-cake-signup.dark.mobile.png, docs/design/screens/DS-cake-signup-error.light.png, docs/design/screens/DS-cake-signup-error.light.mobile.png, docs/design/screens/DS-cake-signup-error.dark.png, docs/design/screens/DS-cake-signup-error.dark.mobile.png, docs/design/screens/DS-cake-signup-age.light.png, docs/design/screens/DS-cake-signup-age.light.mobile.png, docs/design/screens/DS-cake-signup-age.dark.png, docs/design/screens/DS-cake-signup-age.dark.mobile.png, docs/design/screens/DS-cake-signup-password.light.png, docs/design/screens/DS-cake-signup-password.light.mobile.png, docs/design/screens/DS-cake-signup-password.dark.png, docs/design/screens/DS-cake-signup-password.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-signup.html
-    status: approved
+    status: implemented
   - id: DS-cake-catalog
     kind: screen
     source: none yet

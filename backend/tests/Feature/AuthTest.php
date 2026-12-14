@@ -143,4 +143,13 @@ class AuthTest extends TestCase
         $this->assertStringContainsStringIgnoringCase('httponly', $session);
         $this->assertStringContainsStringIgnoringCase('samesite=lax', $session);
     }
+
+    public function test_login_accepts_the_email_in_any_case_and_with_spaces(): void
+    {
+        $user = $this->makeUser();
+
+        $this->login(email: '  Ana@Cake.TEST ')->assertOk()->assertJsonPath('id', $user->id);
+
+        $this->assertAuthenticatedAs($user);
+    }
 }

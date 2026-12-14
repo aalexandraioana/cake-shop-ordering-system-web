@@ -9,16 +9,9 @@
 .app-header .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; justify-self: start; }
 @media (max-width: 599px) { .app-header .right { gap: var(--space-3); } }
 
-/* the shop's logo: brown ink in light, cream ink in dark (the cake keeps its colours) */
-.app-header .logo { display: inline-flex; align-items: center; justify-self: center; grid-column: 2; min-height: var(--hit-target); }
-.app-header .logo img { display: block; height: 64px; width: auto; }
-.app-header .logo .on-dark { display: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .app-header .logo .on-light { display: none; }
-  :root:not([data-theme="light"]) .app-header .logo .on-dark { display: block; }
-}
-:root[data-theme="dark"] .app-header .logo .on-light { display: none; }
-:root[data-theme="dark"] .app-header .logo .on-dark { display: block; }
+/* the shop's logo (ShopLogo; its light/dark switch is in base.css) */
+.app-header .logo { justify-self: center; grid-column: 2; }
+.app-header .logo img { height: 64px; }
 
 /* account: a quiet label; its menu holds the name, the role and "Ieși din cont" */
 .app-header .account { position: relative; display: none; }
