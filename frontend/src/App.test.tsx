@@ -164,4 +164,56 @@ describe('App', () => {
     expect(screen.getByText(ro['placeholder.text_no_menu'])).toBeInTheDocument()
     expect(screen.queryByText(ro['placeholder.text'])).not.toBeInTheDocument()
   })
+
+  it('goes from the login page to sign-up and back', async () => {
+    mockFetch({ 'GET /api/me': () => json(401) })
+    renderAt('/autentificare', <App />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('link', { name: ro['login.signup_link'] }))
+    expect(await screen.findByRole('heading', { level: 1, name: ro['signup.title'] })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/cont-nou')
+
+    await user.click(screen.getByRole('link', { name: ro['signup.login_link'] }))
+    expect(await screen.findByRole('heading', { level: 1, name: ro['login.title'] })).toBeInTheDocument()
+  })
+
+  it('after sign-up, takes the new customer to the page they were going to (D-035)', async () => {
+    mockFetch({ 'GET /api/me': () => json(401), 'POST /api/register': () => json(201, customer) })
+    renderAt('/comenzile-mele', <App />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('link', { name: ro['login.signup_link'] }))
+    await user.type(await screen.findByLabelText(ro['signup.name']), 'Ioana')
+    await user.type(screen.getByLabelText(ro['login.email']), 'customer@cake.test')
+    await user.type(screen.getByLabelText(ro['login.password']), 'Tort-cu-visine9')
+    await user.click(screen.getByLabelText(ro['signup.age']))
+    await user.click(screen.getByRole('button', { name: ro['signup.submit'] }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.orders'] })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/comenzile-mele')
+  })
+
+  it('after sign-up from the catalog, starts the new customer on the catalog', async () => {
+    mockFetch({ 'GET /api/me': () => json(401), 'POST /api/register': () => json(201, customer) })
+    renderAt('/cont-nou', <App />)
+    const user = userEvent.setup()
+
+    await user.type(await screen.findByLabelText(ro['signup.name']), 'Ioana')
+    await user.type(screen.getByLabelText(ro['login.email']), 'customer@cake.test')
+    await user.type(screen.getByLabelText(ro['login.password']), 'Tort-cu-visine9')
+    await user.click(screen.getByLabelText(ro['signup.age']))
+    await user.click(screen.getByRole('button', { name: ro['signup.submit'] }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.catalog'] })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/catalog')
+  })
+
+  it('sends a logged-in user away from the sign-up page to their start page', async () => {
+    mockFetch({ 'GET /api/me': () => json(200, owner) })
+    renderAt('/cont-nou', <App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.production'] })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/productie')
+  })
 })
