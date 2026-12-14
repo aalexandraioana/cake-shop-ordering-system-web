@@ -15,7 +15,3 @@
 /* App states outside a screen's own layout */
 .app-status { min-height: 100vh; display: grid; place-items: center; color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
 .app-alert { margin: 0; padding: var(--space-3) var(--space-5); }
-
-/* DS-cake-home placeholder: no mock yet, so only the base styles and a centered column */
-.home { max-width: 640px; margin: 0 auto; padding: var(--space-6) var(--space-5); display: grid; gap: var(--space-5); justify-items: start; }
-.home h1 { font-size: var(--text-2xl); }

@@ -1,13 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { ApiError, me, type ApiErrorKind, type User } from './api'
+import AppHeader from './components/AppHeader'
 import { useT } from './i18n'
-import Home from './pages/Home'
 import Login from './pages/Login'
+import NotFound from './pages/NotFound'
+import Placeholder from './pages/Placeholder'
+import { LOGIN_PATH, ROUTES, allows, navFor, startPath, type AppRoute } from './routes'
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }
 
+// Where a guest was going when the login was asked for (D-035).
+type FromState = { from?: string } | null
+
 export default function App() {
   const { t } = useT()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [session, setSession] = useState<Session>({ status: 'loading' })
   const [error, setError] = useState<ApiErrorKind | null>(null)
 
@@ -26,23 +35,66 @@ export default function App() {
       </p>
     )
 
-  if (session.status === 'user') {
-    return <Home user={session.user} onLogout={() => setSession({ status: 'guest' })} />
+  const user = session.status === 'user' ? session.user : null
+  const viewer = user?.role ?? 'guest'
+
+  function handleLogin(next: User) {
+    setError(null)
+    setSession({ status: 'user', user: next })
   }
 
+  // After login: the page the guest was going to, if their role allows it, else their start page.
+  const from = (location.state as FromState)?.from
+  const afterLogin = from && allows(from, viewer) ? from : startPath(viewer)
+
+  function handleLogout() {
+    setSession({ status: 'guest' })
+    navigate(LOGIN_PATH)
+  }
+
+  // A page for other roles: a guest is asked to log in, anyone else goes to their own start page.
+  function guard(route: AppRoute, page: ReactNode) {
+    if (route.roles.includes(viewer)) return page
+    if (!user) return <Navigate to={LOGIN_PATH} replace state={{ from: route.path }} />
+    return <Navigate to={startPath(viewer)} replace />
+  }
+
+  const alert = error && (
+    <p className="alert app-alert" role="alert">
+      {t(`error.${error}`)}
+    </p>
+  )
+
   return (
-    <>
-      {error && (
-        <p className="alert app-alert" role="alert">
-          {t(`error.${error}`)}
-        </p>
-      )}
-      <Login
-        onLogin={(user) => {
-          setError(null)
-          setSession({ status: 'user', user })
-        }}
+    <Routes>
+      <Route
+        path={LOGIN_PATH}
+        element={
+          user ? (
+            <Navigate to={afterLogin} replace />
+          ) : (
+            <>
+              {alert}
+              <Login onLogin={handleLogin} />
+            </>
+          )
+        }
       />
-    </>
+      <Route
+        element={
+          <>
+            <AppHeader user={user} onLogout={handleLogout} />
+            {alert}
+            <Outlet />
+          </>
+        }
+      >
+        <Route index element={<Navigate to={startPath(viewer)} replace />} />
+        {ROUTES.map((route) => (
+          <Route key={route.path} path={route.path} element={guard(route, <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)} />
+        ))}
+        <Route path="*" element={<NotFound home={startPath(viewer)} />} />
+      </Route>
+    </Routes>
   )
 }

@@ -1,0 +1,11 @@
+/* DS-cake-shell page body, copied from docs/design/mocks/DS-cake-shell.html (PATTERN-001). Tokens only. */
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-5); }
+@media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+/* a screen to come (D-035), and the 404 */
+.page-hero { padding: var(--space-8) 0; text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
+.page-hero .label { color: var(--color-text-muted); }
+.page-hero .script { font-size: 3rem; margin-bottom: calc(-1 * var(--space-3)); }
+.page-hero h1 { font-size: var(--text-2xl); }
+@media (min-width: 600px) { .page-hero .script { font-size: var(--text-script); } .page-hero h1 { font-size: var(--text-3xl); } }
+.page-hero p { max-width: 46ch; color: var(--color-text-muted); font-size: var(--text-lg); }

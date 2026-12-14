@@ -11,10 +11,10 @@ designs:
     status: implemented
   - id: DS-cake-home
     kind: screen
-    source: frontend/src/pages/Home.tsx
-    screenshots: [docs/design/screens/DS-cake-home.light.png, docs/design/screens/DS-cake-home.light.mobile.png, docs/design/screens/DS-cake-home.dark.png, docs/design/screens/DS-cake-home.dark.mobile.png]
+    source: none (removed in plan 4; each role now starts on its own page, D-035)
+    screenshots: []
     design_ref: none
-    status: draft
+    status: deprecated
   - id: DS-cake-language-toggle
     kind: component
     source: frontend/src/i18n/index.tsx
@@ -69,3 +69,9 @@ designs:
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-owner-calendar.html
     status: approved
+  - id: DS-cake-shell
+    kind: component
+    source: frontend/src/components/AppHeader.tsx, frontend/src/pages/Placeholder.tsx, frontend/src/pages/NotFound.tsx
+    screenshots: [docs/design/screens/DS-cake-shell-guest.light.png, docs/design/screens/DS-cake-shell-guest.light.mobile.png, docs/design/screens/DS-cake-shell-guest.dark.png, docs/design/screens/DS-cake-shell-guest.dark.mobile.png, docs/design/screens/DS-cake-shell-customer.light.png, docs/design/screens/DS-cake-shell-customer.light.mobile.png, docs/design/screens/DS-cake-shell-customer.dark.png, docs/design/screens/DS-cake-shell-customer.dark.mobile.png, docs/design/screens/DS-cake-shell-confectioner.light.png, docs/design/screens/DS-cake-shell-confectioner.light.mobile.png, docs/design/screens/DS-cake-shell-confectioner.dark.png, docs/design/screens/DS-cake-shell-confectioner.dark.mobile.png, docs/design/screens/DS-cake-shell-owner.light.png, docs/design/screens/DS-cake-shell-owner.light.mobile.png, docs/design/screens/DS-cake-shell-owner.dark.png, docs/design/screens/DS-cake-shell-owner.dark.mobile.png, docs/design/screens/DS-cake-shell-courier.light.png, docs/design/screens/DS-cake-shell-courier.light.mobile.png, docs/design/screens/DS-cake-shell-courier.dark.png, docs/design/screens/DS-cake-shell-courier.dark.mobile.png, docs/design/screens/DS-cake-shell-open.light.png, docs/design/screens/DS-cake-shell-open.light.mobile.png, docs/design/screens/DS-cake-shell-open.dark.png, docs/design/screens/DS-cake-shell-open.dark.mobile.png, docs/design/screens/DS-cake-shell-404.light.png, docs/design/screens/DS-cake-shell-404.light.mobile.png, docs/design/screens/DS-cake-shell-404.dark.png, docs/design/screens/DS-cake-shell-404.dark.mobile.png]
+    design_ref: docs/design/mocks/DS-cake-shell.html
+    status: implemented
