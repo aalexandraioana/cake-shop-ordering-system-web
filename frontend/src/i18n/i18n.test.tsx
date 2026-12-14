@@ -2,13 +2,13 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import Login from '../pages/Login'
-import { renderWithLang } from '../test/helpers'
+import { renderAt } from '../test/helpers'
 import { en } from './en'
 import { ro } from './ro'
 
 describe('language toggle', () => {
   it('starts in Romanian and switches every visible text to English', async () => {
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
     expect(document.documentElement.lang).toBe('ro')
     expect(screen.getByRole('heading', { name: ro['login.title'] })).toBeInTheDocument()
 
@@ -23,18 +23,18 @@ describe('language toggle', () => {
   })
 
   it('remembers the choice across reloads', async () => {
-    const first = renderWithLang(<Login onLogin={vi.fn()} />)
+    const first = renderAt('/autentificare', <Login onLogin={vi.fn()} />)
     await userEvent.setup().click(screen.getByRole('button', { name: 'English' }))
     first.unmount()
 
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
 
     expect(screen.getByRole('heading', { name: en['login.title'] })).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('en')
   })
 
   it('translates the welcome word, the lead line and the shop name', async () => {
-    renderWithLang(<Login onLogin={vi.fn()} />)
+    renderAt('/autentificare', <Login onLogin={vi.fn()} />)
     expect(screen.getByText(ro['login.lead'])).toBeInTheDocument()
     expect(screen.getAllByText(ro['app.title']).length).toBeGreaterThan(0)
 

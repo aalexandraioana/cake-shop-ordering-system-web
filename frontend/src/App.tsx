@@ -6,7 +6,8 @@ import { useT } from './i18n'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
-import { LOGIN_PATH, ROUTES, allows, navFor, startPath, type AppRoute } from './routes'
+import SignUp from './pages/SignUp'
+import { LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute } from './routes'
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }
 
@@ -43,7 +44,7 @@ export default function App() {
     setSession({ status: 'user', user: next })
   }
 
-  // After login: the page the guest was going to, if their role allows it, else their start page.
+  // After login or sign-up: the page the guest was going to, if their role allows it, else their start page.
   const from = (location.state as FromState)?.from
   const afterLogin = from && allows(from, viewer) ? from : startPath(viewer)
 
@@ -76,6 +77,19 @@ export default function App() {
             <>
               {alert}
               <Login onLogin={handleLogin} />
+            </>
+          )
+        }
+      />
+      <Route
+        path={SIGNUP_PATH}
+        element={
+          user ? (
+            <Navigate to={afterLogin} replace />
+          ) : (
+            <>
+              {alert}
+              <SignUp onSignUp={handleLogin} />
             </>
           )
         }

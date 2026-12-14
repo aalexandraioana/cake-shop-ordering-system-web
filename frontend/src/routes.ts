@@ -13,6 +13,7 @@ export interface AppRoute {
 }
 
 export const LOGIN_PATH = '/autentificare'
+export const SIGNUP_PATH = '/cont-nou'
 
 export const ROUTES: readonly AppRoute[] = [
   { path: '/catalog', title: 'nav.catalog', roles: ['guest', 'customer'], inNav: true },

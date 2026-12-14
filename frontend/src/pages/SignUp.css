@@ -1,0 +1,6 @@
+/* DS-cake-signup, from docs/design/mocks/DS-cake-signup.html (approved 2026-12-14): its own parts on the login layout. Tokens only. */
+.signup .age { display: grid; gap: var(--space-1); }
+.signup .check { display: flex; gap: var(--space-3); align-items: center; min-height: var(--hit-target); cursor: pointer; font-size: var(--text-lg); }
+.signup .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
+.signup .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+.signup .field-hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }

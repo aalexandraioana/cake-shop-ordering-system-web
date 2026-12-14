@@ -1,4 +1,4 @@
-// Client for the auth API (contract C-002). Same origin as the backend (D-004):
+// Client for the auth API (contract C-002): sign-up, login, the current user, logout. Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -20,14 +20,19 @@ export type ApiErrorKind =
   | 'server'
   | 'network'
 
+/** Field errors of a 422: codes such as "taken" or "min" per field (C-002), never sentences. */
+export type FieldErrors = Record<string, string[]>
+
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
   readonly status: number
+  readonly fields: FieldErrors
 
-  constructor(kind: ApiErrorKind, status: number) {
+  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}) {
     super(kind)
     this.kind = kind
     this.status = status
+    this.fields = fields
   }
 }
 
@@ -58,9 +63,19 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
 
   if (!response.ok) {
-    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status)
+    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, await fieldErrors(response))
   }
   return response
+}
+
+async function fieldErrors(response: Response): Promise<FieldErrors> {
+  if (response.status !== 422) return {}
+  try {
+    const body = (await response.json()) as { errors?: FieldErrors }
+    return body.errors ?? {}
+  } catch {
+    return {}
+  }
 }
 
 export async function csrf(): Promise<void> {
@@ -73,6 +88,24 @@ export async function login(email: string, password: string): Promise<User> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
+  })
+  return (await response.json()) as User
+}
+
+export interface SignUpForm {
+  name: string
+  email: string
+  password: string
+  age_confirmed: boolean
+}
+
+/** Creates a customer account and logs it in (C-002). */
+export async function register(form: SignUpForm): Promise<User> {
+  await csrf()
+  const response = await request('/api/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(form),
   })
   return (await response.json()) as User
 }
