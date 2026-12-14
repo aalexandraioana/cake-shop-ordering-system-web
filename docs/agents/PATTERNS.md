@@ -81,4 +81,5 @@
 - **Why:** One table keeps the header links, the redirects and the email links in step; a screen built later cannot forget the guard or the nav.
 - **Evidence:** frontend/src/routes.ts, frontend/src/App.test.tsx
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-14
 
