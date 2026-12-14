@@ -13,9 +13,9 @@ const sizes = [
 ]
 const problems = []
 
-async function shoot(browser, id, theme, open) {
+async function shoot(browser, id, theme, open, storageState) {
   for (const [tag, width, height] of sizes) {
-    const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme })
+    const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, storageState })
     const page = await context.newPage()
     await open(page)
     await page.evaluate(() => document.fonts.ready)
@@ -33,26 +33,40 @@ async function loginAs(page, role) {
   await page.getByLabel('Email').fill(`${role}@cake.test`)
   await page.getByLabel('Parolă').fill(passwords[role])
   await page.getByRole('button', { name: 'Intră în cont' }).click()
-  await page.getByRole('button', { name: role === 'courier' ? 'Cont' : 'Contul meu' }).waitFor()
+  await page.waitForURL((url) => !url.pathname.startsWith('/autentificare'))
+  await page.getByRole('heading', { level: 1 }).waitFor()
+}
+
+// One login per role per run (the login allows 5 attempts a minute, C-002); the shots reuse its session.
+const sessions = {}
+async function sessionOf(browser, role) {
+  if (!sessions[role]) {
+    const context = await browser.newContext()
+    await loginAs(await context.newPage(), role)
+    sessions[role] = await context.storageState()
+    await context.close()
+  }
+  return sessions[role]
 }
 
 // DS-cake-shell: the header of each role on its start page, the open menus, and the 404 page.
 async function shell(browser, theme) {
-  await shoot(browser, 'DS-cake-shell-guest', theme, (p) => p.goto(base))
+  const start = async (p) => { await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor() }
+  await shoot(browser, 'DS-cake-shell-guest', theme, start)
   for (const role of ROLES) {
-    if (passwords[role]) await shoot(browser, `DS-cake-shell-${role}`, theme, (p) => loginAs(p, role))
+    if (passwords[role]) await shoot(browser, `DS-cake-shell-${role}`, theme, start, await sessionOf(browser, role))
   }
   if (!passwords.owner) return
+  const owner = await sessionOf(browser, 'owner')
   await shoot(browser, 'DS-cake-shell-open', theme, async (p) => {
-    await loginAs(p, 'owner')
+    await start(p)
     const wide = p.viewportSize().width >= 900
     await p.getByRole('button', { name: wide ? 'Contul meu' : 'Meniu' }).click()
-  })
+  }, owner)
   await shoot(browser, 'DS-cake-shell-404', theme, async (p) => {
-    await loginAs(p, 'owner')
     await p.goto(`${base}/nu-exista`)
     await p.getByRole('heading', { name: 'Pagina nu există' }).waitFor()
-  })
+  }, owner)
 }
 
 ;(async () => {

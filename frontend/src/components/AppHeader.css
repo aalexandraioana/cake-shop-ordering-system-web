@@ -35,7 +35,7 @@
 @media (max-width: 899px) { .app-header .bar { grid-template-columns: auto 1fr auto; } .app-header .logo img { height: 52px; } .app-header .signin.wide { display: none; } }
 
 /* mobile menu: a panel under the bar, the links stacked, then the account */
-.app-header .panel { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-4) 0 var(--space-5); }
+.app-header .panel { border-top: var(--rule) solid var(--color-hairline); padding-top: var(--space-4); padding-bottom: var(--space-5); }
 .app-header .panel ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .app-header .panel a, .app-header .panel .out { display: flex; align-items: center; min-height: 52px; text-decoration: none; color: var(--color-text-muted); }
 .app-header .panel a[aria-current="page"] { color: var(--color-text); }
