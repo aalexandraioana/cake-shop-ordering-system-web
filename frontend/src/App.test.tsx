@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import App from './App'
 import { en } from './i18n/en'
 import { ro } from './i18n/ro'
-import { confectioner, courier, customer, json, mockFetch, owner, renderAt } from './test/helpers'
+import { catalogBody, confectioner, courier, customer, json, mockFetch, owner, renderAt } from './test/helpers'
 
 const nav = () => screen.getByRole('navigation', { name: ro['nav.label'] })
 const navLinks = () => within(nav()).queryAllByRole('link').map((a) => a.textContent)
@@ -212,6 +212,43 @@ describe('App', () => {
   it('sends a logged-in user away from the sign-up page to their start page', async () => {
     mockFetch({ 'GET /api/me': () => json(200, owner) })
     renderAt('/cont-nou', <App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.production'] })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/productie')
+  })
+
+  it('opens a product page from the catalog, with the catalog still marked in the menu (D-035)', async () => {
+    mockFetch({
+      'GET /api/me': () => json(401),
+      'GET /api/catalog': () => json(200, catalogBody()),
+      'GET /api/catalog/7/estimate?weight_g=2000&figurines=0': () => json(200, { price_per_100g: '12.50', extras: '0.00', estimate: '250.00' }),
+    })
+    renderAt('/catalog', <App />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('link', { name: 'Comandă: Tort de test' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tort de test' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/catalog/7')
+    expect(within(nav()).getByRole('link', { name: ro['nav.catalog'] })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('asks a guest who opens the order to log in, then brings them back to it', async () => {
+    mockFetch({ 'GET /api/me': () => json(401), 'GET /api/catalog': () => json(200, catalogBody()), 'POST /api/login': () => json(200, customer) })
+    renderAt('/catalog', <App />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('link', { name: `${ro['basket.word']} (0)` }))
+    expect(window.location.pathname).toBe('/autentificare')
+    await logIn('customer@cake.test')
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.basket'] })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/comanda')
+  })
+
+  it('sends a confectioner on a product page to their start page', async () => {
+    mockFetch({ 'GET /api/me': () => json(200, confectioner) })
+    renderAt('/catalog/7', <App />)
 
     expect(await screen.findByRole('heading', { level: 1, name: ro['nav.production'] })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/productie')

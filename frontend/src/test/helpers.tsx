@@ -2,18 +2,21 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 import { vi } from 'vitest'
+import { BasketProvider } from '../basket'
 import { LanguageProvider } from '../i18n'
 
 export function renderWithLang(ui: ReactElement) {
   return render(<LanguageProvider>{ui}</LanguageProvider>)
 }
 
-/** Renders with the language and a real browser router, starting at `path`. */
+/** Renders like main.tsx (language, a real browser router, the basket), starting at `path`. */
 export function renderAt(path: string, ui: ReactElement) {
   window.history.replaceState({}, '', path)
   return render(
     <LanguageProvider>
-      <BrowserRouter>{ui}</BrowserRouter>
+      <BrowserRouter>
+        <BasketProvider>{ui}</BasketProvider>
+      </BrowserRouter>
     </LanguageProvider>,
   )
 }
@@ -50,3 +53,30 @@ export const owner = { id: 1, name: 'Ana', email: 'owner@cake.test', role: 'owne
 export const customer = { id: 2, name: 'Ioana', email: 'customer@cake.test', role: 'customer' as const }
 export const confectioner = { id: 3, name: 'Mihai', email: 'confectioner@cake.test', role: 'confectioner' as const }
 export const courier = { id: 4, name: 'Radu', email: 'courier@cake.test', role: 'courier' as const }
+
+// Catalog fixtures (C-003): test products only; the real menu comes from the shop (Q-017).
+export const cakeProduct = {
+  id: 7,
+  category: 'cake' as const,
+  unit: 'cake' as const,
+  name: 'Tort de test',
+  description: 'Blat de cacao și cremă de vanilie.',
+  price_per_100g: '12.50',
+  box_weight_g: null,
+  photo_url: null,
+}
+export const boxProduct = {
+  id: 9,
+  category: 'eclere' as const,
+  unit: 'box' as const,
+  name: 'Eclere de test',
+  description: null,
+  price_per_100g: '9.00',
+  box_weight_g: 600,
+  photo_url: null,
+}
+export const tartProduct = { ...boxProduct, id: 11, category: 'tarte' as const, name: 'Tartă de test' }
+
+export function catalogBody(products: unknown[] = [cakeProduct, boxProduct]) {
+  return { notice_days: 2, busy_notice_days: 4, products }
+}

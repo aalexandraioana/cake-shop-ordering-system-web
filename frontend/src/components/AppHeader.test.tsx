@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ro } from '../i18n/ro'
-import { courier, owner, renderAt } from '../test/helpers'
+import { confectioner, courier, customer, owner, renderAt } from '../test/helpers'
 import AppHeader from './AppHeader'
 
 describe('AppHeader', () => {
@@ -70,5 +70,23 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('button', { name: ro['nav.menu'] })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: ro['account.short'] })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: ro['nav.home'] })).toHaveAttribute('href', '/traseu')
+  })
+
+  it('shows the order being built, with its number of products, to guests and customers only', () => {
+    localStorage.setItem('cake.basket.v1', JSON.stringify([{ key: 'a', product_id: 7, weight_g: 2000 }, { key: 'b', product_id: 9, boxes: 2 }]))
+
+    for (const user of [null, customer]) {
+      const { unmount } = renderAt('/catalog', <AppHeader user={user} onLogout={vi.fn()} />)
+      const link = screen.getByRole('link', { name: `${ro['basket.word']} (2)` })
+      expect(link).toHaveAttribute('href', '/comanda')
+      unmount()
+    }
+
+    for (const user of [owner, confectioner, courier]) {
+      const { unmount } = renderAt('/productie', <AppHeader user={user} onLogout={vi.fn()} />)
+      expect(screen.queryByRole('link', { name: new RegExp(ro['basket.word']) })).not.toBeInTheDocument()
+      unmount()
+    }
+    localStorage.clear()
   })
 })
