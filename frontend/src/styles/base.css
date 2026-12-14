@@ -26,6 +26,16 @@ a { color: inherit; }
 .diamond::before, .diamond::after { content: ""; width: 56px; height: var(--rule); background: var(--color-gold); }
 
 /* brand */
+/* the shop's logo: two images, brown ink for light, cream ink for dark (the cake keeps its colours) */
+.logo { display: inline-flex; align-items: center; min-height: var(--hit-target); }
+.logo img { display: block; width: auto; }
+.logo .on-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .logo .on-light { display: none; }
+  :root:not([data-theme="light"]) .logo .on-dark { display: block; }
+}
+:root[data-theme="dark"] .logo .on-light { display: none; }
+:root[data-theme="dark"] .logo .on-dark { display: block; }
 .logo-slot { display: inline-grid; place-items: center; border: var(--rule) dashed var(--color-gold); color: var(--color-gold-strong);
   font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 

@@ -17,7 +17,7 @@
   .side { display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-6); }
   @media (min-width: 900px) { .side { padding: var(--space-5) var(--space-7) var(--space-6); } }
   .side-top { display: flex; justify-content: space-between; align-items: center; }
-  .side-top .logo-slot { width: 132px; height: 52px; }
+  .side-top .logo img { height: 56px; }
 
   .content { width: 100%; max-width: 400px; margin: auto; padding: var(--space-7) 0; display: grid; gap: var(--space-6); text-align: center; }
   .title { display: grid; justify-items: center; }
@@ -41,7 +41,7 @@
 
   <main class="side">
     <div class="side-top">
-      <span class="logo-slot">Logo</span>
+      <a class="logo" href="DS-cake-catalog.html" aria-label="Cofetăria Doi Frați, la început"><img class="on-light" src="../../../frontend/src/assets/logo-light.png" alt="" width="400" height="238"><img class="on-dark" src="../../../frontend/src/assets/logo-dark.png" alt="" width="400" height="238"></a>
       <div class="lang" role="group" aria-label="Limba">
         <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
       </div>
