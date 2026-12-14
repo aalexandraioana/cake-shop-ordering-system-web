@@ -3,7 +3,8 @@ import type { MessageKey } from '../i18n/ro'
 import './Page.css'
 
 // A screen not built yet (D-035), from DS-cake-shell: its later plan replaces this page.
-export default function Placeholder({ title }: { title: MessageKey }) {
+// `hasMenu`: whether the line can point to the menu (the courier has none).
+export default function Placeholder({ title, hasMenu }: { title: MessageKey; hasMenu: boolean }) {
   const { t } = useT()
 
   return (
@@ -17,7 +18,7 @@ export default function Placeholder({ title }: { title: MessageKey }) {
         <div className="diamond" aria-hidden="true">
           ◆
         </div>
-        <p className="italic">{t('placeholder.text')}</p>
+        <p className="italic">{t(hasMenu ? 'placeholder.text' : 'placeholder.text_no_menu')}</p>
       </section>
     </main>
   )

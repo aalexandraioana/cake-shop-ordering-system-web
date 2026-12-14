@@ -6,7 +6,7 @@ import { useT } from './i18n'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
-import { LOGIN_PATH, ROUTES, allows, startPath, type AppRoute } from './routes'
+import { LOGIN_PATH, ROUTES, allows, navFor, startPath, type AppRoute } from './routes'
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }
 
@@ -91,7 +91,7 @@ export default function App() {
       >
         <Route index element={<Navigate to={startPath(viewer)} replace />} />
         {ROUTES.map((route) => (
-          <Route key={route.path} path={route.path} element={guard(route, <Placeholder title={route.title} />)} />
+          <Route key={route.path} path={route.path} element={guard(route, <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)} />
         ))}
         <Route path="*" element={<NotFound home={startPath(viewer)} />} />
       </Route>
