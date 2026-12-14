@@ -9,7 +9,7 @@
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
-built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), a home placeholder, the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The three delivery zones (D-019, D-033) are seeded from the committed OpenStreetMap boundaries (`backend/database/data/`, ODbL) with the point-in-polygon check in PHP (D-002, `App\Support\PointInPolygon`). The catalog, the ordering screens and the courier route are not built yet.
+built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), the app shell (DS-cake-shell: react-router with fixed Romanian paths and a header per role, D-035; screens to come show "în pregătire"), the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The three delivery zones (D-019, D-033) are seeded from the committed OpenStreetMap boundaries (`backend/database/data/`, ODbL) with the point-in-polygon check in PHP (D-002, `App\Support\PointInPolygon`). The catalog, the ordering screens and the courier route are not built yet.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
@@ -29,7 +29,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
+| frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `routes.ts` (paths, roles and start pages, D-035), `components/AppHeader` (DS-cake-shell), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
 | backend | `backend/` | REST API under `/api` | db |
 | web (prod) | `deploy/Dockerfile.web`, `deploy/Caddyfile` | HTTPS, headers, SPA files, FastCGI to app | app |
 | app, worker, scheduler (prod) | `backend/Dockerfile` target `prod` | php-fpm; queue worker; scheduler | db |
