@@ -42,6 +42,7 @@
 - D-033 · Each delivery zone is the administrative unit, its largest part only; its boundary counts as inside
 - D-034 · What counts against capacity, and how dates are counted
 - D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
+- D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 
 ---
 
@@ -385,10 +386,20 @@
 ## D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare; emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
+- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5); emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
 - **Why:** The user's answers 2026-12-14 to plan 4's questions 3, 4 and 5, and the plan's assumptions A2 and A3, confirmed the same day. Fixed paths keep links in old emails working whatever the language.
 - **Rejected:** paths per language; the login form as the first screen for a guest; links shown only once a screen is built.
 - **Evidence:** user decision 2026-12-14; docs/PLAN.md plan 4; DS-cake-shell; no router code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-14
+
+## D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
+- **Status:** approved
+- **Date:** 2026-12-14
+- **Rule:** A new password has at least 8 characters, with at least one lowercase letter, one uppercase letter, one digit and one symbol, and at most 72 (bcrypt's limit, D-004). The server checks it; the sign-up form shows the rule under the field and the same rule as the error.
+- **Why:** The user (2026-12-14): "min 8 character, at least one lowercase and one uppercase letter, a number and a special symbol".
+- **Rejected:** Laravel's default (8 characters, nothing else); checking passwords against a breach list (an outside service on every sign-up).
+- **Evidence:** user decision 2026-12-14; DS-cake-signup (?state=password); no sign-up code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-14
 
