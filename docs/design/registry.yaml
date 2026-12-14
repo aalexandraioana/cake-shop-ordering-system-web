@@ -69,3 +69,9 @@ designs:
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-owner-calendar.html
     status: approved
+  - id: DS-cake-shell
+    kind: component
+    source: none yet
+    screenshots: []
+    design_ref: docs/design/mocks/DS-cake-shell.html
+    status: approved

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-shell · Header, menus, placeholder and 404 (mock, approved 2026-12-14)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-5); }
+  @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+  /* header: as in the approved mocks (menu left, logo centered, account, basket and language right; one gold hairline) */
+  header { position: relative; border-bottom: var(--rule) solid var(--color-hairline); background: var(--color-bg); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 88px; }
+  .bar nav { display: none; gap: var(--space-6); }
+  .bar nav a { text-decoration: none; padding: var(--space-3) 0; color: var(--color-text-muted); }
+  .bar nav a[aria-current="page"] { color: var(--color-text); border-bottom: var(--rule) solid var(--color-gold-strong); }
+  .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
+  .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; justify-self: start; }
+  .basket { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--hit-target); text-decoration: none; color: var(--color-text); }
+  .basket .count { color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
+  @media (max-width: 599px) { .basket .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .bar .right { gap: var(--space-3); } }
+
+  /* the shop's logo: brown ink in light, cream ink in dark (the cake keeps its colours); links to the role's start page */
+  .logo { display: inline-flex; align-items: center; justify-self: center; min-height: var(--hit-target); }
+  .logo img { display: block; height: 64px; width: auto; }
+  .logo .on-dark { display: none; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo .on-light { display: none; } :root:not([data-theme="light"]) .logo .on-dark { display: block; } }
+  :root[data-theme="dark"] .logo .on-light { display: none; }
+  :root[data-theme="dark"] .logo .on-dark { display: block; }
+
+  /* account: a quiet label; the menu under it holds the name and "Ieși din cont" */
+  .account { position: relative; display: none; }
+  .account > button, .signin { min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-text-muted); text-decoration: none; display: inline-flex; align-items: center; }
+  .account > button[aria-expanded="true"] { color: var(--color-text); }
+  .account-menu { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: 5; min-width: 240px; padding: var(--space-4) var(--space-5);
+    display: grid; gap: var(--space-2); background: var(--color-surface); border: var(--rule) solid var(--color-hairline); border-top: var(--rule) solid var(--color-gold); }
+  .account-menu .who { font: italic var(--text-lg) var(--font-display); }
+  .account-menu .role { color: var(--color-text-muted); }
+  .account-menu .out { justify-self: start; min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-gold-strong); }
+  @media (min-width: 900px) { .bar nav, .account { display: flex; } .menu-btn { display: none; } }
+  @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } .logo img { height: 52px; } .signin.wide { display: none; } }
+
+  /* mobile menu: a panel under the bar, the links stacked, then the account */
+  .panel { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-4) 0 var(--space-5); }
+  .panel ul { list-style: none; margin: 0; padding: 0; display: grid; }
+  .panel a, .panel .out { display: flex; align-items: center; min-height: 52px; text-decoration: none; color: var(--color-text-muted); border: 0; background: none; padding: 0; cursor: pointer; }
+  .panel a[aria-current="page"] { color: var(--color-text); }
+  .panel a[aria-current="page"]::after { content: ""; width: 24px; height: var(--rule); margin-left: var(--space-3); background: var(--color-gold-strong); }
+  .panel .acct { margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--rule) solid var(--color-hairline); display: grid; gap: var(--space-1); }
+  .panel .who { font: italic var(--text-lg) var(--font-display); }
+  .panel .out { color: var(--color-gold-strong); }
+  @media (min-width: 900px) { .panel { display: none; } }
+
+  /* courier: a compact bar (mobile first), logo left; no nav, the account on the right */
+  .courier .bar { display: flex; justify-content: space-between; min-height: 64px; gap: var(--space-4); }
+  .courier .logo { justify-self: start; }
+  .courier .logo img { height: 44px; }
+  .courier .account { display: flex; }
+  .courier .right { gap: var(--space-3); }
+
+  /* page body: a placeholder for a screen to come, and the 404 */
+  .hero { padding: var(--space-8) 0; text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
+  .hero .label { color: var(--color-text-muted); }
+  .hero .script { font-size: 3rem; margin-bottom: calc(-1 * var(--space-3)); }
+  .hero h1 { font-size: var(--text-2xl); }
+  @media (min-width: 600px) { .hero .script { font-size: var(--text-script); } .hero h1 { font-size: var(--text-3xl); } }
+  .hero p { max-width: 46ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+  /* mock only: the review controls */
+  .mock-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; max-width: calc(100vw - 2 * var(--space-3)); }
+  .mock-bar select { min-height: 32px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text); font: var(--text-xs) var(--font-label); padding: 0 var(--space-2); }
+</style>
+</head>
+<body>
+<header id="header">
+  <div class="wrap bar">
+    <nav class="label" aria-label="Principal" id="nav"></nav>
+    <button class="menu-btn label" type="button" aria-expanded="false" aria-controls="panel" id="menu-btn">☰ Meniu</button>
+    <a class="logo" href="#" aria-label="Cofetăria Doi Frați, la început">
+      <img class="on-light" src="../../../frontend/src/assets/logo-light.png" alt="" width="400" height="238">
+      <img class="on-dark" src="../../../frontend/src/assets/logo-dark.png" alt="" width="400" height="238">
+    </a>
+    <div class="right" id="right"></div>
+  </div>
+  <div class="wrap panel" id="panel" hidden></div>
+</header>
+
+<main class="wrap" id="main"></main>
+
+<div class="mock-bar">
+  <select id="role" aria-label="Rol (mock)">
+    <option value="guest">Vizitator</option>
+    <option value="customer" selected>Client</option>
+    <option value="confectioner">Cofetar</option>
+    <option value="owner">Proprietar</option>
+    <option value="courier">Curier</option>
+  </select>
+  <select id="page" aria-label="Pagina (mock)">
+    <option value="placeholder" selected>Pagină în pregătire</option>
+    <option value="404">404</option>
+  </select>
+  <select id="open" aria-label="Deschis (mock)">
+    <option value="none" selected>Nimic deschis</option>
+    <option value="account">Contul meu deschis</option>
+    <option value="menu">Meniu deschis (telefon)</option>
+  </select>
+  <select id="theme" aria-label="Temă (mock)">
+    <option value="light">Light</option>
+    <option value="dark">Dark</option>
+  </select>
+</div>
+
+<script>
+  // Mock only: switches role, page, open menus and theme. ?role=&page=&open=&theme= for screenshots.
+  const NAV = {
+    guest: [['Catalog', true]],
+    customer: [['Catalog', true], ['Comenzile mele']],
+    confectioner: [['Producție', true]],
+    owner: [['Producție', true], ['Calendar'], ['Rapoarte']],
+    courier: [],
+  };
+  const ROLE = { customer: 'Client', confectioner: 'Cofetar', owner: 'Proprietar', courier: 'Curier' };
+  const NAME = { customer: 'Ana Popescu', confectioner: 'Mihai Ionescu', owner: 'Maria Dumitrescu', courier: 'Radu Matei' };
+  const q = new URLSearchParams(location.search), root = document.documentElement, $ = (id) => document.getElementById(id);
+  const lang = `<div class="lang" role="group" aria-label="Limba"><button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button></div>`;
+
+  function render() {
+    const role = $('role').value, page = $('page').value, open = $('open').value;
+    root.dataset.theme = $('theme').value;
+    const links = NAV[role], current = page === 'placeholder' ? links.find((l) => l[1]) : null;
+    const shop = role === 'guest' || role === 'customer';
+    $('header').className = role === 'courier' ? 'courier' : '';
+
+    $('nav').innerHTML = links.map(([t, cur]) => `<a href="#"${cur && current ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+    $('nav').hidden = !links.length;
+    $('menu-btn').hidden = !links.length;
+    $('menu-btn').setAttribute('aria-expanded', open === 'menu');
+
+    const account = role === 'guest'
+      ? `<a class="signin wide label" href="#">Intră în cont</a>`
+      : `<div class="account label"><button type="button" aria-expanded="${open === 'account'}" aria-controls="account-menu">${role === 'courier' ? 'Cont' : 'Contul meu'}</button>
+           <div class="account-menu" id="account-menu" ${open === 'account' ? '' : 'hidden'}>
+             <span class="who">${NAME[role]}</span><span class="role italic">${ROLE[role]}</span>
+             <button class="out label" type="button">Ieși din cont</button>
+           </div></div>`;
+    const basket = shop ? `<a class="basket label" href="#"><span class="word">Comanda</span> <span class="count">(0)</span></a>` : '';
+    $('right').innerHTML = account + basket + lang;
+
+    $('panel').hidden = open !== 'menu' || !links.length;
+    $('panel').innerHTML = `<ul class="label">${links.map(([t, cur]) => `<li><a href="#"${cur && current ? ' aria-current="page"' : ''}>${t}</a></li>`).join('')}</ul>
+      <div class="acct">${role === 'guest'
+        ? `<a class="label" href="#">Intră în cont</a>`
+        : `<span class="who">${NAME[role]}</span><button class="out label" type="button">Ieși din cont</button>`}</div>`;
+
+    const title = role === 'courier' ? 'Traseul de azi' : (links.find((l) => l[1]) || ['Catalog'])[0];
+    $('main').innerHTML = page === '404'
+      ? `<section class="hero"><span class="label">Eroare 404</span><h1 class="caps">Pagina nu există</h1><div class="diamond" aria-hidden="true">◆</div>
+           <p class="italic">Adresa nu duce nicăieri. Poate a fost scrisă greșit sau pagina s-a mutat.</p><a class="arrow-link" href="#">Înapoi la început</a></section>`
+      : `<section class="hero"><span class="label">În pregătire</span><span class="script" aria-hidden="true">în curând</span><h1 class="caps">${title}</h1><div class="diamond" aria-hidden="true">◆</div>
+           <p class="italic">Pagina aceasta va fi gata în curând. Între timp, folosește meniul de sus.</p></section>`;
+  }
+
+  for (const k of ['role', 'page', 'open', 'theme']) { if (q.get(k)) $(k).value = q.get(k); $(k).onchange = render; }
+  $('menu-btn').onclick = () => { $('open').value = $('open').value === 'menu' ? 'none' : 'menu'; render(); };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.account > button');
+    if (b) { $('open').value = $('open').value === 'account' ? 'none' : 'account'; render(); }
+  });
+  render();
+</script>
+</body>
+</html>
