@@ -22,6 +22,7 @@ export const en: Record<MessageKey, string> = {
   'placeholder.label': 'Coming soon',
   'placeholder.script': 'soon',
   'placeholder.text': 'This page will be ready soon. Meanwhile, use the menu at the top.',
+  'placeholder.text_no_menu': 'This page will be ready soon.',
   'notfound.label': 'Error 404',
   'notfound.title': 'Page not found',
   'notfound.text': 'This address leads nowhere. It may be mistyped, or the page has moved.',

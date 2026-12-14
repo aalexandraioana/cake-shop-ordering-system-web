@@ -20,6 +20,7 @@ export const ro = {
   'placeholder.label': 'În pregătire',
   'placeholder.script': 'în curând',
   'placeholder.text': 'Pagina aceasta va fi gata în curând. Între timp, folosește meniul de sus.',
+  'placeholder.text_no_menu': 'Pagina aceasta va fi gata în curând.',
   'notfound.label': 'Eroare 404',
   'notfound.title': 'Pagina nu există',
   'notfound.text': 'Adresa nu duce nicăieri. Poate a fost scrisă greșit sau pagina s-a mutat.',

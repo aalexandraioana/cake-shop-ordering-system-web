@@ -155,4 +155,13 @@ describe('App', () => {
     ])
     expect(screen.getByRole('button', { name: en['account.label'] })).toBeInTheDocument()
   })
+
+  it('does not point the courier, who has no menu, to the menu', async () => {
+    mockFetch({ 'GET /api/me': () => json(200, courier) })
+    renderAt('/traseu', <App />)
+
+    await screen.findByRole('heading', { level: 1, name: ro['nav.route'] })
+    expect(screen.getByText(ro['placeholder.text_no_menu'])).toBeInTheDocument()
+    expect(screen.queryByText(ro['placeholder.text'])).not.toBeInTheDocument()
+  })
 })
