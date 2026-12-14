@@ -23,6 +23,7 @@
 - **Why:** The mock is the approved design; copying it keeps the build faithful and the review cheap.
 - **Evidence:** frontend/src/pages/Login.tsx, frontend/src/pages/Login.css, docs/design/mocks/mock.css
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-14
 
 
 ## PATTERN-002 · Every build updates its rows in docs/REQUIREMENTS.md
@@ -34,7 +35,7 @@
 - **Why:** The guide asks for a traceability matrix kept current; the file is also the task list, so a stale row hides remaining work.
 - **Evidence:** docs/REQUIREMENTS.md, updated-work-guide.md section D
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-14
 
 
 ## PATTERN-003 · Lock the production day's calendar_days row before changing its load or capacity
