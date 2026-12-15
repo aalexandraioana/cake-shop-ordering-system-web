@@ -1,0 +1,60 @@
+/* DS-cake-catalog, copied from docs/design/mocks/DS-cake-catalog.html (PATTERN-001). Tokens only. */
+
+/* hero: a script accent word over a caps heading, diamond, italic line */
+.catalog .hero { padding: var(--space-8) 0 var(--space-6); text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
+.catalog .hero .kicker { color: var(--color-text-muted); }
+.catalog .hero .titlerow { display: grid; justify-items: center; gap: var(--space-3); }
+.catalog .hero .cake-art { width: 76px; }
+.catalog .hero .titlerow > div { display: grid; justify-items: center; }
+.catalog .hero .script { font-size: 3rem; margin-bottom: var(--space-4); position: relative; z-index: 1; }
+.catalog .hero h1 { font-size: 3.25rem; }
+@media (min-width: 600px) { .catalog .hero .script { font-size: var(--text-script); } .catalog .hero h1 { font-size: var(--text-3xl); } }
+.catalog .hero p { max-width: 52ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+/* categories: quiet uppercase words, the current one underlined in gold */
+.catalog .cats { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2) var(--space-6); padding-bottom: var(--space-7); }
+.catalog .cats button { min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-text-muted); font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.catalog .cats button[aria-pressed="true"] { color: var(--color-text); text-decoration: underline; text-decoration-color: var(--color-gold-strong); text-underline-offset: 8px; }
+
+/* products: no cards, the photo leads; centered name, italic details */
+.catalog .grid { list-style: none; margin: 0; padding: 0 0 var(--space-8); display: grid; gap: var(--space-7) var(--space-6);
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.catalog .product { display: grid; gap: var(--space-2); justify-items: center; text-align: center; }
+.catalog .product .ph { width: 100%; aspect-ratio: 4 / 5; margin-bottom: var(--space-4); }
+.catalog .product .ph img.img { width: 100%; height: 100%; object-fit: cover; }
+.catalog .product:hover .ph .img, .catalog .product:focus-within .ph .img { transform: scale(1.05); }
+.catalog .product h2 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; line-height: 1.5; }
+.catalog .product .meta { color: var(--color-text-muted); }
+.catalog .product .price { color: var(--color-gold-strong); font-size: var(--text-lg); }
+/* entrance staggered by column (in CSS, not inline styles: PATTERN-001) */
+.catalog .grid .on-scroll:nth-child(3n + 2) { --d: 0.12s; }
+.catalog .grid .on-scroll:nth-child(3n) { --d: 0.24s; }
+
+/* loading, empty and error (DESIGN.md: states) */
+.catalog .skeleton .ph .img { animation: skeleton 1.4s ease-in-out infinite alternate; }
+@keyframes skeleton { from { opacity: 0.55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .catalog .skeleton .ph .img { animation: none; } }
+.catalog .catalog-state { max-width: 52ch; margin: 0 auto var(--space-7); justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.catalog .catalog-state .arrow-link { border: 0; background: none; padding: 0; cursor: pointer; }
+.catalog .empty { text-align: center; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+/* how it works: three gold line icons on a vernil band */
+.catalog .how { background: var(--color-surface-soft); padding: var(--space-8) 0; }
+.catalog .how h2 { text-align: center; font-size: var(--text-2xl); }
+.catalog .how .diamond { margin: var(--space-4) 0 var(--space-7); }
+.catalog .how ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-7); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); text-align: center; }
+.catalog .how li { display: grid; justify-items: center; gap: var(--space-3); }
+.catalog .how .icon { width: 72px; height: 72px; }
+.catalog .how h3 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.catalog .how p { color: var(--color-text); max-width: 30ch; }
+.catalog .how li:nth-child(1) .icon { --d: 0.2s; }
+.catalog .how li:nth-child(2) .icon { --d: 0.4s; }
+.catalog .how li:nth-child(3) .icon { --d: 0.6s; }
+
+/* entrance order of the hero, as in the mock */
+.catalog .hero .cake-art .stand { --d: 0.2s; }
+.catalog .hero .cake-art .cake { --d: 0.7s; }
+.catalog .hero .cake-art .drips { --d: 1.2s; }
+.catalog .hero .cake-art .top { --d: 1.6s; }
+.catalog .hero h1 { --d: 0.4s; }
+.catalog .hero .lead { --d: 1s; }

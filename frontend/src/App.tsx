@@ -1,13 +1,22 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { ApiError, me, type ApiErrorKind, type User } from './api'
+import { useBasket } from './basket'
 import AppHeader from './components/AppHeader'
 import { useT } from './i18n'
+import Catalog from './pages/Catalog'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
+import Product from './pages/Product'
 import SignUp from './pages/SignUp'
 import { LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute } from './routes'
+
+// The screens built so far; every other route shows its placeholder (PATTERN-006).
+const SCREENS: Record<string, ReactNode> = {
+  '/catalog': <Catalog />,
+  '/catalog/:id': <Product />,
+}
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }
 
@@ -17,6 +26,7 @@ type FromState = { from?: string } | null
 export default function App() {
   const { t } = useT()
   const navigate = useNavigate()
+  const { clear: clearBasket } = useBasket()
   const location = useLocation()
   const [session, setSession] = useState<Session>({ status: 'loading' })
   const [error, setError] = useState<ApiErrorKind | null>(null)
@@ -49,6 +59,8 @@ export default function App() {
   const afterLogin = from && allows(from, viewer) ? from : startPath(viewer)
 
   function handleLogout() {
+    // The next person at this browser must not find this customer's order (D-037).
+    clearBasket()
     setSession({ status: 'guest' })
     navigate(LOGIN_PATH)
   }
@@ -56,7 +68,7 @@ export default function App() {
   // A page for other roles: a guest is asked to log in, anyone else goes to their own start page.
   function guard(route: AppRoute, page: ReactNode) {
     if (route.roles.includes(viewer)) return page
-    if (!user) return <Navigate to={LOGIN_PATH} replace state={{ from: route.path }} />
+    if (!user) return <Navigate to={LOGIN_PATH} replace state={{ from: location.pathname }} />
     return <Navigate to={startPath(viewer)} replace />
   }
 
@@ -105,7 +117,11 @@ export default function App() {
       >
         <Route index element={<Navigate to={startPath(viewer)} replace />} />
         {ROUTES.map((route) => (
-          <Route key={route.path} path={route.path} element={guard(route, <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)} />
+          <Route
+            key={route.path}
+            path={route.path}
+            element={guard(route, SCREENS[route.path] ?? <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)}
+          />
         ))}
         <Route path="*" element={<NotFound home={startPath(viewer)} />} />
       </Route>

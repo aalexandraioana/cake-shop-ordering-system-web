@@ -29,7 +29,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| frontend | `frontend/` | React SPA: `api.ts` (C-002 client), `routes.ts` (paths, roles and start pages, D-035), `components/AppHeader` (DS-cake-shell), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
+| frontend | `frontend/` | React SPA: `api.ts` (C-002 and C-003 client), `routes.ts` (paths, roles and start pages, D-035), `basket.tsx` (the order being built, in `localStorage`; its photos in IndexedDB via `photos.ts`, D-037), `components/AppHeader` (DS-cake-shell), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
 | backend | `backend/` | REST API under `/api` | db |
 | web (prod) | `deploy/Dockerfile.web`, `deploy/Caddyfile` | HTTPS, headers, SPA files, FastCGI to app | app |
 | app, worker, scheduler (prod) | `backend/Dockerfile` target `prod` | php-fpm; queue worker; scheduler | db |
@@ -39,6 +39,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 1. Health: `GET /api/health` → `HealthController` runs `select 1` → 200 ok, or 503 when the query fails (C-001).
 2. Login (D-004, C-002): SPA (`App` checks `GET /api/me` on load; `Login` calls `api.login`) → `GET /sanctum/csrf-cookie` (XSRF-TOKEN cookie) → `POST /api/login` with `X-XSRF-TOKEN` → Sanctum marks the request stateful (Origin in SANCTUM_STATEFUL_DOMAINS) → `AuthController@login`: rate limit `login`, `Auth::attempt`, new session id → session row in `sessions`, cookie to the browser.
 2a. Sign-up (C-002, D-021, D-036): `SignUp` calls `api.register` → `GET /sanctum/csrf-cookie` → `POST /api/register` (throttle `register`, 5 a minute per IP) → `AuthController@register`: validation with error codes, email lowercased, a new user forced to `customer`, logged in, new session id → `201` with the user.
+2b. Catalog (C-003): `Catalog` and `Product` call `api.catalog` → `GET /api/catalog` (public) → `CatalogController@index`: active products, boxes without a weight left out, in category then product order, with the notice days. The product page asks `GET /api/catalog/{id}/estimate` (throttle `catalog`, 60 a minute per IP) 600 ms after the last change, and once more after a 429's `Retry-After` → `OrderPricing::itemEstimate`, the same code that will price the order → `{price_per_100g, extras, estimate}`; nothing stored. "Adaugă în comandă" adds a line to the basket in the browser (no prices kept).
 3. Authorised request: session cookie → `auth:sanctum` → optional `role:<roles>` (`EnsureRole`, 403 otherwise) → controller.
 4. Placing an order (`PlaceOrder::place`; no route yet, plan 9 adds `POST /api/orders`): `OrderPricing` prices each item in integer bani (D-012, D-032) and refuses a hidden product or a wrong item, outside any lock → `DB::transaction`: insert the production day's `calendar_days` row if missing, then `SELECT … FOR UPDATE` on it (PATTERN-003) → `Feasibility::check`: notice, 60-day horizon, Monday, closed and no-delivery days, then the units used per category on the production day (every status but cancelled, D-034) against `day_capacities` or the category default; refused → `OrderNotFeasible` (a reason code, the full categories, later feasible dates) and nothing is written → the order (confirmed, D-020) and its items with the price snapshot and units → commit, which releases the lock for the next order of that day.
 
@@ -49,6 +50,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | test data | PostgreSQL database `app_test` | PHPUnit | created by `docker/postgres/init.sql` on a new volume |
 | users and roles | table `users`, column `role` (CHECK: 4 values) | backend | one role per user (Q-014) |
 | sessions | table `sessions` | Laravel session (database driver) | |
+| the order being built | the browser: `localStorage` key `cake.basket.v1` (lines, no prices); reference photos in IndexedDB `cake-basket`/`photos` under each line's key | frontend `basket.tsx`, `photos.ts` | per browser, emptied at logout (D-037); sent and cleared at checkout (plan 9) |
 | catalog | `categories` (4, seeded), `products` (the owner's menu, Q-017) | backend | prices in lei, `numeric(10,2)`; texts in Romanian (D-030) |
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |

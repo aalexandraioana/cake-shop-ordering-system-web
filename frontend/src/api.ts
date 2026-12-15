@@ -1,4 +1,4 @@
-// Client for the auth API (contract C-002): sign-up, login, the current user, logout. Same origin as the backend (D-004):
+// Client for the API: auth (contract C-002: sign-up, login, the current user, logout) and the catalog (C-003). Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -27,12 +27,15 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind
   readonly status: number
   readonly fields: FieldErrors
+  /** Seconds to wait before asking again, from a 429's Retry-After header. */
+  readonly retryAfter: number | null
 
-  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}) {
+  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null) {
     super(kind)
     this.kind = kind
     this.status = status
     this.fields = fields
+    this.retryAfter = retryAfter
   }
 }
 
@@ -63,7 +66,8 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
 
   if (!response.ok) {
-    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, await fieldErrors(response))
+    const retryAfter = response.status === 429 ? Number(response.headers.get('Retry-After')) || null : null
+    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, await fieldErrors(response), retryAfter)
   }
   return response
 }
@@ -122,4 +126,44 @@ export async function me(): Promise<User | null> {
 
 export async function logout(): Promise<void> {
   await request('/api/logout', { method: 'POST' })
+}
+
+export type CategoryKey = 'cake' | 'prajituri' | 'tarte' | 'eclere'
+
+/** A product on sale (C-003). Money is lei as a string with 2 decimals, as the server sends it. */
+export interface Product {
+  id: number
+  category: CategoryKey
+  unit: 'cake' | 'box'
+  name: string
+  description: string | null
+  price_per_100g: string
+  box_weight_g: number | null
+  photo_url: string | null
+}
+
+export interface Catalog {
+  notice_days: number
+  busy_notice_days: number
+  products: Product[]
+}
+
+export interface Estimate {
+  price_per_100g: string
+  extras: string
+  estimate: string
+}
+
+export type ItemOptions = { weight_g: number; figurines: boolean } | { boxes: number }
+
+/** The products on sale, in the shop's order (C-003); guests too. */
+export async function catalog(): Promise<Catalog> {
+  return (await (await request('/api/catalog')).json()) as Catalog
+}
+
+/** The server's estimate of one configured item (C-003): prices are never computed here. */
+export async function estimate(productId: number, options: ItemOptions, signal?: AbortSignal): Promise<Estimate> {
+  const query =
+    'boxes' in options ? `boxes=${options.boxes}` : `weight_g=${options.weight_g}&figurines=${options.figurines ? 1 : 0}`
+  return (await (await request(`/api/catalog/${productId}/estimate?${query}`, { signal })).json()) as Estimate
 }

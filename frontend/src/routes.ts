@@ -1,3 +1,4 @@
+import { matchPath } from 'react-router'
 import type { Role } from './api'
 import type { MessageKey } from './i18n/ro'
 
@@ -14,9 +15,13 @@ export interface AppRoute {
 
 export const LOGIN_PATH = '/autentificare'
 export const SIGNUP_PATH = '/cont-nou'
+export const BASKET_PATH = '/comanda'
 
 export const ROUTES: readonly AppRoute[] = [
   { path: '/catalog', title: 'nav.catalog', roles: ['guest', 'customer'], inNav: true },
+  { path: '/catalog/:id', title: 'nav.catalog', roles: ['guest', 'customer'], inNav: false },
+  // The order being built; checkout is plan 9. A guest is asked to log in here (D-035).
+  { path: BASKET_PATH, title: 'nav.basket', roles: ['customer'], inNav: false },
   { path: '/comenzile-mele', title: 'nav.orders', roles: ['customer'], inNav: true },
   { path: '/productie', title: 'nav.production', roles: ['confectioner', 'owner'], inNav: true }, // D-014
   { path: '/calendar', title: 'nav.calendar', roles: ['owner'], inNav: true },
@@ -40,8 +45,8 @@ export function navFor(viewer: Viewer): AppRoute[] {
   return ROUTES.filter((r) => r.inNav && r.roles.includes(viewer))
 }
 
-/** Whether `viewer` may open `path`; unknown paths are left to the 404 page. */
+/** Whether `viewer` may open `path` (`/catalog/7` matches `/catalog/:id`); unknown paths are left to the 404 page. */
 export function allows(path: string, viewer: Viewer): boolean {
-  const route = ROUTES.find((r) => r.path === path)
+  const route = ROUTES.find((r) => matchPath(r.path, path))
   return route ? route.roles.includes(viewer) : true
 }

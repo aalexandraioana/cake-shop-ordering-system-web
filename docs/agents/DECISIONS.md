@@ -43,6 +43,7 @@
 - D-034 · What counts against capacity, and how dates are counted
 - D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
+- D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
 
 ---
 
@@ -386,10 +387,10 @@
 ## D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5); emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
+- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5), /catalog/<id> (a product page, for guests and customers) and /comanda (the order being built, customers only; a guest is sent to log in), both added 2026-12-14 with plan 6; emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
 - **Why:** The user's answers 2026-12-14 to plan 4's questions 3, 4 and 5, and the plan's assumptions A2 and A3, confirmed the same day. Fixed paths keep links in old emails working whatever the language.
 - **Rejected:** paths per language; the login form as the first screen for a guest; links shown only once a screen is built.
-- **Evidence:** user decision 2026-12-14; docs/PLAN.md plan 4; DS-cake-shell; no router code yet
+- **Evidence:** user decision 2026-12-14; docs/PLAN.md plans 4 and 6; DS-cake-shell; frontend/src/routes.ts
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-14
 
@@ -402,4 +403,14 @@
 - **Evidence:** user decision 2026-12-14; DS-cake-signup (?state=password); no sign-up code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-14
+
+## D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
+- **Status:** approved
+- **Date:** 2026-12-14
+- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked and the server checks again when the order is placed. Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
+- **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14. Emptying at logout (the user, 2026-12-15, after the security review of PR #26): on a shared computer the next person would find the previous customer's lines and photos.
+- **Rejected:** uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
+- **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES)
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-15
 

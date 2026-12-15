@@ -31,5 +31,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('register', function (Request $request) {
             return Limit::perMinute(5)->by($request->ip());
         });
+
+        // 60 estimates per minute per IP (C-003): the product page asks again on each change.
+        RateLimiter::for('catalog', function (Request $request) {
+            return Limit::perMinute(60)->by($request->ip());
+        });
     }
 }
