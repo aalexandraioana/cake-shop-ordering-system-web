@@ -407,10 +407,10 @@
 ## D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked and the server checks again when the order is placed. The basket stays in the browser after logout.
-- **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14.
-- **Rejected:** uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock).
+- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked and the server checks again when the order is placed. Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
+- **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14. Emptying at logout (the user, 2026-12-15, after the security review of PR #26): on a shared computer the next person would find the previous customer's lines and photos.
+- **Rejected:** uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
 - **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-15
 

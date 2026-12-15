@@ -102,7 +102,7 @@ export default function Catalog() {
                   <div className="ph" aria-hidden="true">
                     {p.photo_url ? <img className="img" src={p.photo_url} alt="" /> : <div className="img" />}
                   </div>
-                  <h2>{p.name}</h2>
+                  <h2 lang="ro">{p.name}</h2>
                   <p className="meta italic">{meta(p)}</p>
                   <p className="price italic">{t('catalog.per_100g', { price: formatLei(p.price_per_100g, lang) })}</p>
                   <Link className="arrow-link" to={`/catalog/${p.id}`} aria-label={t('catalog.order_label', { name: p.name })}>

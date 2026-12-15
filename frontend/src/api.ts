@@ -27,12 +27,15 @@ export class ApiError extends Error {
   readonly kind: ApiErrorKind
   readonly status: number
   readonly fields: FieldErrors
+  /** Seconds to wait before asking again, from a 429's Retry-After header. */
+  readonly retryAfter: number | null
 
-  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}) {
+  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null) {
     super(kind)
     this.kind = kind
     this.status = status
     this.fields = fields
+    this.retryAfter = retryAfter
   }
 }
 
@@ -63,7 +66,8 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   }
 
   if (!response.ok) {
-    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, await fieldErrors(response))
+    const retryAfter = response.status === 429 ? Number(response.headers.get('Retry-After')) || null : null
+    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, await fieldErrors(response), retryAfter)
   }
   return response
 }

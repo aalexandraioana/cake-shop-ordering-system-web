@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { catalog, estimate as fetchEstimate, type Estimate, type ItemOptions, type Product as ProductData } from '../api'
+import { ApiError, catalog, estimate as fetchEstimate, type Estimate, type ItemOptions, type Product as ProductData } from '../api'
 import { useBasket } from '../basket'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
@@ -19,10 +19,11 @@ const STEP_G = 100
 const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 // The estimate is asked once the customer stops clicking (60 a minute per IP, C-003).
-const ESTIMATE_DELAY_MS = 250
+const ESTIMATE_DELAY_MS = 600
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'missing' } | { status: 'ok'; product: ProductData }
-type Quote = { status: 'loading' } | { status: 'error' } | { status: 'ok'; estimate: Estimate }
+// `of`: the options it was asked for; after a change, the old answer no longer counts.
+type Quote = { of: string; estimate: Estimate | null }
 
 /** Romanian: 1 cutie, 2-19 cutii, 20 de cutii (the numbers ending in 01-19 take no "de"). */
 function boxesKey(n: number): MessageKey {
@@ -45,7 +46,7 @@ export default function Product() {
   const [notes, setNotes] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoError, setPhotoError] = useState(false)
-  const [quote, setQuote] = useState<Quote>({ status: 'loading' })
+  const [quote, setQuote] = useState<Quote | null>(null)
   const [added, setAdded] = useState(false)
   const [adding, setAdding] = useState(false)
   const [addError, setAddError] = useState(false)
@@ -70,21 +71,28 @@ export default function Product() {
   useReveal(page, load.status)
 
   // The server's estimate for the current options; a newer change cancels the older request.
+  const asked = `${product?.id} ${weight} ${figurines} ${boxes}`
   useEffect(() => {
     if (!product) return
     const options: ItemOptions = product.unit === 'cake' ? { weight_g: weight, figurines } : { boxes }
     const controller = new AbortController()
-    const timer = setTimeout(() => {
-      setQuote({ status: 'loading' })
-      fetchEstimate(product.id, options, controller.signal)
-        .then((estimate) => setQuote({ status: 'ok', estimate }))
-        .catch(() => !controller.signal.aborted && setQuote({ status: 'error' }))
-    }, ESTIMATE_DELAY_MS)
+    const productId = product.id
+    let timer = setTimeout(() => ask(true), ESTIMATE_DELAY_MS)
+    function ask(retry: boolean) {
+      fetchEstimate(productId, options, controller.signal)
+        .then((estimate) => !controller.signal.aborted && setQuote({ of: asked, estimate }))
+        .catch((e: unknown) => {
+          if (controller.signal.aborted) return
+          // At the limit (C-003): wait as long as the server says, then ask once more.
+          if (retry && e instanceof ApiError && e.retryAfter) timer = setTimeout(() => ask(false), e.retryAfter * 1000)
+          else setQuote({ of: asked, estimate: null })
+        })
+    }
     return () => {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [product, weight, figurines, boxes])
+  }, [product, weight, figurines, boxes, asked])
 
   if (load.status === 'missing') return <NotFound home={startPath('guest')} />
   if (!product) {
@@ -143,10 +151,11 @@ export default function Product() {
     }
   }
 
-  const est = quote.status === 'ok' ? quote.estimate : null
+  const quoted = quote?.of === asked
+  const est = quoted ? quote.estimate : null
   const money = (b: number) => t('product.lei', { amount: formatBani(b, lang) })
   const base = est ? money(bani(est.estimate) - bani(est.extras)) : '— lei'
-  const total = est ? `≈ ${money(bani(est.estimate))}` : quote.status === 'error' ? '≈ — lei' : '≈ … lei'
+  const total = est ? `≈ ${money(bani(est.estimate))}` : quoted ? '≈ — lei' : '≈ … lei'
   const boxesText = t(boxesKey(boxes), { n: String(boxes) })
 
   return (
@@ -164,8 +173,8 @@ export default function Product() {
           <div>
             <div className="intro">
               <span className="label kicker rise">{t(`category.${product.category}`)}</span>
-              <h1 className="caps rise">{product.name}</h1>
-              {product.description && <p className="desc italic rise">{product.description}</p>}
+              <h1 className="caps rise" lang="ro">{product.name}</h1>
+              {product.description && <p className="desc italic rise" lang="ro">{product.description}</p>}
               <p className="price italic rise">{t('catalog.per_100g', { price: formatLei(product.price_per_100g, lang) })}</p>
               <div className="diamond grow" aria-hidden="true">
                 ◆
@@ -266,7 +275,7 @@ export default function Product() {
                 <h2 id="sum-title" className="label">
                   {t(cake ? 'product.estimate_cake' : 'product.estimate_box')}
                 </h2>
-                <dl aria-busy={quote.status === 'loading'}>
+                <dl aria-busy={!quoted}>
                   <dt>{cake ? t('product.line_cake', { weight: formatKg(weight, lang) }) : t('product.line_box', { name: product.name, boxes: boxesText })}</dt>
                   <dd>{base}</dd>
                   {cake && figurines && (
@@ -275,7 +284,6 @@ export default function Product() {
                       <dd>{est ? money(bani(est.extras)) : '— lei'}</dd>
                     </>
                   )}
-                  <div className="rule" aria-hidden="true" />
                   <dt className="total">{t('product.total')}</dt>
                   <dd className="total">{total}</dd>
                 </dl>

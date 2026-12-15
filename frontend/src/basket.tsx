@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { savePhoto } from './photos'
+import { clearPhotos, deletePhoto, savePhoto } from './photos'
 
 // The order being built, kept in this browser until it is sent (D-018): one line per "Adaugă în comandă".
 // No prices are kept: the server prices every line again at checkout (AGENTS.md section 4).
@@ -19,6 +19,8 @@ interface BasketState {
   items: BasketItem[]
   count: number
   add: (item: Omit<BasketItem, 'key' | 'photo'>, photo?: File) => Promise<void>
+  /** Empties the basket and deletes its photos: at logout (D-037). */
+  clear: () => void
 }
 
 const STORAGE_KEY = 'cake.basket.v1'
@@ -52,11 +54,24 @@ export function BasketProvider({ children }: { children: ReactNode }) {
       line.photo = true
     }
     const next = [...read(), line]
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    } catch (error) {
+      // The line was not stored: its photo must not stay behind.
+      if (photo) await deletePhoto(line.key).catch(() => {})
+      throw error
+    }
     setItems(next)
   }
 
-  return <BasketContext.Provider value={{ items, count: items.length, add }}>{children}</BasketContext.Provider>
+  function clear() {
+    localStorage.removeItem(STORAGE_KEY)
+    setItems([])
+    // Logging out must not wait for this or fail with it.
+    clearPhotos().catch(() => {})
+  }
+
+  return <BasketContext.Provider value={{ items, count: items.length, add, clear }}>{children}</BasketContext.Provider>
 }
 
 export function useBasket(): BasketState {

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { ApiError, me, type ApiErrorKind, type User } from './api'
+import { useBasket } from './basket'
 import AppHeader from './components/AppHeader'
 import { useT } from './i18n'
 import Catalog from './pages/Catalog'
@@ -25,6 +26,7 @@ type FromState = { from?: string } | null
 export default function App() {
   const { t } = useT()
   const navigate = useNavigate()
+  const { clear: clearBasket } = useBasket()
   const location = useLocation()
   const [session, setSession] = useState<Session>({ status: 'loading' })
   const [error, setError] = useState<ApiErrorKind | null>(null)
@@ -57,6 +59,8 @@ export default function App() {
   const afterLogin = from && allows(from, viewer) ? from : startPath(viewer)
 
   function handleLogout() {
+    // The next person at this browser must not find this customer's order (D-037).
+    clearBasket()
     setSession({ status: 'guest' })
     navigate(LOGIN_PATH)
   }
