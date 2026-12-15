@@ -9,7 +9,7 @@ Route::get('/health', HealthController::class);
 
 // Public: guests browse the catalog (D-035, C-003).
 Route::get('/catalog', [CatalogController::class, 'index']);
-Route::get('/catalog/{id}/estimate', [CatalogController::class, 'estimate'])->whereNumber('id')->middleware('throttle:catalog');
+Route::get('/catalog/{id}/estimate', [CatalogController::class, 'estimate'])->where('id', '[0-9]{1,18}')->middleware('throttle:catalog');
 
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
