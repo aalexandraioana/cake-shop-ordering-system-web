@@ -29,22 +29,22 @@ designs:
     status: implemented
   - id: DS-cake-catalog
     kind: screen
-    source: none yet
-    screenshots: []
+    source: frontend/src/pages/Catalog.tsx
+    screenshots: [docs/design/screens/DS-cake-catalog.light.png, docs/design/screens/DS-cake-catalog.light.mobile.png, docs/design/screens/DS-cake-catalog.dark.png, docs/design/screens/DS-cake-catalog.dark.mobile.png, docs/design/screens/DS-cake-catalog-empty.light.png, docs/design/screens/DS-cake-catalog-empty.light.mobile.png, docs/design/screens/DS-cake-catalog-empty.dark.png, docs/design/screens/DS-cake-catalog-empty.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-catalog.html
-    status: approved
+    status: implemented
   - id: DS-cake-order
     kind: screen
-    source: none yet
-    screenshots: []
+    source: frontend/src/pages/Product.tsx
+    screenshots: [docs/design/screens/DS-cake-order.light.png, docs/design/screens/DS-cake-order.light.mobile.png, docs/design/screens/DS-cake-order.dark.png, docs/design/screens/DS-cake-order.dark.mobile.png, docs/design/screens/DS-cake-order-added.light.png, docs/design/screens/DS-cake-order-added.light.mobile.png, docs/design/screens/DS-cake-order-added.dark.png, docs/design/screens/DS-cake-order-added.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-order.html
-    status: approved
+    status: implemented
   - id: DS-cake-box
     kind: screen
-    source: none yet
-    screenshots: []
+    source: frontend/src/pages/Product.tsx
+    screenshots: [docs/design/screens/DS-cake-box.light.png, docs/design/screens/DS-cake-box.light.mobile.png, docs/design/screens/DS-cake-box.dark.png, docs/design/screens/DS-cake-box.dark.mobile.png, docs/design/screens/DS-cake-box-added.light.png, docs/design/screens/DS-cake-box-added.light.mobile.png, docs/design/screens/DS-cake-box-added.dark.png, docs/design/screens/DS-cake-box-added.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-box.html
-    status: approved
+    status: implemented
   - id: DS-cake-checkout
     kind: screen
     source: none yet

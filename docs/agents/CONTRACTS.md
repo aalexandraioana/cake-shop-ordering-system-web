@@ -53,7 +53,7 @@
   - `GET /api/catalog` → 200 `{notice_days, busy_notice_days, products: [{id, category, unit, name, description, price_per_100g, box_weight_g, photo_url}]}`. `category` is `cake`, `prajituri`, `tarte` or `eclere`; `unit` is `cake` or `box`; money is lei as a string with 2 decimals (`"12.50"`); `description`, `box_weight_g` and `photo_url` may be null. Only active products; a box product without a weight is left out (D-032). Sorted by category position, then product position. Names and descriptions are Romanian only (D-030).
   - `GET /api/catalog/{id}/estimate?weight_g=2000&figurines=1` (a cake) or `?boxes=2` (a box) → 200 `{price_per_100g, extras, estimate}` in lei | 422 `{message, errors: {field: [code]}}` with the codes `cake_weight`, `box_count`, `box_options` | 404 (unknown, inactive or not orderable) | 429 (more than 60 a minute per IP).
 - **Rules:** the estimate is computed on the server by the same code that prices an order (`OrderPricing`, D-012, D-032, D-034); the client never sends a price. Read-only: nothing is stored.
-- **Evidence:** docs/PLAN.md plan 6; no code yet
+- **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/CatalogController.php:22, backend/tests/Feature/CatalogTest.php, frontend/src/api.ts
 - **Source:** user (plan 6 approved 2026-12-14) · confidence high
 - **Confirmed:** 2026-12-14
 

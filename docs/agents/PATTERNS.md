@@ -12,6 +12,7 @@
 - PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier · candidate
 - PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file · candidate
 - PATTERN-006 · A screen enters the app through the route table, replacing its placeholder · candidate
+- PATTERN-007 · Screenshots of screens without real data answer the API in the browser with labelled samples · candidate
 
 ---
 
@@ -82,4 +83,14 @@
 - **Evidence:** frontend/src/routes.ts, frontend/src/App.test.tsx
 - **Source:** agent · confidence medium
 - **Confirmed:** 2026-12-14
+
+## PATTERN-007 · Screenshots of screens without real data answer the API in the browser with labelled samples
+- **Status:** candidate
+- **Date:** 2026-12-14
+- **Rule:** When a screen needs data the shop has not given yet, or states that would create records or hit a rate limit, the screenshot script answers those API calls in the browser with `page.route`, using the contract's exact shapes; sample texts say they are samples ("de probă"). Nothing is seeded into a database and nothing reaches the live site.
+- **How:** In `scripts/screenshots.js`, a helper per screen calls `p.route('**/api/<path>', (r) => r.fulfill({ json }))` before `p.goto`; computed values (an estimate) follow the server's rule so the numbers are plausible. Elements that appear on scroll are brought in with `scrollThrough(p)` before the full-page shot.
+- **Example:** `scripts/screenshots.js` (`sampleApi` for DS-cake-catalog, DS-cake-order, DS-cake-box; the sign-up error states)
+- **Why:** AGENTS.md forbids inventing products or orders in the app's data (Q-017); answering in the browser keeps the samples out of every database while still showing the screen as designed.
+- **Evidence:** scripts/screenshots.js, docs/design/screens/DS-cake-catalog.light.png
+- **Source:** agent · confidence medium
 

@@ -410,7 +410,7 @@
 - **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked and the server checks again when the order is placed. The basket stays in the browser after logout.
 - **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14.
 - **Rejected:** uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock).
-- **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); no code yet
+- **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES)
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-14
 

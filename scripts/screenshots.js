@@ -56,6 +56,69 @@ async function signup(browser, theme) {
   await shoot(browser, 'DS-cake-signup-password', theme, refused({ password: ['mixed', 'numbers'] }))
 }
 
+// DS-cake-catalog, DS-cake-order, DS-cake-box. The shop's menu is not in yet (Q-017), so the browser answers
+// /api/catalog and the estimates with sample products, named as samples; nothing is stored anywhere (C-003 shapes).
+const SAMPLE = [
+  { id: 1, category: 'cake', unit: 'cake', name: 'Tort de probă', description: 'Text de probă pentru descriere: blatul, crema și decorul.', price_per_100g: '12.50', box_weight_g: null, photo_url: null },
+  { id: 2, category: 'cake', unit: 'cake', name: 'Tort de probă cu un nume mai lung, pe două rânduri', description: null, price_per_100g: '14.00', box_weight_g: null, photo_url: null },
+  { id: 3, category: 'prajituri', unit: 'box', name: 'Prăjituri de probă', description: 'Text de probă: ce conține o cutie.', price_per_100g: '9.00', box_weight_g: 600, photo_url: null },
+  { id: 4, category: 'tarte', unit: 'box', name: 'Tarte de probă', description: null, price_per_100g: '10.00', box_weight_g: 500, photo_url: null },
+  { id: 5, category: 'eclere', unit: 'box', name: 'Eclere de probă', description: null, price_per_100g: '11.00', box_weight_g: 500, photo_url: null },
+]
+async function sampleApi(p, products = SAMPLE) {
+  await p.route('**/api/catalog', (r) => r.fulfill({ json: { notice_days: 2, busy_notice_days: 4, products } }))
+  await p.route('**/api/catalog/*/estimate?*', (r) => {
+    const q = new URL(r.request().url()).searchParams
+    const id = Number(r.request().url().match(/catalog\/(\d+)/)[1])
+    const product = SAMPLE.find((x) => x.id === id)
+    const price = Math.round(Number(product.price_per_100g) * 100)
+    const grams = q.has('boxes') ? product.box_weight_g * Number(q.get('boxes')) : Number(q.get('weight_g'))
+    const extras = q.get('figurines') === '1' ? 3500 : 0
+    const lei = (b) => (b / 100).toFixed(2)
+    r.fulfill({ json: { price_per_100g: product.price_per_100g, extras: lei(extras), estimate: lei(Math.round((price * grams) / 100) + extras) } })
+  })
+}
+// Brings every .on-scroll element in (they appear as they enter the screen), then goes back to the top.
+async function scrollThrough(p) {
+  await p.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)) }
+    window.scrollTo(0, 0)
+  })
+}
+async function catalog(browser, theme) {
+  await shoot(browser, 'DS-cake-catalog', theme, async (p) => {
+    await sampleApi(p)
+    await p.goto(`${base}/catalog`)
+    await p.getByRole('heading', { level: 2, name: 'Tort de probă', exact: true }).waitFor()
+    await scrollThrough(p)
+  })
+  await shoot(browser, 'DS-cake-catalog-empty', theme, async (p) => {
+    await sampleApi(p, [])
+    await p.goto(`${base}/catalog`)
+    await p.getByText('Meniul cofetăriei apare aici în curând.').waitFor()
+    await scrollThrough(p)
+  })
+  const product = (id, after) => async (p) => {
+    await sampleApi(p)
+    await p.goto(`${base}/catalog/${id}`)
+    await p.getByText(/≈ [\d,]+ lei/).waitFor()
+    if (after) await after(p)
+    await scrollThrough(p)
+  }
+  const add = async (p) => {
+    await p.getByRole('button', { name: 'Adaugă în comandă' }).click()
+    await p.getByText('Adăugat în comandă').waitFor()
+  }
+  await shoot(browser, 'DS-cake-order', theme, product(1))
+  await shoot(browser, 'DS-cake-order-added', theme, product(1, async (p) => {
+    await p.getByLabel(/Figurine sau design special/).check()
+    await p.getByText('≈ 285,00 lei').waitFor()
+    await add(p)
+  }))
+  await shoot(browser, 'DS-cake-box', theme, product(3))
+  await shoot(browser, 'DS-cake-box-added', theme, product(3, add))
+}
+
 // One login per role per run (the login allows 5 attempts a minute, C-002); the shots reuse its session.
 const sessions = {}
 async function sessionOf(browser, role) {
@@ -70,7 +133,7 @@ async function sessionOf(browser, role) {
 
 // DS-cake-shell: the header of each role on its start page, the open menus, and the 404 page.
 async function shell(browser, theme) {
-  const start = async (p) => { await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor() }
+  const start = async (p) => { await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor(); await scrollThrough(p) }
   await shoot(browser, 'DS-cake-shell-guest', theme, start)
   for (const role of ROLES) {
     if (passwords[role]) await shoot(browser, `DS-cake-shell-${role}`, theme, start, await sessionOf(browser, role))
@@ -100,6 +163,7 @@ async function shell(browser, theme) {
       await p.getByRole('alert').waitFor()
     })
     await signup(browser, theme)
+    await catalog(browser, theme)
     await shell(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
