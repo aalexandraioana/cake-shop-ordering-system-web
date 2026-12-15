@@ -1,15 +1,17 @@
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { BasketProvider, useBasket } from './basket'
-import { savePhoto } from './photos'
+import { clearPhotos, deletePhoto, savePhoto } from './photos'
 
-vi.mock('./photos', () => ({ savePhoto: vi.fn(async () => {}) }))
+vi.mock('./photos', () => ({ savePhoto: vi.fn(async () => {}), deletePhoto: vi.fn(async () => {}), clearPhotos: vi.fn(async () => {}) }))
 
 const KEY = 'cake.basket.v1'
 
 function Probe() {
-  const { count, items, add } = useBasket()
+  const { count, items, add, clear } = useBasket()
+  const [failed, setFailed] = useState(false)
   return (
     <>
       <output>{count}</output>
@@ -21,9 +23,13 @@ function Probe() {
       <button type="button" onClick={() => add({ product_id: 7, weight_g: 2000, figurines: false })}>
         cake
       </button>
-      <button type="button" onClick={() => add({ product_id: 7, weight_g: 2000 }, new File(['x'], 'tort.jpg', { type: 'image/jpeg' }))}>
+      <button type="button" onClick={() => add({ product_id: 7, weight_g: 2000 }, new File(['x'], 'tort.jpg', { type: 'image/jpeg' })).catch(() => setFailed(true))}>
         photo
       </button>
+      <button type="button" onClick={() => clear()}>
+        clear
+      </button>
+      {failed && <p>failed</p>}
     </>
   )
 }
@@ -84,5 +90,32 @@ describe('basket (kept in the browser, D-018)', () => {
     localStorage.setItem(KEY, '{not json')
     renderProbe()
     expect(screen.getByRole('status')).toHaveTextContent('0')
+  })
+
+  it('deletes the photo again when the line cannot be stored', async () => {
+    renderProbe()
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'photo' }))
+
+    expect(await screen.findByText('failed')).toBeInTheDocument()
+    full.mockRestore()
+    const key = vi.mocked(savePhoto).mock.lastCall![0]
+    expect(deletePhoto).toHaveBeenCalledWith(key)
+    expect(screen.getByRole('status')).toHaveTextContent('0')
+  })
+
+  it('empties the basket and deletes its photos (D-037)', async () => {
+    renderProbe()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'cake' }))
+
+    await user.click(screen.getByRole('button', { name: 'clear' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent('0')
+    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(clearPhotos).toHaveBeenCalled()
   })
 })

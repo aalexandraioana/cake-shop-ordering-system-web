@@ -103,4 +103,11 @@ describe('Catalog (DS-cake-catalog)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Tort de test' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: en['catalog.how'] })).toBeInTheDocument()
   })
+
+  it('marks the product names as Romanian for screen readers (D-030)', async () => {
+    mockFetch({ 'GET /api/catalog': () => json(200, catalogBody()) })
+    renderCatalog()
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Tort de test' })).toHaveAttribute('lang', 'ro')
+  })
 })

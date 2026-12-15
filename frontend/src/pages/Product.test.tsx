@@ -7,7 +7,7 @@ import { savePhoto } from '../photos'
 import { catalogBody, json, mockFetch, renderAt } from '../test/helpers'
 import Product from './Product'
 
-vi.mock('../photos', () => ({ savePhoto: vi.fn(async () => {}) }))
+vi.mock('../photos', () => ({ savePhoto: vi.fn(async () => {}), deletePhoto: vi.fn(async () => {}), clearPhotos: vi.fn(async () => {}) }))
 
 const CAKE = '/api/catalog/7/estimate'
 const BOX = '/api/catalog/9/estimate'
@@ -124,6 +124,37 @@ describe('Product page: a cake (DS-cake-order)', () => {
     await waitFor(() => expect(basket()).toHaveLength(1))
     expect(basket()[0].photo).toBe(true)
     expect(savePhoto).toHaveBeenCalledWith(basket()[0].key, expect.objectContaining({ name: 'tort.jpg' }))
+  })
+
+  it('waits and asks once more when the limit is reached (C-003)', async () => {
+    let calls = 0
+    renderProduct(7, {
+      [`GET ${CAKE}?weight_g=2000&figurines=0`]: () =>
+        ++calls === 1 ? new Response(null, { status: 429, headers: { 'Retry-After': '1' } }) : est('250.00')(),
+    })
+
+    await waitFor(() => expect(calls).toBe(1), { timeout: 2000 })
+    expect(screen.getByText('≈ … lei')).toBeInTheDocument()
+    expect(await screen.findByText('≈ 250,00 lei', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(calls).toBe(2)
+  })
+
+  it('never shows the old estimate next to a new weight', async () => {
+    renderProduct(7, { [`GET ${CAKE}?weight_g=2000&figurines=0`]: est('250.00') })
+    await screen.findByText('≈ 250,00 lei')
+
+    await userEvent.setup().click(screen.getByRole('button', { name: ro['product.more'] }))
+
+    expect(screen.getByText('Tort, 2,1 kg')).toBeInTheDocument()
+    expect(screen.queryByText('≈ 250,00 lei')).not.toBeInTheDocument()
+  })
+
+  it('marks the Romanian texts and keeps the estimate a valid list', async () => {
+    renderProduct(7, { [`GET ${CAKE}?weight_g=2000&figurines=0`]: est('250.00') })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tort de test' })).toHaveAttribute('lang', 'ro')
+    expect(screen.getByText('Blat de cacao și cremă de vanilie.')).toHaveAttribute('lang', 'ro')
+    expect(document.querySelectorAll('dl > :not(dt, dd)')).toHaveLength(0)
   })
 
   it('shows the 404 page for a product that is not on sale', async () => {

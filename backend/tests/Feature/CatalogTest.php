@@ -134,6 +134,8 @@ class CatalogTest extends TestCase
 
         $this->getJson('/api/catalog/999999/estimate?weight_g=2000')->assertNotFound();
         $this->getJson('/api/catalog/abc/estimate?weight_g=2000')->assertNotFound();
+        // Larger than any id the database can hold.
+        $this->getJson('/api/catalog/99999999999999999999/estimate?weight_g=2000')->assertNotFound();
         $this->getJson("/api/catalog/{$hidden->id}/estimate?weight_g=2000")->assertNotFound();
         $this->getJson("/api/catalog/{$noWeight->id}/estimate?boxes=1")->assertNotFound();
     }

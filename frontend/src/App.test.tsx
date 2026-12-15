@@ -253,4 +253,18 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: ro['nav.production'] })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/productie')
   })
+
+  it('empties the order being built when the customer logs out (D-037)', async () => {
+    localStorage.setItem('cake.basket.v1', JSON.stringify([{ key: 'a', product_id: 7, weight_g: 2000, message: 'La mulți ani!' }]))
+    mockFetch({ 'GET /api/me': () => json(200, customer), 'GET /api/catalog': () => json(200, catalogBody()), 'POST /api/logout': () => new Response(null, { status: 204 }) })
+    renderAt('/catalog', <App />)
+    const user = userEvent.setup()
+    expect(await screen.findByRole('link', { name: `${ro['basket.word']} (1)` })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: ro['account.label'] }))
+    await user.click(screen.getByRole('button', { name: ro['account.logout'] }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['login.title'] })).toBeInTheDocument()
+    expect(localStorage.getItem('cake.basket.v1')).toBeNull()
+  })
 })
