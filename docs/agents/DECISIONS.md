@@ -43,7 +43,7 @@
 - D-034 · What counts against capacity, and how dates are counted
 - D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
-- D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
+- D-037 · A reference photo stays in the browser until the order is sent, then is shrunk and kept private
 - D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - D-039 · Product photos are public files in a Docker volume, served by Caddy
 - D-040 · Address lookup: only the street and town are sent; a known street in a zone is enough
@@ -407,15 +407,15 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-14
 
-## D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
+## D-037 · A reference photo stays in the browser until the order is sent, then is shrunk and kept private
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked and the server checks again when the order is placed. Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
-- **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14. Emptying at logout (the user, 2026-12-15, after the security review of PR #26): on a shared computer the next person would find the previous customer's lines and photos.
-- **Rejected:** uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
+- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked, then shrinks it to at most 1600 px on the long side before sending it; the server checks the content again when the order is placed and takes at most 2 MB a photo (changed 2026-12-16: before, 10 MB). On the server the photos are private files in their own Docker volume, never in the public one (D-039). Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
+- **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14. Emptying at logout (the user, 2026-12-15, after the security review of PR #26): on a shared computer the next person would find the previous customer's lines and photos. Shrinking and the private volume (the user, 2026-12-16, plan 9): PHP takes 2 MB a file, shrinking also drops the photo's location data, and without a volume each deploy would delete the photos.
+- **Rejected:** larger upload limits in PHP (a 1 GB server); uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
 - **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-15
+- **Confirmed:** 2026-12-16
 
 ## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - **Status:** approved
@@ -425,6 +425,7 @@
 - **Rejected:** deleting products; moving a product to another category.
 - **Evidence:** user decision 2026-12-16 (plan 7); backend/app/Services/Feasibility.php (load); backend/database/migrations/2026_12_11_100002_create_products_table.php; backend/app/Http/Controllers/MenuController.php; backend/tests/Feature/MenuTest.php; frontend/src/pages/Products.tsx
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-16
 
 ## D-039 · Product photos are public files in a Docker volume, served by Caddy
 - **Status:** approved
@@ -434,6 +435,7 @@
 - **Rejected:** resizing on the server (a new PHP extension); serving photos through PHP (a PHP process per image on a 1 GB server); photos in the database; outside storage or a CDN (Azure Blob Storage, Cloudflare), not needed at this size.
 - **Evidence:** user decision 2026-12-16 (plan 7); INTERVIEW.md (permission to use the shop's photos); docker-compose.prod.yml (volume product_photos); deploy/Caddyfile; frontend/src/resizePhoto.ts; backend/app/Http/Controllers/MenuController.php (photo); scripts/test-photo-storage.sh
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-16
 
 ## D-040 · Address lookup: only the street and town are sent; a known street in a zone is enough
 - **Status:** approved
