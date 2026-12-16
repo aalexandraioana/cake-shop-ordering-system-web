@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError, catalog, estimate as fetchEstimate, type Estimate, type ItemOptions, type Product as ProductData } from '../api'
+import { ApiError, PHOTO_TYPES, catalog, estimate as fetchEstimate, type Estimate, type ItemOptions, type Product as ProductData } from '../api'
 import { useBasket } from '../basket'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
@@ -16,7 +16,6 @@ const MIN_G = 1500
 const MAX_G = 4000
 const STEP_G = 100
 // Reference photo (D-037): checked again by the server when the order is sent.
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024
 // The estimate is asked once the customer stops clicking (60 a minute per IP, C-003).
 const ESTIMATE_DELAY_MS = 600

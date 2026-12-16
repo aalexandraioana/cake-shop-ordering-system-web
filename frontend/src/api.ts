@@ -1,4 +1,5 @@
-// Client for the API: auth (contract C-002: sign-up, login, the current user, logout) and the catalog (C-003). Same origin as the backend (D-004):
+// Client for the API: auth (contract C-002: sign-up, login, the current user, logout), the catalog (C-003)
+// and the owner's menu (C-004). Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -130,6 +131,12 @@ export async function logout(): Promise<void> {
 
 export type CategoryKey = 'cake' | 'prajituri' | 'tarte' | 'eclere'
 
+/** In the shop's order (D-010). */
+export const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere']
+
+/** The photo types the shop accepts, for customers' photos (D-037) and for products (D-039). */
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
 /** A product on sale (C-003). Money is lei as a string with 2 decimals, as the server sends it. */
 export interface Product {
   id: number
@@ -166,4 +173,38 @@ export async function estimate(productId: number, options: ItemOptions, signal?:
   const query =
     'boxes' in options ? `boxes=${options.boxes}` : `weight_g=${options.weight_g}&figurines=${options.figurines ? 1 : 0}`
   return (await (await request(`/api/catalog/${productId}/estimate?${query}`, { signal })).json()) as Estimate
+}
+
+/** A product in the owner's menu (C-004): as in the catalog, plus whether it is on sale. */
+export interface MenuProduct extends Product {
+  active: boolean
+}
+
+/** What the owner typed. The server checks every field (C-004), so a weight that is not a number goes as text. */
+export interface MenuForm {
+  name: string
+  description: string | null
+  price_per_100g: string
+  box_weight_g: number | string | null
+  active: boolean
+}
+
+/** Every product, hidden ones too, in the shop's order (C-004). */
+export async function menu(): Promise<MenuProduct[]> {
+  return ((await (await request('/api/menu')).json()) as { products: MenuProduct[] }).products
+}
+
+async function saveProduct(path: string, method: 'POST' | 'PUT', body: object): Promise<MenuProduct> {
+  const response = await request(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  return (await response.json()) as MenuProduct
+}
+
+/** The category is chosen when adding and stays (D-038). */
+export const addProduct = (category: CategoryKey, form: MenuForm) => saveProduct('/api/menu', 'POST', { category, ...form })
+export const updateProduct = (id: number, form: MenuForm) => saveProduct(`/api/menu/${id}`, 'PUT', form)
+
+export async function uploadProductPhoto(id: number, photo: Blob): Promise<MenuProduct> {
+  const body = new FormData()
+  body.append('photo', photo, 'photo.jpg')
+  return (await (await request(`/api/menu/${id}/photo`, { method: 'POST', body })).json()) as MenuProduct
 }

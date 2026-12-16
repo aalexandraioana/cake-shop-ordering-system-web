@@ -24,6 +24,7 @@ export const ROUTES: readonly AppRoute[] = [
   { path: BASKET_PATH, title: 'nav.basket', roles: ['customer'], inNav: false },
   { path: '/comenzile-mele', title: 'nav.orders', roles: ['customer'], inNav: true },
   { path: '/productie', title: 'nav.production', roles: ['confectioner', 'owner'], inNav: true }, // D-014
+  { path: '/produse', title: 'nav.products', roles: ['owner'], inNav: true }, // D-038
   { path: '/calendar', title: 'nav.calendar', roles: ['owner'], inNav: true },
   { path: '/rapoarte', title: 'nav.reports', roles: ['owner'], inNav: true },
   { path: '/traseu', title: 'nav.route', roles: ['courier'], inNav: false },

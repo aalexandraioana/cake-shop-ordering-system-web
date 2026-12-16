@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { catalog, type Catalog as CatalogData, type CategoryKey, type Product } from '../api'
+import { CATEGORIES, catalog, type Catalog as CatalogData, type CategoryKey, type Product } from '../api'
 import CakeArt from '../components/CakeArt'
 import { useT } from '../i18n'
 import { formatLei } from '../money'
@@ -9,8 +9,6 @@ import './Page.css'
 import './Catalog.css'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: CatalogData }
-
-const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere']
 
 // Screen DS-cake-catalog, built from its approved mock (docs/design/mocks/DS-cake-catalog.html).
 // The customer's home (D-019); guests browse it too (D-035). Names and descriptions are Romanian only (D-030).

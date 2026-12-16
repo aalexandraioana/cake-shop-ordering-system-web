@@ -143,7 +143,7 @@ describe('Products (DS-cake-products)', () => {
       box_weight_g: 600,
       active: true,
     })
-    expect(screen.getByRole('region', { name: /Eclere/ })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Eclere 1 produs' })).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 

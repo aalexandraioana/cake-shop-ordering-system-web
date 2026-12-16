@@ -2,6 +2,9 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
+// jsdom does not scroll.
+Element.prototype.scrollIntoView = () => {}
+
 afterEach(() => {
   cleanup()
   localStorage.clear()

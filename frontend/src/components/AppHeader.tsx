@@ -26,6 +26,8 @@ export default function AppHeader({ user, onLogout }: { user: User | null; onLog
   const viewer = user?.role ?? 'guest'
   const links = navFor(viewer)
   const courier = viewer === 'courier'
+  // The owner's four links need more room: the menu button stays up to 1100 px (DS-cake-products).
+  const owner = viewer === 'owner'
   // The order being built, for those who shop: guests and customers (DS-cake-shell).
   const shops = viewer === 'guest' || viewer === 'customer'
   const { count } = useBasket()
@@ -66,7 +68,7 @@ export default function AppHeader({ user, onLogout }: { user: User | null; onLog
   ))
 
   return (
-    <header className={`app-header${courier ? ' courier' : ''}`}>
+    <header className={`app-header${courier ? ' courier' : ''}${owner ? ' owner' : ''}`}>
       <div className="wrap bar">
         {links.length > 0 && (
           <>
