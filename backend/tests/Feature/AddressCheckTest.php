@@ -200,6 +200,47 @@ class AddressCheckTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_only_two_new_streets_are_looked_up_at_a_time_but_known_ones_are_still_answered(): void
+    {
+        Http::fake(['*' => Http::response([self::sibiu()])]);
+        $this->as(Role::Customer)->check('Strada de Probă, Sibiu')->assertOk();
+        Cache::lock('nominatim-slot-1', 60)->get();
+
+        $this->check('Strada Doi, Sibiu')->assertOk();
+
+        Cache::lock('nominatim-slot-2', 60)->get();
+        Sleep::fake(syncWithCarbon: true);
+        $this->check('Strada Trei, Sibiu')->assertServiceUnavailable();
+        Sleep::assertNeverSlept();
+        $this->check('Strada de Probă 7, Sibiu')->assertOk();
+        Http::assertSentCount(2);
+    }
+
+    public function test_a_customer_has_one_lookup_at_a_time(): void
+    {
+        Http::fake(['*' => Http::response([self::sibiu()])]);
+        $this->as(Role::Customer);
+        Cache::lock('address-lookup:'.auth()->id(), 60)->get();
+
+        $this->check('Strada de Probă, Sibiu')->assertServiceUnavailable();
+        Sleep::assertNeverSlept();
+        Http::assertNothingSent();
+
+        $this->as(Role::Customer)->check('Strada de Probă, Sibiu')->assertOk();
+    }
+
+    public function test_a_finished_lookup_frees_its_place_even_when_it_failed(): void
+    {
+        Http::fake(['*' => Http::response('', 500)]);
+        $this->as(Role::Customer);
+
+        // Each lookup moves the clock 2 seconds at most: a place kept until it runs out would refuse the third.
+        foreach (['Unu', 'Doi', 'Trei', 'Patru'] as $name) {
+            $this->check("Strada {$name}, Sibiu")->assertServiceUnavailable();
+        }
+        Http::assertSentCount(4);
+    }
+
     #[DataProvider('badInput')]
     public function test_a_missing_or_long_address_is_refused(mixed $address, string $code): void
     {

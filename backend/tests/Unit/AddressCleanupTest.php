@@ -41,6 +41,19 @@ class AddressCleanupTest extends TestCase
             'the county and the country' => ['Strada Cetății 4, Cisnădie, jud. Sibiu, România', 'strada cetatii, cisnadie'],
             'a kind of locality before its name' => ['Strada Cetății 4, oraș Cisnădie, județul Sibiu', 'strada cetatii, cisnadie'],
             'only numbers' => ['10, 5', ''],
+            'an email address' => ['Strada Cetății 10, ana85.pop@example.com, Sibiu', 'strada cetatii, sibiu'],
+            'an email address without spaces' => ['Strada Cetății 10,ana@example.com,Sibiu', 'strada cetatii, sibiu'],
+            'bis, apart' => ['Strada Cetății nr. 4 bis, Cisnădie', 'strada cetatii, cisnadie'],
+            'bis, together' => ['Strada Cetății 4bis, Cisnădie', 'strada cetatii, cisnadie'],
+            'a letter and bis' => ['Strada Cetății 4 A bis, Cisnădie', 'strada cetatii, cisnadie'],
+            'colons after the labels' => ['Strada Cetății nr: 4, ap: 5, Cisnădie', 'strada cetatii, cisnadie'],
+            'two letters after the number' => ['Strada Cetății 10AB, Cisnădie', 'strada cetatii, cisnadie'],
+            'a block with two letters' => ['Strada Cetății 4, bl. AB2, Cisnădie', 'strada cetatii, cisnadie'],
+            'a floor in Roman numerals' => ['Strada Cetății 4, et. III, Cisnădie', 'strada cetatii, cisnadie'],
+            'values in words' => ['Strada Cetății 4, etajul întâi, ap. doisprezece, Cisnădie', 'strada cetatii, cisnadie'],
+            'a labelled phone' => ['Strada Cetății 4, tel: 0700.000.000, Cisnădie', 'strada cetatii, cisnadie'],
+            'a full name on the interphone' => ['Strada Cetății 4, interfon Ana Popescu, Cisnădie', 'strada cetatii, cisnadie'],
+            'street names that look like labels' => ['Strada Blocului 4, Sibiu', 'strada blocului, sibiu'],
         ];
     }
 }
