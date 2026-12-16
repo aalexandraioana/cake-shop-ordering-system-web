@@ -12,6 +12,7 @@
 - C-001 · GET /api/health — liveness and database check · provided
 - C-002 · Auth API — session login and sign-up for the SPA · provided
 - C-003 · Catalog API — the products on sale and the estimate of one item · provided
+- C-004 · Menu API — the owner's products, prices and photos · provided
 
 ---
 
@@ -56,6 +57,16 @@
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/CatalogController.php:22, backend/tests/Feature/CatalogTest.php, frontend/src/api.ts
 - **Source:** user (plan 6 approved 2026-12-14) · confidence high
 - **Confirmed:** 2026-12-14
+
+### C-004 · Menu API — the owner's products, prices and photos
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004), owner only: `GET /api/menu`, `POST /api/menu`, `PUT /api/menu/{id}`, `POST /api/menu/{id}/photo`
+- **Consumers:** the React SPA (`frontend/src/api.ts`)
+- **Shape:** not built yet; the exact fields and error codes are written here with the plan 7 build. The list holds every product, hidden ones included, in catalog order. Errors are 422 `{message, errors: {field: [code]}}` with codes, never sentences, as in C-002.
+- **Rules:** 401 for a guest, 403 for any role but the owner. The category cannot be changed by `PUT` (D-038). Photos follow D-039. C-003 does not change.
+- **Evidence:** user decision 2026-12-16 (plan 7); no code yet
+- **Source:** user (plan 7 approved 2026-12-16) · confidence high
+- **Confirmed:** 2026-12-16
 
 ## Consumed
 
