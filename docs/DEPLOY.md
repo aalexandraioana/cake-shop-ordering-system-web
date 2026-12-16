@@ -179,6 +179,8 @@ Then:
 - **Rollback** to an earlier commit: re-run that commit's deploy run in GitHub Actions, or
   `ssh -i ~/.ssh/cake_azure azureuser@<APP_DOMAIN> 'SSH_ORIGINAL_COMMAND=<sha> /opt/cake/deploy.sh'`.
 - **Logs:** `ssh … 'cd /opt/cake && docker compose -f docker-compose.prod.yml logs --tail 100 app'`.
+- **Product photos** (D-039) are in the Docker volume `cake_product_photos`, kept across deploys and reboots.
+  Neither it nor the database (`cake_pgdata`) has a backup. `docker compose … down -v` deletes both: never run it on the VM.
 - **Updating `deploy.sh` on the VM** (only when `deploy/deploy.sh` changes): repeat its `curl` line from step 5.
 - **The morning of the demo:** open the URL and run `smoke.sh` (Lab 2, deploy rule 9).
 

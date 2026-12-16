@@ -9,12 +9,12 @@
 A Laravel REST API (D-001) over PostgreSQL (D-002) serves a React SPA, bilingual
 RO/EN (D-005), for four roles: customer, confectioner, courier (mobile-first) and owner.
 Production runs on an Azure VM with Docker Compose and Caddy (D-003; the stack is
-built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), the app shell (DS-cake-shell: react-router with fixed Romanian paths and a header per role, D-035; screens to come show "în pregătire"), the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The three delivery zones (D-019, D-033) are seeded from the committed OpenStreetMap boundaries (`backend/database/data/`, ODbL) with the point-in-polygon check in PHP (D-002, `App\Support\PointInPolygon`). The catalog, the ordering screens and the courier route are not built yet.
+built and checked in CI and deployed to the VM by D-006). Live at https://cake-shop-ordering.swedencentral.cloudapp.azure.com. Today: local dev stack, the health endpoint, session login and roles, the login page in the approved design (DS-cake-login), the app shell (DS-cake-shell: react-router with fixed Romanian paths and a header per role, D-035; screens to come show "în pregătire"), the data model (13 tables, below) with its seed of categories and settings, and the capacity core: pricing, feasible dates and placing an order under a lock, as services in `backend/app/Services/` with no route yet (plan 9 wires them). The three delivery zones (D-019, D-033) are seeded from the committed OpenStreetMap boundaries (`backend/database/data/`, ODbL) with the point-in-polygon check in PHP (D-002, `App\Support\PointInPolygon`). The catalog, the product pages and the owner's menu (DS-cake-products) are built; checkout, the production screens and the courier route are not yet.
 
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
            serves the React SPA; proxies API calls, so the browser sees one origin (D-004)
-                  routes/api.php: GET /api/health (C-001), login/me/logout (C-002)
+                  routes/api.php: GET /api/health (C-001), login/me/logout (C-002), catalog (C-003), menu (C-004)
 ```
 
 Production (`docker-compose.prod.yml`):
@@ -22,6 +22,7 @@ Production (`docker-compose.prod.yml`):
 ```text
 browser ──HTTPS──▶ web (Caddy: TLS, security headers)
                     ├─ /api/*, /sanctum/*, /up ──FastCGI──▶ app (php-fpm, Laravel) ──SQL──▶ db (PostgreSQL 16, volume pgdata)
+                    ├─ /storage/* ──▶ the product photos (volume product_photos, read-only here; app writes it, D-039)
                     └─ everything else ──▶ the built SPA (/srv/spa, index.html fallback)
                    worker (queue:work) and scheduler (schedule:work): same image as app, same db
 ```
@@ -29,7 +30,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| frontend | `frontend/` | React SPA: `api.ts` (C-002 and C-003 client), `routes.ts` (paths, roles and start pages, D-035), `basket.tsx` (the order being built, in `localStorage`; its photos in IndexedDB via `photos.ts`, D-037), `components/AppHeader` (DS-cake-shell), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
+| frontend | `frontend/` | React SPA: `api.ts` (C-002, C-003 and C-004 client), `resizePhoto.ts` (product photos made smaller before upload, D-039), `routes.ts` (paths, roles and start pages, D-035), `basket.tsx` (the order being built, in `localStorage`; its photos in IndexedDB via `photos.ts`, D-037), `components/AppHeader` (DS-cake-shell), `pages/`, `i18n/` (D-005), `styles/` (design tokens shared with the mocks, PATTERN-001); fonts from @fontsource (D-015); theme follows the device (D-016) | backend, through the dev proxy |
 | backend | `backend/` | REST API under `/api` | db |
 | web (prod) | `deploy/Dockerfile.web`, `deploy/Caddyfile` | HTTPS, headers, SPA files, FastCGI to app | app |
 | app, worker, scheduler (prod) | `backend/Dockerfile` target `prod` | php-fpm; queue worker; scheduler | db |
@@ -40,6 +41,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 2. Login (D-004, C-002): SPA (`App` checks `GET /api/me` on load; `Login` calls `api.login`) → `GET /sanctum/csrf-cookie` (XSRF-TOKEN cookie) → `POST /api/login` with `X-XSRF-TOKEN` → Sanctum marks the request stateful (Origin in SANCTUM_STATEFUL_DOMAINS) → `AuthController@login`: rate limit `login`, `Auth::attempt`, new session id → session row in `sessions`, cookie to the browser.
 2a. Sign-up (C-002, D-021, D-036): `SignUp` calls `api.register` → `GET /sanctum/csrf-cookie` → `POST /api/register` (throttle `register`, 5 a minute per IP) → `AuthController@register`: validation with error codes, email lowercased, a new user forced to `customer`, logged in, new session id → `201` with the user.
 2b. Catalog (C-003): `Catalog` and `Product` call `api.catalog` → `GET /api/catalog` (public) → `CatalogController@index`: active products, boxes without a weight left out, in category then product order, with the notice days. The product page asks `GET /api/catalog/{id}/estimate` (throttle `catalog`, 60 a minute per IP) 600 ms after the last change, and once more after a 429's `Retry-After` → `OrderPricing::itemEstimate`, the same code that will price the order → `{price_per_100g, extras, estimate}`; nothing stored. "Adaugă în comandă" adds a line to the basket in the browser (no prices kept).
+2c. The owner's menu (C-004, D-038): `Products` calls `api.menu`, `addProduct`, `updateProduct` → `MenuController` behind `role:owner`; what is saved shows in the catalog at once. A chosen photo is shrunk in the browser (`resizePhoto`) and, after the product is saved, sent with `uploadProductPhoto` → the content is checked, the file stored on the `public` disk under a random name, the old file deleted. If only the photo fails, the screen offers to send it again.
 3. Authorised request: session cookie → `auth:sanctum` → optional `role:<roles>` (`EnsureRole`, 403 otherwise) → controller.
 4. Placing an order (`PlaceOrder::place`; no route yet, plan 9 adds `POST /api/orders`): `OrderPricing` prices each item in integer bani (D-012, D-032) and refuses a hidden product or a wrong item, outside any lock → `DB::transaction`: insert the production day's `calendar_days` row if missing, then `SELECT … FOR UPDATE` on it (PATTERN-003) → `Feasibility::check`: notice, 60-day horizon, Monday, closed and no-delivery days, then the units used per category on the production day (every status but cancelled, D-034) against `day_capacities` or the category default; refused → `OrderNotFeasible` (a reason code, the full categories, later feasible dates) and nothing is written → the order (confirmed, D-020) and its items with the price snapshot and units → commit, which releases the lock for the next order of that day.
 
@@ -52,6 +54,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | sessions | table `sessions` | Laravel session (database driver) | |
 | the order being built | the browser: `localStorage` key `cake.basket.v1` (lines, no prices); reference photos in IndexedDB `cake-basket`/`photos` under each line's key | frontend `basket.tsx`, `photos.ts` | per browser, emptied at logout (D-037); sent and cleared at checkout (plan 9) |
 | catalog | `categories` (4, seeded), `products` (the owner's menu, Q-017) | backend | prices in lei, `numeric(10,2)`; texts in Romanian (D-030) |
+| product photos | Laravel's `public` disk: `backend/storage/app/public/products/` locally, volume `product_photos` in production | `MenuController` | public files, the path in `products.photo_path`; never customers' photos (D-039); no backup |
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
 | the production day's lock | one `calendar_days` row per production day, created on the first order | `PlaceOrder` (PATTERN-003) | every write that changes a day's load or capacity locks it first, so capacity checks run one at a time per day |
@@ -86,6 +89,7 @@ erDiagram
         string name "Romanian"
         decimal price_per_100g "lei, > 0"
         int box_weight_g
+        string photo_path
         bool active
     }
     shop_settings {
@@ -183,7 +187,7 @@ against `https://<APP_DOMAIN>`. Secrets: GitHub environment `production` and `/o
 CI (`.github/workflows/ci.yml`, GitHub-hosted `ubuntu-latest`, on every push and pull request):
 - `backend`: PHP 8.5 + `pdo_pgsql`, `composer install`, `pint --test`, `composer audit`, PHPUnit against a `postgres:16` service (`app_test`). No secrets: `APP_KEY` and the DB password are throwaway per run.
 - `frontend`: Node 26, `npm ci`, oxlint, `tsc -b`, Vitest, `vite build`, `npm audit --audit-level=high`.
-- `prod-check` (after backend and frontend): builds both production images, starts `docker-compose.prod.yml` with `APP_DOMAIN=localhost`, migrates, seeds, runs `scripts/smoke.sh https://localhost --insecure`, checks worker and scheduler stay up. Throwaway secrets, masked.
+- `prod-check` (after backend and frontend): builds both production images, starts `docker-compose.prod.yml` with `APP_DOMAIN=localhost`, migrates, seeds, runs `scripts/smoke.sh https://localhost --insecure` and `scripts/test-photo-storage.sh` (a photo is served and survives a new app container), checks worker and scheduler stay up. Throwaway secrets, masked.
 - `ledger`: `python3 docs/agents/tools/ledger-lint.py`.
 
 ## Boundaries

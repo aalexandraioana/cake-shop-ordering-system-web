@@ -103,6 +103,7 @@ docker compose run --rm --no-deps backend composer install
 docker compose run --rm --no-deps backend php artisan key:generate --show   # paste into APP_KEY in .env
 docker compose up -d                                   # db (PostgreSQL 16), backend (127.0.0.1:${API_PORT}), frontend (http://localhost:${WEB_PORT})
 docker compose exec backend php artisan migrate
+docker compose exec backend php artisan storage:link  # product photos at http://localhost:${API_PORT}/storage (D-039)
 docker compose exec backend php artisan db:seed       # test accounts <role>@cake.test (set TEST_PASSWORD_* in .env first)
 
 # day to day
@@ -125,13 +126,14 @@ docker build -f deploy/Dockerfile.web -t ghcr.io/aalexandraioana/cake-shop-order
 # then: a filled copy of .env.production.example, IMAGE_TAG=local, and
 docker compose -f docker-compose.prod.yml --env-file <file> up -d
 scripts/smoke.sh https://localhost --insecure          # live checks; --insecure only for localhost
+scripts/test-photo-storage.sh https://localhost docker compose -f docker-compose.prod.yml --env-file <file>   # adds a product: throwaway stack only
 ```
 
 ## 3. Layout
 - `backend/` — Laravel 13 REST API (PHP 8.5): `app/`, `routes/api.php`, `tests/`.
 - `frontend/` — React 19 + TypeScript SPA (Vite 8): `src/api.ts` (C-002 client), `src/pages/`, `src/i18n/`.
 - `docker-compose.yml`, `docker/` — local dev stack; `.env.example` lists its variables.
-- `.github/workflows/ci.yml` — CI: backend (lint, audit, tests on PostgreSQL), frontend (lint, typecheck, tests, build, audit), prod-check (production stack + smoke.sh), ledger-lint.
+- `.github/workflows/ci.yml` — CI: backend (lint, audit, tests on PostgreSQL), frontend (lint, typecheck, tests, build, audit), prod-check (production stack + smoke.sh + test-photo-storage.sh), ledger-lint.
 - `deploy/`, `docker-compose.prod.yml`, `.env.production.example` — production images, Caddyfile, stack.
 - `scripts/smoke.sh` — live checks for a deployed URL; `deploy/deploy.sh` — runs on the VM; `docs/DEPLOY.md` — setup guide.
 - `AGENTS.md`, `CLAUDE.md`, `CONTEXT.md` — agent rules and project vocabulary.

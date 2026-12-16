@@ -422,9 +422,8 @@
 - **Rule:** The owner adds, edits, hides and shows products; a product is never deleted. Its category is chosen when it is added and cannot be changed later: a product in the wrong category is hidden and added again. A box product must have a box weight; a cake has none. A new product goes on sale at once unless the owner unticks "Se vinde pe site", and appears last in its category. Only the owner edits the menu, not the confectioner. Technical limits, not shop rules: name 120 characters, description 1000, price up to 9999.99 lei per 100 g, box weight up to 100 kg.
 - **Why:** Orders keep pointing at their products. Capacity is counted through the product's current category, so moving a product would change the load of days already booked. A box is priced by its weight (D-032). The user approved plan 7 with these answers on 2026-12-16.
 - **Rejected:** deleting products; moving a product to another category.
-- **Evidence:** user decision 2026-12-16 (plan 7); backend/app/Services/Feasibility.php (load); backend/database/migrations/2026_12_11_100002_create_products_table.php; no menu code yet
+- **Evidence:** user decision 2026-12-16 (plan 7); backend/app/Services/Feasibility.php (load); backend/database/migrations/2026_12_11_100002_create_products_table.php; backend/app/Http/Controllers/MenuController.php; backend/tests/Feature/MenuTest.php; frontend/src/pages/Products.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16
 
 ## D-039 · Product photos are public files in a Docker volume, served by Caddy
 - **Status:** approved
@@ -432,6 +431,5 @@
 - **Rule:** The owner's product photos are shrunk in the browser to at most 1600 px on the long side, then uploaded; the server accepts only JPEG, PNG or WebP up to 2 MB and checks the file's content. In production they live in a Docker volume on the VM, writable by the app and read-only for Caddy, which serves them under /storage. Replacing a photo deletes the old file. The volume is public: customers' reference photos and delivery photos (D-028) never go in it.
 - **Why:** Production had nowhere to keep uploaded files, so each deploy would have deleted them. One shop's photos fit on the VM's disk, with no new account or secret key. Shrinking keeps the catalog light on phones, drops the location data and fits PHP's default 2 MB upload limit. The user approved it on 2026-12-16.
 - **Rejected:** resizing on the server (a new PHP extension); serving photos through PHP (a PHP process per image on a 1 GB server); photos in the database; outside storage or a CDN (Azure Blob Storage, Cloudflare), not needed at this size.
-- **Evidence:** user decision 2026-12-16 (plan 7); INTERVIEW.md (permission to use the shop's photos); docker-compose.prod.yml and deploy/Caddyfile (no photo volume yet); no code yet
+- **Evidence:** user decision 2026-12-16 (plan 7); INTERVIEW.md (permission to use the shop's photos); docker-compose.prod.yml (volume product_photos); deploy/Caddyfile; frontend/src/resizePhoto.ts; backend/app/Http/Controllers/MenuController.php (photo); scripts/test-photo-storage.sh
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16

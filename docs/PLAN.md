@@ -25,7 +25,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 4 | Sun 13 | **Router and app shell:** navigation per role | S | CR-15 | question 1 | merged |
 | 5 | ‖ with 4 | **Sign-up:** `POST /api/register` (a change to C-002), the sign-up page, the link from login | S | CR-05, CR-06 | 4 | merged |
 | 6 | Mon 14 | **Catalog and product pages:** cake and box pages; the basket kept in the browser | M | M-01 | 1, 4 | merged |
-| 7 | Tue 15 | **Owner's menu and prices:** mock first; the owner enters the real menu (Q-017) | M | M-01 | 6 | plan and mock approved |
+| 7 | Tue 15 | **Owner's menu and prices:** mock first; the owner enters the real menu (Q-017) | M | M-01 | 6 | built, not merged |
 | 8 | ‖ with 7 | **Address check:** geocoding with a cache, one request a second | S | T-01 | 3 | TODO |
 | 9 | Wed 16 | **Checkout and placing an order:** estimate, feasible dates, phone and recipient, at most 10 deliveries per window | M | M-02, T-04, W-03 | 2, 6, 8 | TODO |
 | 10 | Thu 17 | **Emails:** mail setup; the confirmation email from the queue | S | M-07 | 9, question 2 | TODO |
