@@ -151,6 +151,72 @@ async function shell(browser, theme) {
   }, owner)
 }
 
+// DS-cake-products: the owner's menu, every state of the mock. As for the catalog, the browser answers /api/menu with
+// the samples (PATTERN-007); the photo is a plain drawing, not one of the shop's.
+const SAMPLE_PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f1e6d6"/><stop offset="1" stop-color="#c9a46a"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/></svg>'
+const MENU = SAMPLE.map((p) => ({ ...p, active: p.id !== 4, photo_url: p.id === 2 ? null : '/storage/products/proba.svg' }))
+async function products(browser, theme) {
+  if (!passwords.owner) return
+  const owner = await sessionOf(browser, 'owner')
+  const state = (id, after, menu = (r) => r.fulfill({ json: { products: MENU } })) =>
+    shoot(browser, `DS-cake-products${id}`, theme, async (p) => {
+      await p.route('**/storage/products/proba.svg', (r) => r.fulfill({ contentType: 'image/svg+xml', body: SAMPLE_PHOTO }))
+      await p.route('**/api/menu', menu)
+      await p.goto(`${base}/produse`)
+      await after(p)
+    }, owner)
+  const open = (p, name) => p.getByRole('button', { name: `Modifică: ${name}`, exact: true }).click()
+  const save = (p) => p.getByRole('button', { name: 'Salvează' }).click()
+  // The server's answer to an edit of product `id`: the product as it was, or an error.
+  const answer = (p, id, r) => p.route(`**/api/menu/${id}`, r ?? ((x) => x.fulfill({ json: MENU.find((m) => m.id === id) })))
+
+  await state('', (p) => p.getByRole('heading', { level: 3, name: 'Tarte de probă' }).waitFor())
+  await state('-empty', (p) => p.getByText('Încă nu ai niciun produs.').waitFor(), (r) => r.fulfill({ json: { products: [] } }))
+  await state('-loading', (p) => p.getByRole('status').waitFor(), () => {})
+  await state('-load-error', (p) => p.getByRole('alert').waitFor(), (r) => r.fulfill({ status: 500, json: {} }))
+  await state('-new', (p) => p.getByRole('button', { name: 'Adaugă un produs' }).click())
+  await state('-edit', (p) => open(p, 'Tort de probă'))
+  await state('-box', (p) => open(p, 'Prăjituri de probă'))
+  await state('-errors', async (p) => {
+    await answer(p, 3, (r) => r.fulfill({ status: 422, json: { message: 'required', errors: { name: ['required'], price_per_100g: ['price'], box_weight_g: ['required'] } } }))
+    await open(p, 'Prăjituri de probă')
+    await p.getByLabel('Nume', { exact: true }).fill('')
+    await p.getByLabel('Preț').fill('0')
+    await p.getByLabel('Greutatea unei cutii').fill('')
+    await p.getByLabel(/fotografi/i).setInputFiles({ name: 'meniu.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') })
+    await save(p)
+    await p.getByRole('alert').waitFor()
+  })
+  await state('-saving', async (p) => {
+    await answer(p, 1, () => {})
+    await open(p, 'Tort de probă')
+    await save(p)
+  })
+  await state('-saved', async (p) => {
+    await answer(p, 1)
+    await open(p, 'Tort de probă')
+    await save(p)
+    await p.getByRole('status').waitFor()
+  })
+  await state('-photo-error', async (p) => {
+    await answer(p, 2)
+    await p.route('**/api/menu/2/photo', (r) => r.fulfill({ status: 500, json: {} }))
+    await open(p, 'Tort de probă cu un nume mai lung, pe două rânduri')
+    await p.getByLabel(/fotografi/i).setInputFiles({ name: 'tort.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') })
+    await p.getByText('Aleasă: tort.png').waitFor()
+    await save(p)
+    await p.getByRole('alert').waitFor()
+  })
+  // On a small screen the list is not there while the form is open, so this state is a wide one only.
+  await state('-unsaved', async (p) => {
+    await open(p, 'Tort de probă')
+    await p.getByLabel('Nume', { exact: true }).fill('Tort de probă nou')
+    if (p.viewportSize().width < 1100) return
+    await open(p, 'Prăjituri de probă')
+    await p.getByRole('alert').waitFor()
+  })
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const theme of ['light', 'dark']) {
@@ -165,6 +231,7 @@ async function shell(browser, theme) {
     await signup(browser, theme)
     await catalog(browser, theme)
     await shell(browser, theme)
+    await products(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
 

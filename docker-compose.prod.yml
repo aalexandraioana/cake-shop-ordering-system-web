@@ -22,12 +22,21 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+      # The product photos (D-039), only read here; "app" is created first and sets who owns the folder.
+      - type: volume
+        source: product_photos
+        target: /srv/photos
+        read_only: true
+        volume:
+          nocopy: true
     depends_on:
       - app
     restart: unless-stopped
 
   app:
     <<: *backend
+    volumes:
+      - product_photos:/var/www/storage/app/public
 
   # Background jobs and the scheduler run on the server (Lab 2, deploy rule 6).
   worker:
@@ -54,5 +63,6 @@ services:
 
 volumes:
   pgdata:
+  product_photos:
   caddy_data:
   caddy_config:

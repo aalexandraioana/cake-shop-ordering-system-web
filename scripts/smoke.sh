@@ -52,15 +52,19 @@ check "no Server header" '[[ $code != 000 && -z "$(header server)" ]]' "got $cod
 code=$(status /some/client/route)
 check "GET /some/client/route → 200, the SPA" '[[ $code == 200 ]] && grep -q "id=\"root\"" "$TMP/body"' "got $code"
 
-# 4. Protected route without login
+# 4. Product photos have their own folder (D-039): a missing one is a 404, never the SPA page
+code=$(status /storage/products/does-not-exist.jpg)
+check "GET a missing product photo → 404, not the SPA" '[[ $code == 404 ]] && ! grep -q "id=\"root\"" "$TMP/body"' "got $code"
+
+# 5. Protected route without login
 code=$(status /api/me -H 'Accept: application/json')
 check "GET /api/me without login → 401" '[[ $code == 401 ]]' "got $code"
 
-# 5. Debug off: errors carry no stack trace
+# 6. Debug off: errors carry no stack trace
 code=$(status /api/does-not-exist -H 'Accept: application/json')
 check "errors show no stack trace (APP_DEBUG off)" '[[ $code == 404 ]] && ! grep -q "\"trace\"" "$TMP/body"' "got $code, or the body contains a trace"
 
-# 6. Each test account: csrf-cookie → login → me → logout (C-002), as the SPA does it
+# 7. Each test account: csrf-cookie → login → me → logout (C-002), as the SPA does it
 ORIGIN=(-H "Origin: $URL" -H "Referer: $URL/" -H 'Accept: application/json')
 xsrf() { python3 -c "import sys,urllib.parse;t=[l.split('\t')[6] for l in open(sys.argv[1]) if '\tXSRF-TOKEN\t' in l];print(urllib.parse.unquote(t[-1].strip()) if t else '')" "$1" 2>/dev/null; }
 

@@ -104,6 +104,14 @@ describe('Catalog (DS-cake-catalog)', () => {
     expect(screen.getByRole('heading', { level: 2, name: en['catalog.how'] })).toBeInTheDocument()
   })
 
+  it('loads each photo only as it nears the screen', async () => {
+    mockFetch({ 'GET /api/catalog': () => json(200, catalogBody([{ ...cakeProduct, photo_url: '/storage/products/a.jpg' }])) })
+    const { container } = renderCatalog()
+    await screen.findByRole('heading', { level: 2, name: 'Tort de test' })
+
+    expect(container.querySelector('.product img')).toHaveAttribute('loading', 'lazy')
+  })
+
   it('marks the product names as Romanian for screen readers (D-030)', async () => {
     mockFetch({ 'GET /api/catalog': () => json(200, catalogBody()) })
     renderCatalog()

@@ -43,6 +43,15 @@
 .app-header .panel .out { color: var(--color-gold-strong); }
 @media (min-width: 900px) { .app-header .panel { display: none; } }
 
+/* owner: four links do not fit beside the logo under 1100 px, so the menu button stays (DS-cake-products) */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .app-header.owner .bar { grid-template-columns: auto 1fr auto; }
+  .app-header.owner .bar nav, .app-header.owner .account { display: none; }
+  .app-header.owner .menu-btn, .app-header.owner .panel { display: block; }
+  .app-header.owner .logo img { height: 52px; }
+}
+@media (max-width: 1199px) { .app-header.owner .bar nav { gap: var(--space-5); } }
+
 /* courier: a compact bar (mobile first), logo left; no nav, the account on the right */
 .app-header.courier .bar { display: flex; justify-content: space-between; min-height: 64px; gap: var(--space-4); }
 .app-header.courier .logo img { height: 44px; }

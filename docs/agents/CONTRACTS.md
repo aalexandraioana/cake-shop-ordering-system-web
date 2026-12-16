@@ -12,6 +12,7 @@
 - C-001 · GET /api/health — liveness and database check · provided
 - C-002 · Auth API — session login and sign-up for the SPA · provided
 - C-003 · Catalog API — the products on sale and the estimate of one item · provided
+- C-004 · Menu API — the owner's products, prices and photos · provided
 
 ---
 
@@ -56,6 +57,20 @@
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/CatalogController.php:22, backend/tests/Feature/CatalogTest.php, frontend/src/api.ts
 - **Source:** user (plan 6 approved 2026-12-14) · confidence high
 - **Confirmed:** 2026-12-14
+
+### C-004 · Menu API — the owner's products, prices and photos
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004), owner only: `GET /api/menu`, `POST /api/menu`, `PUT /api/menu/{id}`, `POST /api/menu/{id}/photo`
+- **Consumers:** the React SPA (`frontend/src/api.ts`)
+- **Shape:** a *product* is the C-003 product plus `active` (boolean). Errors are 422 `{message, errors: {field: [code]}}` with codes, never sentences, as in C-002.
+  - `GET /api/menu` → 200 `{products: [product]}`: every product, hidden ones and boxes without a weight included, in catalog order.
+  - `POST /api/menu` with `{category, name, description, price_per_100g, box_weight_g, active}` → 201 product, last in its category.
+  - `PUT /api/menu/{id}` with the same fields but `category` → 200 product. `description` may be null or left out (both empty it); `box_weight_g` is null or left out for a cake. 404 for an unknown product.
+  - `POST /api/menu/{id}/photo`, multipart, field `photo` → 200 product with its new `photo_url`.
+  - Money is a string in lei with a point and at most 2 decimals (`"12.5"`), sent back with 2. Codes: `category`: `required`, `category`, `fixed` (sent in a `PUT`); `name`: `required`, `max`; `description`: `max`; `price_per_100g`: `required`, `price`; `box_weight_g`: `required`, `box_weight` (not a whole number from 1 to 100000, or sent for a cake); `active`: `required`; `photo`: `required`, `photo_type`, `photo_size`.
+- **Rules:** 401 for a guest, 403 for any role but the owner. The category cannot be changed by `PUT` (D-038). Photos follow D-039. C-003 does not change.
+- **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/MenuController.php, backend/tests/Feature/MenuTest.php, frontend/src/api.ts
+- **Source:** user (plan 7 approved 2026-12-16) · confidence high
 
 ## Consumed
 

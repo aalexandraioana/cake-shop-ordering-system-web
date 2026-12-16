@@ -17,6 +17,12 @@
 		php_fastcgi app:9000
 	}
 
+	# Product photos (D-039): files only, a missing one is a 404.
+	handle_path /storage/* {
+		root * /srv/photos
+		file_server
+	}
+
 	handle {
 		root * /srv/spa
 		try_files {path} /index.html

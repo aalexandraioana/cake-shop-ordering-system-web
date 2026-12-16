@@ -44,6 +44,8 @@
 - D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 - D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
+- D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
+- D-039 · Product photos are public files in a Docker volume, served by Caddy
 
 ---
 
@@ -387,12 +389,12 @@
 ## D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5), /catalog/<id> (a product page, for guests and customers) and /comanda (the order being built, customers only; a guest is sent to log in), both added 2026-12-14 with plan 6; emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
-- **Why:** The user's answers 2026-12-14 to plan 4's questions 3, 4 and 5, and the plan's assumptions A2 and A3, confirmed the same day. Fixed paths keep links in old emails working whatever the language.
+- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5), /catalog/<id> (a product page, for guests and customers) and /comanda (the order being built, customers only; a guest is sent to log in), both added 2026-12-14 with plan 6, and /produse (the owner's menu and prices, owner only, in the nav as "Produse"), added 2026-12-16 with plan 7; emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
+- **Why:** The user's answers 2026-12-14 to plan 4's questions 3, 4 and 5, and the plan's assumptions A2 and A3, confirmed the same day. Fixed paths keep links in old emails working whatever the language. "Produse" and not "Meniu" (the user, 2026-12-16): on phones the header button is already called "Meniu".
 - **Rejected:** paths per language; the login form as the first screen for a guest; links shown only once a screen is built.
-- **Evidence:** user decision 2026-12-14; docs/PLAN.md plans 4 and 6; DS-cake-shell; frontend/src/routes.ts
+- **Evidence:** user decision 2026-12-14; docs/PLAN.md plans 4, 6 and 7; DS-cake-shell; frontend/src/routes.ts
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-16
 
 ## D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 - **Status:** approved
@@ -414,3 +416,20 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-15
 
+## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
+- **Status:** approved
+- **Date:** 2026-12-16
+- **Rule:** The owner adds, edits, hides and shows products; a product is never deleted. Its category is chosen when it is added and cannot be changed later: a product in the wrong category is hidden and added again. A box product must have a box weight; a cake has none. A new product goes on sale at once unless the owner unticks "Se vinde pe site", and appears last in its category. Only the owner edits the menu, not the confectioner. Technical limits, not shop rules: name 120 characters, description 1000, price up to 9999.99 lei per 100 g, box weight up to 100 kg.
+- **Why:** Orders keep pointing at their products. Capacity is counted through the product's current category, so moving a product would change the load of days already booked. A box is priced by its weight (D-032). The user approved plan 7 with these answers on 2026-12-16.
+- **Rejected:** deleting products; moving a product to another category.
+- **Evidence:** user decision 2026-12-16 (plan 7); backend/app/Services/Feasibility.php (load); backend/database/migrations/2026_12_11_100002_create_products_table.php; backend/app/Http/Controllers/MenuController.php; backend/tests/Feature/MenuTest.php; frontend/src/pages/Products.tsx
+- **Source:** user · confidence high
+
+## D-039 · Product photos are public files in a Docker volume, served by Caddy
+- **Status:** approved
+- **Date:** 2026-12-16
+- **Rule:** The owner's product photos are shrunk in the browser to at most 1600 px on the long side, then uploaded; the server accepts only JPEG, PNG or WebP up to 2 MB and checks the file's content. In production they live in a Docker volume on the VM, writable by the app and read-only for Caddy, which serves them under /storage. Replacing a photo deletes the old file. The volume is public: customers' reference photos and delivery photos (D-028) never go in it.
+- **Why:** Production had nowhere to keep uploaded files, so each deploy would have deleted them. One shop's photos fit on the VM's disk, with no new account or secret key. Shrinking keeps the catalog light on phones, drops the location data and fits PHP's default 2 MB upload limit. The user approved it on 2026-12-16.
+- **Rejected:** resizing on the server (a new PHP extension); serving photos through PHP (a PHP process per image on a 1 GB server); photos in the database; outside storage or a CDN (Azure Blob Storage, Cloudflare), not needed at this size.
+- **Evidence:** user decision 2026-12-16 (plan 7); INTERVIEW.md (permission to use the shop's photos); docker-compose.prod.yml (volume product_photos); deploy/Caddyfile; frontend/src/resizePhoto.ts; backend/app/Http/Controllers/MenuController.php (photo); scripts/test-photo-storage.sh
+- **Source:** user · confidence high

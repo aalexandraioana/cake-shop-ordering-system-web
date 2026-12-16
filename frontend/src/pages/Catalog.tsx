@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { catalog, type Catalog as CatalogData, type CategoryKey, type Product } from '../api'
+import { CATEGORIES, catalog, type Catalog as CatalogData, type CategoryKey, type Product } from '../api'
 import CakeArt from '../components/CakeArt'
 import { useT } from '../i18n'
 import { formatLei } from '../money'
@@ -9,8 +9,6 @@ import './Page.css'
 import './Catalog.css'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; data: CatalogData }
-
-const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere']
 
 // Screen DS-cake-catalog, built from its approved mock (docs/design/mocks/DS-cake-catalog.html).
 // The customer's home (D-019); guests browse it too (D-035). Names and descriptions are Romanian only (D-030).
@@ -100,7 +98,7 @@ export default function Catalog() {
             : shown.map((p) => (
                 <li key={p.id} className="product on-scroll">
                   <div className="ph" aria-hidden="true">
-                    {p.photo_url ? <img className="img" src={p.photo_url} alt="" /> : <div className="img" />}
+                    {p.photo_url ? <img className="img" loading="lazy" src={p.photo_url} alt="" /> : <div className="img" />}
                   </div>
                   <h2 lang="ro">{p.name}</h2>
                   <p className="meta italic">{meta(p)}</p>

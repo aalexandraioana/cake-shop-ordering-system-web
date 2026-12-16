@@ -93,4 +93,4 @@
 - **Why:** AGENTS.md forbids inventing products or orders in the app's data (Q-017); answering in the browser keeps the samples out of every database while still showing the screen as designed.
 - **Evidence:** scripts/screenshots.js, docs/design/screens/DS-cake-catalog.light.png
 - **Source:** agent · confidence medium
-
+- **Confirmed:** 2026-12-16

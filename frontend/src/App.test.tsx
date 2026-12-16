@@ -73,7 +73,7 @@ describe('App', () => {
   it.each([
     ['customer', customer, '/catalog', 'nav.catalog', ['nav.catalog', 'nav.orders']],
     ['confectioner', confectioner, '/productie', 'nav.production', ['nav.production']],
-    ['owner', owner, '/productie', 'nav.production', ['nav.production', 'nav.calendar', 'nav.reports']],
+    ['owner', owner, '/productie', 'nav.production', ['nav.production', 'nav.products', 'nav.calendar', 'nav.reports']],
     ['courier', courier, '/traseu', 'nav.route', []],
   ] as const)('sends the %s to their start page with only their links', async (_role, who, path, title, links) => {
     mockFetch({ 'GET /api/me': () => json(200, who) })
@@ -244,6 +244,26 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: ro['nav.basket'] })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/comanda')
+  })
+
+  it("opens the owner's products (D-035)", async () => {
+    mockFetch({ 'GET /api/me': () => json(200, owner), 'GET /api/menu': () => json(200, { products: [] }) })
+    renderAt('/produse', <App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.products'] })).toBeInTheDocument()
+    expect(await screen.findByText(ro['products.empty'])).toBeInTheDocument()
+    expect(within(nav()).getByRole('link', { name: ro['nav.products'] })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it.each([
+    ['confectioner', confectioner, '/productie'],
+    ['customer', customer, '/catalog'],
+    ['courier', courier, '/traseu'],
+  ] as const)('sends the %s away from the products to their start page (D-038)', async (_role, who, path) => {
+    mockFetch({ 'GET /api/me': () => json(200, who), 'GET /api/catalog': () => json(200, catalogBody()) })
+    renderAt('/produse', <App />)
+
+    await waitFor(() => expect(window.location.pathname).toBe(path))
   })
 
   it('sends a confectioner on a product page to their start page', async () => {

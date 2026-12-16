@@ -9,7 +9,6 @@ use App\Services\OrderPricing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -22,28 +21,12 @@ class CatalogController extends Controller
     public function index(): JsonResponse
     {
         $settings = ShopSetting::query()->sole();
-        $products = $this->onSale()
-            ->join('categories', 'categories.id', '=', 'products.category_id')
-            ->orderBy('categories.position')
-            ->orderBy('products.position')
-            ->orderBy('products.id')
-            ->select('products.*')
-            ->with('category')
-            ->get();
+        $products = $this->onSale()->inMenuOrder()->get();
 
         return response()->json([
             'notice_days' => $settings->notice_days,
             'busy_notice_days' => $settings->busy_notice_days,
-            'products' => $products->map(fn (Product $p) => [
-                'id' => $p->id,
-                'category' => $p->category->key,
-                'unit' => $p->category->unit->value,
-                'name' => $p->name,
-                'description' => $p->description,
-                'price_per_100g' => $p->price_per_100g,
-                'box_weight_g' => $p->box_weight_g,
-                'photo_url' => $p->photo_path === null ? null : Storage::disk('public')->url($p->photo_path),
-            ]),
+            'products' => $products->map(fn (Product $p) => $p->forCatalog()),
         ]);
     }
 

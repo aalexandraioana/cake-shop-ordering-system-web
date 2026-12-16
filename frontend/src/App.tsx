@@ -9,6 +9,7 @@ import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
 import Product from './pages/Product'
+import Products from './pages/Products'
 import SignUp from './pages/SignUp'
 import { LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute } from './routes'
 
@@ -16,6 +17,7 @@ import { LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRou
 const SCREENS: Record<string, ReactNode> = {
   '/catalog': <Catalog />,
   '/catalog/:id': <Product />,
+  '/produse': <Products />,
 }
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }
