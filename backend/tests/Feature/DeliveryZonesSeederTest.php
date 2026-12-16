@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\DeliveryZone;
+use App\Models\Geocode;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DeliveryZonesSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Tests\TestCase;
 
 /** The three delivery zones come from the committed OpenStreetMap boundaries (D-019, D-033). */
@@ -59,6 +62,49 @@ class DeliveryZonesSeederTest extends TestCase
         $sibiu = $sibiu->fresh();
         $this->assertSame(9846497, $sibiu->osm_id);
         $this->assertSame($fromFile, $sibiu->polygons);
+    }
+
+    public function test_a_changed_boundary_rechecks_the_cached_addresses_without_a_lookup(): void
+    {
+        Http::fake();
+        $this->seed(DeliveryZonesSeeder::class);
+        $sibiu = DeliveryZone::query()->where('name', 'Sibiu')->sole();
+        $inside = Geocode::query()->create(['query' => 'a', 'lat' => 45.8056, 'lng' => 24.1558, 'zone_id' => null]);
+        $outside = Geocode::query()->create(['query' => 'b', 'lat' => 45.7266, 'lng' => 24.3750, 'zone_id' => $sibiu->id]);
+        $sibiu->update(['polygons' => [[[[0, 0], [1, 0], [1, 1], [0, 0]]]]]);
+
+        $this->seed(DeliveryZonesSeeder::class);
+
+        $this->assertSame($sibiu->id, $inside->fresh()->zone_id);
+        $this->assertNull($outside->fresh()->zone_id);
+        Http::assertNothingSent();
+    }
+
+    public function test_an_interrupted_recheck_leaves_the_old_boundary_so_the_next_run_repeats_it(): void
+    {
+        $this->seed(DeliveryZonesSeeder::class);
+        $sibiu = DeliveryZone::query()->where('name', 'Sibiu')->sole();
+        $old = [[[[0, 0], [1, 0], [1, 1], [0, 0]]]];
+        $sibiu->update(['polygons' => $old]);
+        $geocode = Geocode::query()->create(['query' => 'a', 'lat' => 45.8056, 'lng' => 24.1558, 'zone_id' => null]);
+        $fail = true;
+        Geocode::updating(function () use (&$fail) {
+            if ($fail) {
+                throw new RuntimeException('interrupted');
+            }
+        });
+
+        try {
+            $this->seed(DeliveryZonesSeeder::class);
+            $this->fail('The recheck was not interrupted.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('interrupted', $e->getMessage());
+        }
+        $this->assertSame($old, $sibiu->fresh()->polygons);
+
+        $fail = false;
+        $this->seed(DeliveryZonesSeeder::class);
+        $this->assertSame($sibiu->id, $geocode->fresh()->zone_id);
     }
 
     public function test_real_points_inside_each_zone_are_found_in_that_zone(): void

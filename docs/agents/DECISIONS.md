@@ -46,6 +46,7 @@
 - D-037 · A reference photo stays in the browser until the order is sent; JPEG, PNG or WebP up to 10 MB
 - D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - D-039 · Product photos are public files in a Docker volume, served by Caddy
+- D-040 · Address lookup: only the street and town are sent; a known street in a zone is enough
 
 ---
 
@@ -115,9 +116,9 @@
 - **Rule:** Addresses are geocoded with OpenStreetMap's Nominatim, at most one request per second, and every result is cached so an address is never looked up twice. Route distances are estimated from the straight-line distance between points; no outside routing service. Maps (zone drawing, the courier's route) use OpenStreetMap tiles; the courier's "Navigate" opens the phone's map app.
 - **Why:** The user's choice: free, no account, no API key to keep secret, nothing billed. The brief allows estimated distances and asks for a geocoding cache; estimated distances keep the route heuristic testable offline.
 - **Rejected:** Google Maps Platform (billing account and a secret API key, though it finds Romanian addresses more reliably).
-- **Evidence:** user decision 2026-12-07; no code yet
+- **Evidence:** user decision 2026-12-07; addresses: backend/app/Services/AddressLookup.php (C-006); maps and route distances: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-16
 
 ## D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - **Status:** approved
@@ -433,3 +434,13 @@
 - **Rejected:** resizing on the server (a new PHP extension); serving photos through PHP (a PHP process per image on a 1 GB server); photos in the database; outside storage or a CDN (Azure Blob Storage, Cloudflare), not needed at this size.
 - **Evidence:** user decision 2026-12-16 (plan 7); INTERVIEW.md (permission to use the shop's photos); docker-compose.prod.yml (volume product_photos); deploy/Caddyfile; frontend/src/resizePhoto.ts; backend/app/Http/Controllers/MenuController.php (photo); scripts/test-photo-storage.sh
 - **Source:** user · confidence high
+
+## D-040 · Address lookup: only the street and town are sent; a known street in a zone is enough
+- **Status:** approved
+- **Date:** 2026-12-16
+- **Rule:** Only the street and the town of a delivery address are sent for lookup (D-007), never the house number, flat or phone. An address is accepted when its street is found in a delivery zone, even if the house number is unknown. When the address is not found or the service is down, delivery is refused and the customer is offered pickup or another try. The customer sees the matched street and town, with the OpenStreetMap credit.
+- **Why:** The user's answers for plan 8 (2026-12-16): "accept it, at least the street is fine"; "street and town only". The public server's policy asks not to submit personal data, and a street and town do not identify a home. Accepting an unchecked address could promise a delivery outside the zones (D-011).
+- **Rejected:** sending the house number; Geoapify or OpenCage (an account and a secret key); our own Nominatim server (needs at least 2 GB of memory); a street list kept in the project.
+- **Evidence:** user decision 2026-12-16 (plan 8); backend/app/Services/AddressLookup.php; backend/tests/Unit/AddressCleanupTest.php; backend/tests/Feature/AddressCheckTest.php; the screen part is plan 9, no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-16

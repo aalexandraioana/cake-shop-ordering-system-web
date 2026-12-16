@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddressController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HealthController;
@@ -19,6 +20,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 });
+
+// A customer's delivery address (C-005); POST, so that addresses stay out of URLs and access logs.
+Route::post('/address-check', [AddressController::class, 'check'])->middleware(['auth:sanctum', 'role:customer', 'throttle:address']);
 
 // The owner's menu (C-004); the confectioner does not edit it (D-038).
 Route::middleware(['auth:sanctum', 'role:owner'])->prefix('menu')->group(function () {

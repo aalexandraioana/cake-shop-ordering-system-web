@@ -36,5 +36,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('catalog', function (Request $request) {
             return Limit::perMinute(60)->by($request->ip());
         });
+
+        // 10 address checks per minute per customer (C-005): all customers share one lookup a second.
+        RateLimiter::for('address', function (Request $request) {
+            return Limit::perMinute(10)->by($request->user()->id);
+        });
     }
 }
