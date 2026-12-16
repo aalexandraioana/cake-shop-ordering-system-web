@@ -134,6 +134,38 @@
   .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
   .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
 
+  /* states added for plan 9b */
+  .field input[aria-invalid="true"] { border-bottom-color: var(--color-error); }
+  .found { display: grid; gap: var(--space-1); font: italic var(--text-md) var(--font-display); }
+  .found strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); margin-right: var(--space-2); }
+  .found .osm { color: var(--color-text-muted); font-size: var(--text-sm); }
+  .day small { max-width: 8ch; text-align: center; }
+  .cal.waiting .day { color: var(--color-text-muted); cursor: wait; }
+  .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+  .free-days { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+  .free-days button { min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); text-decoration: underline; text-underline-offset: 3px; }
+  .item.gone .ph { opacity: 0.4; }
+  .item > :not(.ph) { grid-column: 2; }
+  .item:has(.field-error:not([hidden])) .ph { grid-row: span 4; }
+  .skeleton span { display: block; height: var(--space-4); background: var(--color-hairline); width: 60%; }
+  .skeleton span + span { width: 30%; }
+  .btn:disabled { cursor: wait; background: transparent; color: var(--color-text-muted); border-color: var(--color-border); }
+  fieldset:disabled > :not(legend) { opacity: 0.55; }
+  .load { max-width: 640px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .arrow-link:is(button) { border: 0; padding: 0; background: none; cursor: pointer; }
+
+  /* the order was placed */
+  .placed { display: grid; gap: var(--space-5); max-width: 640px; padding: var(--space-7) 0 var(--space-8); }
+  .placed .script { font-size: var(--text-script); }
+  .placed h1 { font-size: var(--text-2xl); line-height: var(--leading-display); }
+  .placed .diamond { justify-content: flex-start; }
+  .placed dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-6); align-items: baseline; padding: var(--space-5) 0; border-top: var(--rule) solid var(--color-hairline); border-bottom: var(--rule) solid var(--color-hairline); font-size: var(--text-lg); }
+  .placed dt { color: var(--color-text-muted); }
+  .placed dd { margin: 0; }
+  .placed dd.sum { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
+  .placed .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  @media (max-width: 599px) { .placed dl { grid-template-columns: 1fr; gap: 0; } .placed dd { margin-bottom: var(--space-4); } .placed dd:last-child { margin-bottom: 0; } }
+
   footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
   footer .diamond { margin-bottom: var(--space-3); }
 </style>
@@ -162,10 +194,12 @@
      Delivery is free inside Sibiu / Șelimbăr / Cisnădie (D-011, D-019); pickup is any day in shop hours, no time slot.
      Nothing is paid online: payment at delivery or pickup (D-018). A phone number is required with every order; a
      different recipient's name is optional (D-021). Change or cancel until the day before (D-008).
-     Products, prices and the box's price are placeholders (Q-017). ?state=empty: no products; ?state=error: address outside the zones. -->
+     Products, prices and the box's price are placeholders (Q-017). States: the list at the bottom right, or ?state=<option>.
+     Plan 9b (draft): every state but "filled", "empty" and "error" is new; the sentence about changing or cancelling is out
+     until "Comenzile mele" exists (plan 11); the calendar's legend says what each reason of C-007 means. -->
 <main class="wrap">
   <a class="back label" href="DS-cake-catalog.html">Catalog</a>
-  <div class="page-head">
+  <div class="page-head" id="head">
     <span class="label rise" style="color: var(--color-text-muted)">Comanda ta</span>
     <h1 class="caps rise" style="--d: .15s">O dată, o livrare</h1>
     <div class="diamond grow" aria-hidden="true">◆</div>
@@ -176,14 +210,33 @@
     <a class="arrow-link" href="DS-cake-catalog.html">Alege din catalog</a>
   </div>
 
-  <form class="co" id="co" onsubmit="return false">
+  <div class="alert load" id="load-error" role="alert" hidden><span>Nu am putut încărca comanda ta. Produsele alese sunt păstrate.</span><button class="arrow-link" type="button">Încearcă din nou</button></div>
+  <div id="loading" hidden><p role="status" class="state">Se încarcă…</p>
+    <ul class="items" aria-hidden="true"><li class="item skeleton"><div class="ph"><div class="img"></div></div><span></span><span></span></li><li class="item skeleton"><div class="ph"><div class="img"></div></div><span></span><span></span></li></ul></div>
+
+  <section class="placed" id="placed" hidden>
+    <span class="script write" aria-hidden="true">mulțumim</span>
+    <h1 class="caps">Comanda e confirmată</h1>
+    <div class="diamond" aria-hidden="true">◆</div>
+    <dl>
+      <dt class="label">Numărul comenzii</dt><dd>128</dd>
+      <dt class="label" id="placed-how">Livrare</dt><dd id="placed-when"></dd>
+      <dt class="label" id="placed-where-t">Adresa</dt><dd id="placed-where"></dd>
+      <dt class="label">Total estimat</dt><dd class="sum">≈ — lei</dd>
+    </dl>
+    <p class="note" id="placed-note"></p>
+    <a class="arrow-link" href="DS-cake-catalog.html">Înapoi la catalog</a>
+  </section>
+
+  <form class="co" id="co" onsubmit="return false" novalidate>
     <div>
       <fieldset class="on-scroll">
         <legend class="label"><span class="num" aria-hidden="true">i.</span>Produsele</legend>
         <ul class="items" id="items">
           <li class="item" id="it-cake"><div class="ph" aria-hidden="true"><div class="img"></div></div>
             <h3>Nume tort</h3>
-            <p class="opts">2,0 kg · mesaj: „La mulți ani, Ana!” · figurine sau design special</p>
+            <p class="opts">2,0 kg · mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</p>
+            <p class="field-error" id="cake-error" hidden></p>
             <div class="acts"><a class="label" href="DS-cake-order.html">Modifică</a><button type="button" class="linkish label" data-rm="it-cake">Elimină</button></div></li>
           <li class="item" id="it-box"><div class="ph" aria-hidden="true"><div class="img"></div></div>
             <h3>Eclere, cutie</h3>
@@ -204,12 +257,15 @@
         <div class="field" id="addr-field">
           <label for="addr">Adresa de livrare</label>
           <input id="addr" type="text" autocomplete="street-address" placeholder="Strada, numărul, localitatea" aria-describedby="addr-hint">
-          <p class="hint" id="addr-hint">Livrăm în Sibiu, Șelimbăr și Cisnădie.</p>
+          <p class="hint" id="addr-hint">Livrăm în Sibiu, Șelimbăr și Cisnădie. Scrie doar adresa, fără nume sau telefon.</p>
+          <p class="hint" id="addr-wait" role="status" hidden>Verificăm adresa…</p>
+          <div class="found" id="addr-ok" role="status" hidden><span><strong>Livrăm aici</strong>Strada Cetății, Cisnădie</span><span class="osm">Căutare: © OpenStreetMap contributors</span></div>
           <p class="field-error" id="addr-error" hidden><strong>Adresă în afara zonei</strong>Nu livrăm la această adresă. Poți alege ridicarea de la cofetărie.</p>
         </div>
         <div class="field">
           <label for="phone">Telefon</label>
           <input id="phone" type="tel" autocomplete="tel" required placeholder="07xx xxx xxx" aria-describedby="phone-hint">
+          <p class="field-error" id="phone-error" hidden><strong>Telefon</strong>Scrie un număr cu 10 până la 15 cifre, de exemplu 0722 000 000.</p>
           <p class="hint" id="phone-hint">Te sunăm doar dacă e nevoie, de exemplu când curierul nu te găsește.</p>
         </div>
         <div class="field">
@@ -222,7 +278,9 @@
       <fieldset class="on-scroll">
         <legend class="label"><span class="num" aria-hidden="true">iii.</span>Data</legend>
         <p class="hint">Îți arătăm doar zilele în care putem pregăti tot ce ai ales. Comanda se face cu cel puțin 2 zile înainte, iar pentru zilele aglomerate cu 4.</p>
-        <div>
+        <div class="alert" id="date-alert" role="alert" hidden></div>
+        <p class="state" id="dates-wait" role="status" hidden>Căutăm zilele libere…</p>
+        <div id="cal-box">
           <div class="cal-head">
             <button type="button" id="prev" aria-label="Luna anterioară">←</button>
             <h3 id="month" aria-live="polite"></h3>
@@ -230,8 +288,8 @@
           </div>
           <div class="cal label" id="cal" role="group" aria-labelledby="month"></div>
         </div>
-        <p class="legend"><span><span class="swatch" aria-hidden="true"></span> zi aleasă</span><span>complet — ziua e plină</span><span>închis — nu livrăm</span><span><s>tăiat</s> — prea devreme</span></p>
-        <div class="when" aria-live="polite"><span class="label" id="when-label">Livrare</span><strong id="when"></strong></div>
+        <p class="legend" id="legend"><span><span class="swatch" aria-hidden="true"></span> zi aleasă</span><span>complet — ziua e plină</span><span>închis — cofetăria e închisă</span><span>fără livrare — încearcă ridicarea</span><span><s>tăiat</s> — prea devreme sau peste 60 de zile</span></p>
+        <div class="when" id="when-box" aria-live="polite"><span class="label" id="when-label">Livrare</span><strong id="when"></strong></div>
       </fieldset>
 
     </div>
@@ -245,8 +303,10 @@
         <dt id="sum-how">Livrare</dt><dd>gratuită</dd>
         <div class="rule" aria-hidden="true"></div><dt class="total">Total estimat</dt><dd class="total">≈ — lei</dd>
       </dl>
-      <p class="note">Plătești la livrare sau la ridicare; nimic online. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor. Poți modifica sau anula comanda până cu o zi înainte.</p>
-      <button class="btn btn-primary" type="submit">Trimite comanda</button>
+      <p class="note">Plătești la livrare sau la ridicare; nimic online. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.</p>
+      <div class="alert" id="send-alert" role="alert" hidden></div>
+      <button class="btn btn-primary" type="submit" id="send">Trimite comanda</button>
+      <p class="note" id="send-wait" role="status" hidden>Verificăm încă o dată adresa și data. Poate dura câteva secunde; nu închide pagina.</p>
     </section>
   </form>
 </main>
@@ -256,9 +316,32 @@
   <p class="label">Comenzi cofetărie</p>
 </footer>
 
-<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<div class="mock-bar">
+  <select id="state" aria-label="Stare (mock)">
+    <option value="filled">Completată (aprobată)</option>
+    <option value="empty">Goală (aprobată)</option>
+    <option value="error">Adresă în afara zonei (aprobată)</option>
+    <option value="start">La deschidere, fără dată</option>
+    <option value="loading">Se încarcă</option>
+    <option value="load-error">Nu se încarcă</option>
+    <option value="address-checking">Se verifică adresa</option>
+    <option value="address-ok">Adresă găsită</option>
+    <option value="address-unknown">Adresă negăsită</option>
+    <option value="address-down">Adresa nu se poate verifica</option>
+    <option value="dates-loading">Se caută zilele</option>
+    <option value="dates-none">Nicio zi liberă</option>
+    <option value="date-filled">Ziua s-a ocupat</option>
+    <option value="product-gone">Produs scos din vânzare</option>
+    <option value="photo">Fotografie cu probleme</option>
+    <option value="fields">Câmpuri lipsă sau greșite</option>
+    <option value="sending">Se trimite</option>
+    <option value="no-answer">Fără răspuns</option>
+    <option value="placed">Trimisă, livrare</option>
+    <option value="placed-pickup">Trimisă, ridicare</option>
+  </select>
+  <button type="button" id="theme">Light / Dark</button></div>
 <script>
-  // Mock only: ?theme=dark; ?state=empty (no products); ?state=error (address outside the zones).
+  // Mock only: ?theme=dark; ?state=<option of the list>.
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
   document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -277,18 +360,21 @@
   document.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const id = b.dataset.rm; $(id).remove();
     document.querySelectorAll(`#sum [data-for="${id}"]`).forEach(e => e.remove()); count(); });
   count();
-  if (q.get('state') === 'empty') document.querySelectorAll('#items .item').forEach(e => { e.remove(); count(); });
+  const state = q.get('state') || 'filled';
+  $('state').value = state;
+  $('state').onchange = () => { q.set('state', $('state').value); location.search = q; };
+  if (state === 'empty') document.querySelectorAll('#items .item').forEach(e => { e.remove(); count(); });
 
   // delivery or pickup
   let how = 'delivery';
   document.querySelectorAll('input[name=how]').forEach(r => r.onchange = () => { how = r.value; $('addr-field').hidden = how !== 'delivery';
     $('sum-how').textContent = how === 'delivery' ? 'Livrare' : 'Ridicare'; $('when-label').textContent = how === 'delivery' ? 'Livrare' : 'Ridicare'; showWhen(); });
-  if (q.get('state') === 'error') { $('addr').value = 'Str. Principală 12, Avrig'; $('addr').setAttribute('aria-invalid', 'true');
+  if (state === 'error') { $('addr').value = 'Str. Principală 12, Avrig'; $('addr').setAttribute('aria-invalid', 'true');
     $('addr').setAttribute('aria-describedby', 'addr-error'); $('addr-hint').hidden = true; $('addr-error').hidden = false; }
 
   // calendar: today is 7 Dec 2026 in the mock; at least 2 days' notice; no delivery on Monday; example full days
   const today = new Date(2026, 11, 7), earliest = new Date(2026, 11, 9);
-  const full = ['2026-12-12', '2026-12-19'];
+  const full = ['2026-12-12', '2026-12-19'], noDelivery = ['2026-12-24'], last = new Date(2027, 1, 5);
   const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const fmt = (d, o) => d.toLocaleDateString('ro-RO', o);
   let view = new Date(2026, 11, 1), picked = new Date(2026, 11, 10);
@@ -302,22 +388,59 @@
     for (let n = 1; n <= days; n++) {
       const d = new Date(view.getFullYear(), view.getMonth(), n), b = document.createElement('button');
       let why = '';
-      if (d < earliest) why = 'prea devreme'; else if (d.getDay() === 1) why = 'închis'; else if (full.includes(key(d))) why = 'complet';
+      if (d < earliest) why = 'prea devreme'; else if (d.getDay() === 1) why = 'închis'; else if (full.includes(key(d)) || state === 'dates-none') why = 'complet';
+      else if (noDelivery.includes(key(d)) && how === 'delivery') why = 'fără livrare'; else if (d > last) why = 'prea târziu';
       b.type = 'button'; b.className = 'day';
-      b.innerHTML = `<span class="n">${n}</span>${why && why !== 'prea devreme' ? `<small>${why}</small>` : ''}`;
+      b.innerHTML = `<span class="n">${n}</span>${why && !why.startsWith('prea') ? `<small>${why}</small>` : ''}`;
       b.setAttribute('aria-label', fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (why ? ', ' + why : ', disponibil'));
       if (why) b.setAttribute('aria-disabled', 'true');
-      else { b.setAttribute('aria-pressed', String(key(d) === key(picked))); b.onclick = () => { picked = d; render(); showWhen(); }; }
+      else { b.setAttribute('aria-pressed', String(!!picked && key(d) === key(picked))); b.onclick = () => { picked = d; render(); showWhen(); }; }
       cal.appendChild(b);
     }
   }
   function showWhen() {
+    if (!picked) { $('when').textContent = 'Alege o zi din calendar.'; return; }
     const sun = picked.getDay() === 0;
     const hours = how === 'delivery' ? (sun ? '10:00 – 13:00' : '12:00 – 15:00') : (sun ? '10:00 – 14:00' : '10:00 – 18:00');
     $('when').textContent = fmt(picked, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + hours;
   }
   $('prev').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); };
   $('next').onclick = () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); };
+
+  // ---------- the states of plan 9b ----------
+  const show = (...ids) => ids.forEach(id => $(id).hidden = false), hide = (...ids) => ids.forEach(id => $(id).hidden = true);
+  const bad = (input, error) => { $(input).setAttribute('aria-invalid', 'true'); $(input).setAttribute('aria-describedby', error); show(error); };
+  const addressError = (title, text) => { $('addr').value = 'Str. Cetatii 10, Cisnadie'; $('addr-error').innerHTML = `<strong>${title}</strong>${text}`; hide('addr-hint'); bad('addr', 'addr-error'); };
+  const fill = () => { $('addr').value = 'Str. Cetatii 10, Cisnadie'; $('phone').value = '0722 000 000'; hide('addr-hint'); show('addr-ok'); };
+  const alertIn = (id, title, text) => { $(id).innerHTML = `<span><strong>${title}</strong>${text}</span>`; show(id); };
+  const freeDays = '<span class="free-days"><button type="button">vineri, 11 decembrie</button><button type="button">duminică, 13 decembrie</button><button type="button">marți, 15 decembrie</button></span>';
+  ({
+    start() { picked = null; },
+    loading() { hide('co'); show('loading'); },
+    'load-error'() { hide('co'); show('load-error'); },
+    'address-checking'() { $('addr').value = 'Str. Cetatii 10, Cisnadie'; hide('addr-hint'); show('addr-wait'); },
+    'address-ok'() { fill(); },
+    'address-unknown'() { addressError('Nu am găsit strada', 'Verifică numele străzii și localitatea, sau alege ridicarea de la cofetărie.'); },
+    'address-down'() { addressError('Nu putem verifica adresa acum', 'Încearcă din nou peste câteva secunde, sau alege ridicarea de la cofetărie.<br><button class="arrow-link" type="button">Verifică din nou</button>'); },
+    'dates-loading'() { picked = null; show('dates-wait'); hide('when-box'); $('cal').classList.add('waiting'); },
+    'dates-none'() { picked = null; alertIn('date-alert', 'Nicio zi liberă', 'În următoarele 60 de zile nu avem loc pentru tot ce ai ales. Încearcă ridicarea de la cofetărie sau mai puține produse.'); hide('when-box'); },
+    'date-filled'() { fill(); full.push('2026-12-10'); picked = null; alertIn('date-alert', 'Ziua aleasă tocmai s-a ocupat', 'Joi, 10 decembrie nu mai are loc. Comanda nu s-a trimis. Cele mai apropiate zile libere:' + freeDays); },
+    'product-gone'() { $('it-cake').classList.add('gone'); $('it-cake').querySelector('h3').textContent = 'Produs indisponibil'; $('it-cake').querySelector('a').remove();
+      $('cake-error').innerHTML = '<strong>Nu se mai vinde</strong>Elimină-l ca să poți trimite restul comenzii.'; show('cake-error');
+      document.querySelectorAll('#sum [data-for="it-cake"]').forEach(e => e.remove()); },
+    photo() { fill(); $('cake-error').innerHTML = '<strong>Fotografia nu se poate trimite</strong>Modifică tortul și alege altă fotografie, sau scoate-o.'; show('cake-error');
+      alertIn('send-alert', 'Comanda nu s-a trimis', 'Verifică fotografia marcată la produse.'); },
+    fields() { picked = null; $('addr-error').innerHTML = '<strong>Adresa</strong>Scrie strada, numărul și localitatea.'; hide('addr-hint'); bad('addr', 'addr-error'); $('phone').value = '0722'; bad('phone', 'phone-error');
+      alertIn('date-alert', 'Data', 'Alege ziua în care vrei comanda.'); alertIn('send-alert', 'Comanda nu s-a trimis', 'Verifică adresa, telefonul și data.'); },
+    sending() { fill(); document.querySelectorAll('fieldset').forEach(f => f.disabled = true); $('send').disabled = true; $('send').textContent = 'Se trimite…'; show('send-wait'); },
+    'no-answer'() { fill(); document.querySelectorAll('fieldset').forEach(f => f.disabled = true);
+      alertIn('send-alert', 'Nu am primit răspuns', 'S-ar putea ca trimiterea să fi reușit. Verifică internetul și apasă din nou: comanda nu se trimite de două ori.'); $('send').textContent = 'Trimite din nou'; },
+    placed() { done('Livrare', 'joi, 10 decembrie, 12:00 – 15:00', 'Adresa', 'Str. Cetatii 10, Cisnadie', 'Plătești la livrare.'); },
+    'placed-pickup'() { done('Ridicare', 'joi, 10 decembrie, 10:00 – 18:00', 'De unde', 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie', 'Plătești la ridicare.'); },
+  }[state] || (() => {}))();
+  function done(howText, when, whereLabel, where, pay) { hide('co', 'head'); show('placed'); document.querySelector('.back').hidden = true; $('count').textContent = '(0)';
+    $('placed-how').textContent = howText; $('placed-when').textContent = when; $('placed-where-t').textContent = whereLabel; $('placed-where').textContent = where;
+    $('placed-note').textContent = pay + ' Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.'; }
   render(); showWhen();
 </script>
 </body>
