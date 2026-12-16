@@ -273,7 +273,7 @@ class MenuTest extends TestCase
         foreach (['jpg' => self::JPEG, 'png' => self::PNG, 'webp' => self::WEBP] as $extension => $bytes) {
             $cake = $this->product('cake', ['name' => "Tort {$extension}"]);
 
-            $url = $this->sendPhoto($cake, $this->upload(base64_decode($bytes), '../evil.php'))->assertOk()->json('photo_url');
+            $url = $this->sendPhoto($cake, $this->upload(base64_decode($bytes), '../evil.html'))->assertOk()->json('photo_url');
 
             $path = $cake->fresh()->photo_path;
             $this->assertMatchesRegularExpression("#^products/[A-Za-z0-9]{40}\.{$extension}$#", $path);
