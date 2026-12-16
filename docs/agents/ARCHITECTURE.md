@@ -14,7 +14,7 @@ built and checked in CI and deployed to the VM by D-006). Live at https://cake-s
 ```text
 browser ──▶ frontend (Vite dev server :5173) ──/api, /sanctum──▶ backend (Laravel, artisan serve :8000) ──SQL──▶ db (PostgreSQL 16)
            serves the React SPA; proxies API calls, so the browser sees one origin (D-004)
-                  routes/api.php: GET /api/health (C-001), login/me/logout (C-002), catalog (C-003), menu (C-004)
+                  routes/api.php: GET /api/health (C-001), login/me/logout (C-002), catalog (C-003), menu (C-004), address check (C-005)
 ```
 
 Production (`docker-compose.prod.yml`):
@@ -42,6 +42,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 2a. Sign-up (C-002, D-021, D-036): `SignUp` calls `api.register` → `GET /sanctum/csrf-cookie` → `POST /api/register` (throttle `register`, 5 a minute per IP) → `AuthController@register`: validation with error codes, email lowercased, a new user forced to `customer`, logged in, new session id → `201` with the user.
 2b. Catalog (C-003): `Catalog` and `Product` call `api.catalog` → `GET /api/catalog` (public) → `CatalogController@index`: active products, boxes without a weight left out, in category then product order, with the notice days. The product page asks `GET /api/catalog/{id}/estimate` (throttle `catalog`, 60 a minute per IP) 600 ms after the last change, and once more after a 429's `Retry-After` → `OrderPricing::itemEstimate`, the same code that will price the order → `{price_per_100g, extras, estimate}`; nothing stored. "Adaugă în comandă" adds a line to the basket in the browser (no prices kept).
 2c. The owner's menu (C-004, D-038): `Products` calls `api.menu`, `addProduct`, `updateProduct` → `MenuController` behind `role:owner`; what is saved shows in the catalog at once. A chosen photo is shrunk in the browser (`resizePhoto`) and, after the product is saved, sent with `uploadProductPhoto` → the content is checked, the file stored on the `public` disk under a random name, the old file deleted. If only the photo fails, the screen offers to send it again.
+2d. The address check (C-005; no screen yet, plan 9 uses it): `POST /api/address-check`, customers only → `AddressLookup::find`: the typed text is reduced to its street and town (`streetAndTown`; numbers, flat and phone never leave the server) → `geocodes` → only for a new street, a turn (a cache lock, one request a second for the whole app, at most 5 s of waiting) and a request to Nominatim (C-006) → the first result that is a street → `DeliveryZone::containing` → saved. A street not found is remembered 7 days; a failure is not. The point is on the street, not at the house.
 3. Authorised request: session cookie → `auth:sanctum` → optional `role:<roles>` (`EnsureRole`, 403 otherwise) → controller.
 4. Placing an order (`PlaceOrder::place`; no route yet, plan 9 adds `POST /api/orders`): `OrderPricing` prices each item in integer bani (D-012, D-032) and refuses a hidden product or a wrong item, outside any lock → `DB::transaction`: insert the production day's `calendar_days` row if missing, then `SELECT … FOR UPDATE` on it (PATTERN-003) → `Feasibility::check`: notice, 60-day horizon, Monday, closed and no-delivery days, then the units used per category on the production day (every status but cancelled, D-034) against `day_capacities` or the category default; refused → `OrderNotFeasible` (a reason code, the full categories, later feasible dates) and nothing is written → the order (confirmed, D-020) and its items with the price snapshot and units → commit, which releases the lock for the next order of that day.
 
@@ -58,7 +59,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
 | the production day's lock | one `calendar_days` row per production day, created on the first order | `PlaceOrder` (PATTERN-003) | every write that changes a day's load or capacity locks it first, so capacity checks run one at a time per day |
-| zones and addresses | `delivery_zones` (3 rows seeded by `DeliveryZonesSeeder` from `backend/database/data/delivery-zones.geojson`; OpenStreetMap, ODbL, provenance in that folder's README), `geocodes` (the geocoding cache, D-007) | backend | a zone is a multipolygon of [lng, lat] rings, holding only the unit's largest part (D-033: Sibiu's Păltiniș is not a zone); `DeliveryZone::contains` / `::containing` (boundary inside, D-033) |
+| zones and addresses | `delivery_zones` (3 rows seeded by `DeliveryZonesSeeder` from `backend/database/data/delivery-zones.geojson`; OpenStreetMap, ODbL, provenance in that folder's README), `geocodes` (the geocoding cache, D-007: one row per street and town, without house numbers; its zone is rechecked when a boundary changes) | backend | a zone is a multipolygon of [lng, lat] rings, holding only the unit's largest part (D-033: Sibiu's Păltiniș is not a zone); `DeliveryZone::contains` / `::containing` (boundary inside, D-033) |
 | courier | `routes` (one a day), `route_stops` | backend | |
 
 ## Data model
@@ -167,6 +168,7 @@ erDiagram
 | APP_DOMAIN, VM_USER, VM_KNOWN_HOSTS | GitHub environment `production` (variables) | deploy workflow | |
 | VM_SSH_KEY, TEST_PASSWORD_* | GitHub environment `production` (secrets) | deploy workflow | |
 | API_PROXY_TARGET | compose (`frontend`) | Vite dev proxy | default `http://backend:8000` |
+| NOMINATIM_URL, NOMINATIM_USER_AGENT | server `.env`; defaults in `config/services.php` | `AddressLookup` | changes the lookup service without a release (C-006) |
 | TEST_PASSWORD_OWNER, _CONFECTIONER, _COURIER, _CUSTOMER | root `.env` | TestAccountsSeeder (via `config/test_accounts.php`) | |
 <!-- names only, never values -->
 

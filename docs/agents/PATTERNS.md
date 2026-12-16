@@ -71,6 +71,7 @@
 - **Why:** The deploy seeds on every run (D-006); the data must be reproducible and its licence (ODbL for OpenStreetMap) honoured, and no request to the outside service happens at deploy or in tests.
 - **Evidence:** backend/database/data/README.md, backend/tests/Feature/DeliveryZonesSeederTest.php
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-16
 
 
 ## PATTERN-006 · A screen enters the app through the route table, replacing its placeholder

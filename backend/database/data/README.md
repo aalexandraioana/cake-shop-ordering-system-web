@@ -28,5 +28,5 @@ for free (Q-026), so it is not a zone.
 3. Run `php artisan db:seed --class=DeliveryZonesSeeder` (the deploy does it through `db:seed`): each zone
    is updated from the file by name.
 
-A refresh does not recheck cached addresses: `geocodes.zone_id` keeps the zone found with the old
-boundary until the cache entry is renewed (plan 8).
+When a boundary changed, the seeder also rechecks the zone of every cached address (`geocodes.zone_id`) from
+its stored point, with no new lookup.

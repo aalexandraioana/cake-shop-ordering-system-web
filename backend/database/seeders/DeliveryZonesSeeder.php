@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\DeliveryZone;
+use App\Models\Geocode;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -22,6 +23,7 @@ class DeliveryZonesSeeder extends Seeder
 
         $features = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR)['features'] ?? [];
 
+        $changed = false;
         foreach ($features as $feature) {
             $name = $feature['properties']['name'] ?? null;
             $osmId = $feature['properties']['osm_id'] ?? null;
@@ -39,7 +41,13 @@ class DeliveryZonesSeeder extends Seeder
             };
             $largest = collect($polygons)->sortByDesc(fn (array $polygon) => self::area($polygon[0]))->first();
 
-            DeliveryZone::query()->updateOrCreate(['name' => $name], ['osm_id' => $osmId, 'polygons' => [$largest]]);
+            $zone = DeliveryZone::query()->updateOrCreate(['name' => $name], ['osm_id' => $osmId, 'polygons' => [$largest]]);
+            $changed = $changed || $zone->wasRecentlyCreated || $zone->wasChanged('polygons');
+        }
+
+        // The cached addresses keep their point; only their zone depends on the boundaries (D-007: no new lookup).
+        if ($changed) {
+            Geocode::query()->each(fn (Geocode $g) => $g->update(['zone_id' => DeliveryZone::containing($g->lat, $g->lng)?->id]));
         }
     }
 

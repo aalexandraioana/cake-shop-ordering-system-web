@@ -13,6 +13,8 @@
 - C-002 · Auth API — session login and sign-up for the SPA · provided
 - C-003 · Catalog API — the products on sale and the estimate of one item · provided
 - C-004 · Menu API — the owner's products, prices and photos · provided
+- C-005 · Address API — is an address in a delivery zone · provided
+- C-006 · Nominatim — OpenStreetMap's address search · external
 
 ---
 
@@ -44,7 +46,7 @@
 - **Rules:** requests must come from an origin in SANCTUM_STATEFUL_DOMAINS and send cookies (`credentials: include`). Routes for one role use the `role:<roles>` middleware and return 403 to others.
 - **Evidence:** backend/routes/api.php:9, backend/app/Http/Controllers/AuthController.php, backend/tests/Feature/AuthTest.php
 - **Source:** user (plan 3 approved 2026-12-05; sign-up with plan 5, 2026-12-14) · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-16
 
 ### C-003 · Catalog API — the products on sale and the estimate of one item
 - **Status:** approved
@@ -72,7 +74,27 @@
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/MenuController.php, backend/tests/Feature/MenuTest.php, frontend/src/api.ts
 - **Source:** user (plan 7 approved 2026-12-16) · confidence high
 
+### C-005 · Address API — is an address in a delivery zone
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004), customer only: `POST /api/address-check` `{address}`
+- **Consumers:** none yet; the React SPA's checkout (plan 9)
+- **Shape:** 200 `{in_zone, zone, matched}`: `zone` is `Sibiu`, `Șelimbăr`, `Cisnădie` or null; `matched` is the street and town found (`"Strada Cetății, Cisnădie"`), never a house number. Outside the zones is a 200 with `in_zone: false` | 422 `{message, errors: {address: [code]}}` with `required`, `max` (255 characters) or `not_found` (no such street, or no street typed) | 503 `{message: "unavailable"}` (the lookup service does not answer, or more than about 5 seconds of queue): try again later | 401 | 403 (any role but the customer) | 429 (more than 10 a minute per customer).
+- **Rules:** POST, so that addresses stay out of URLs and access logs. An answer can take up to about 10 seconds. Never called while the customer types (C-006). A screen that shows `matched` also shows the OpenStreetMap credit (C-006). The house number is not checked.
+- **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/AddressController.php, backend/app/Services/AddressLookup.php, backend/tests/Feature/AddressCheckTest.php
+- **Source:** user (plan 8 approved 2026-12-16) · confidence high
+- **Confirmed:** 2026-12-16
+
 ## Consumed
 
 ## External
-<!-- Geocoding / map, distance source, notifications: add when chosen (Q-009, Q-010). -->
+<!-- Map tiles, notifications: add when built (D-007, D-023). -->
+
+### C-006 · Nominatim — OpenStreetMap's address search
+- **Status:** approved
+- **Interface:** HTTP `GET https://nominatim.openstreetmap.org/search`, public server, no key (D-007). Called only from the backend.
+- **Sent:** `q` (the street and the town only: no house number, flat, phone or name field), `format=jsonv2`, `addressdetails=1`, `layer=address`, `countrycodes=ro`, `viewbox`, `accept-language=ro`, `limit=5`, and the User-Agent `cake-ordering-web/1.0`.
+- **Relied on:** a list of places with `lat`, `lon`, `place_rank` (26 and over is a street) and `address` (`road`, `village`, `town`, `city`); an empty list when nothing matches.
+- **Policy** (https://operations.osmfoundation.org/policies/nominatim/, read 2026-12-16): at most 1 request a second for the whole app; a User-Agent that identifies the app; results cached; no search while typing; visible OpenStreetMap credit; no personal data; the service must be changeable without a release (`NOMINATIM_URL`). It may change or refuse us without notice: the app then answers `unavailable` (C-005).
+- **Evidence:** backend/app/Services/AddressLookup.php, backend/config/services.php; checked by hand against the real service 2026-12-16
+- **Source:** user (plan 8 approved 2026-12-16) · confidence high
+- **Confirmed:** 2026-12-16
