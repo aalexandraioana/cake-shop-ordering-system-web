@@ -36,7 +36,7 @@ function withProduct(products: MenuProduct[], saved: MenuProduct): MenuProduct[]
 }
 
 function Photo({ url }: { url: string | null }) {
-  if (url) return <div className="ph" aria-hidden="true"><img className="img" src={url} alt="" /></div>
+  if (url) return <div className="ph" aria-hidden="true"><img className="img" loading="lazy" src={url} alt="" /></div>
   return (
     <div className="ph none" aria-hidden="true">
       <svg className="art" viewBox="0 0 40 40">
@@ -190,7 +190,7 @@ export default function Products() {
                             className="arrow-link"
                             type="button"
                             data-opens={p.id}
-                            aria-label={t('products.edit_label', { name: p.name })}
+                            aria-label={t(current ? 'products.opened_label' : 'products.edit_label', { name: p.name })}
                             aria-current={current || undefined}
                             onClick={() => openForm(p)}
                           >
@@ -245,6 +245,10 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
   const [note, setNote] = useState<Note | null>(null)
   const panel = useRef<HTMLElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const photoNote = useRef<HTMLParagraphElement>(null)
+  // What had the focus before it was disabled.
+  const focused = useRef<Element | null>(null)
   const isBox = category !== 'cake'
 
   // Opening a product brings the form, with its buttons, into view and moves the focus to its title.
@@ -252,6 +256,23 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
     panel.current?.scrollIntoView()
     title.current?.focus({ preventScroll: true })
   }, [])
+
+  // A disabled or removed control loses the focus: give it back, or to the save button when the control is gone.
+  useEffect(() => {
+    if (busy !== 'no' || !focused.current) return
+    const back = focused.current.isConnected ? (focused.current as HTMLElement) : saveButton.current
+    focused.current = null
+    if (document.activeElement === document.body) back?.focus({ preventScroll: true })
+  }, [busy])
+
+  useEffect(() => {
+    if (photoError) photoNote.current?.scrollIntoView({ block: 'nearest' })
+  }, [photoError])
+
+  function start(what: 'photo' | 'saving') {
+    focused.current = document.activeElement
+    setBusy(what)
+  }
 
   function edited() {
     onChanged(true)
@@ -262,7 +283,7 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
     const input = event.target
     const file = input.files?.[0]
     if (!file) return
-    setBusy('photo')
+    start('photo')
     setPhotoError(false)
     try {
       if (!PHOTO_TYPES.includes(file.type)) throw new Error('not a photo')
@@ -290,7 +311,7 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
   async function save(event: FormEvent) {
     event.preventDefault()
     if (busy !== 'no') return
-    setBusy('saving')
+    start('saving')
     setNote(null)
     setErrors({})
     // Until it is saved, the form must stay open.
@@ -326,7 +347,7 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
 
   async function retryPhoto() {
     if (!product || !photo || busy !== 'no') return
-    setBusy('saving')
+    start('saving')
     setNote(null)
     await upload(product.id, photo.blob)
     setBusy('no')
@@ -414,21 +435,15 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
                 accept={PHOTO_TYPES.join(',')}
                 disabled={busy !== 'no'}
                 aria-invalid={photoError || undefined}
-                aria-describedby={photoError ? 'photo-error' : 'photo-hint'}
+                aria-describedby="photo-note"
                 onChange={pickPhoto}
               />
               <label className="arrow-link" htmlFor="photo">
                 {t(product?.photo_url ? 'products.photo_change' : 'product.photo_pick')}
               </label>
-              {photoError ? (
-                <p className="field-error" id="photo-error">
-                  {t('products.photo_error')}
-                </p>
-              ) : (
-                <p className="hint" id="photo-hint">
-                  {photo ? t('product.photo_chosen', { name: photo.name }) : t('products.photo_hint')}
-                </p>
-              )}
+              <p className={photoError ? 'field-error' : 'hint'} id="photo-note" ref={photoNote} aria-live="polite">
+                {photoError ? t('products.photo_error') : photo ? t('product.photo_chosen', { name: photo.name }) : t('products.photo_hint')}
+              </p>
             </div>
           </div>
         </div>
@@ -462,7 +477,7 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
             </div>
           )}
           <div className="actions">
-            <button className="btn btn-primary" type="submit" disabled={busy !== 'no'}>
+            <button ref={saveButton} className="btn btn-primary" type="submit" disabled={busy !== 'no'}>
               {t(saving ? 'products.saving' : 'products.save')}
             </button>
             <button className="btn btn-outline" type="button" disabled={saving} onClick={onClose}>

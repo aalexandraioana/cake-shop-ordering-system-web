@@ -126,6 +126,7 @@ export const ro = {
   'products.edit': 'Modifică',
   'products.edit_label': 'Modifică: {name}',
   'products.opened': 'Deschis',
+  'products.opened_label': 'Deschis: {name}',
   'products.empty': 'Încă nu ai niciun produs. Adaugă primul produs și apare în catalog, unde clienții îl pot comanda.',
   'products.load_error': 'Nu am putut încărca produsele.',
   'products.new': 'Produs nou',

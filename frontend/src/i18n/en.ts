@@ -128,6 +128,7 @@ export const en: Record<MessageKey, string> = {
   'products.edit': 'Edit',
   'products.edit_label': 'Edit: {name}',
   'products.opened': 'Open',
+  'products.opened_label': 'Open: {name}',
   'products.empty': 'You have no products yet. Add the first one and it shows in the catalogue, where customers can order it.',
   'products.load_error': 'We could not load the products.',
   'products.new': 'New product',

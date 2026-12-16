@@ -98,7 +98,7 @@ export default function Catalog() {
             : shown.map((p) => (
                 <li key={p.id} className="product on-scroll">
                   <div className="ph" aria-hidden="true">
-                    {p.photo_url ? <img className="img" src={p.photo_url} alt="" /> : <div className="img" />}
+                    {p.photo_url ? <img className="img" loading="lazy" src={p.photo_url} alt="" /> : <div className="img" />}
                   </div>
                   <h2 lang="ro">{p.name}</h2>
                   <p className="meta italic">{meta(p)}</p>

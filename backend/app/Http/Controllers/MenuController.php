@@ -26,6 +26,7 @@ class MenuController extends Controller
         'category.missing' => 'fixed',
         'price_per_100g.regex' => 'price',
         'price_per_100g.not_regex' => 'price',
+        'box_weight_g.regex' => 'box_weight',
         'box_weight_g.integer' => 'box_weight',
         'box_weight_g.between' => 'box_weight',
         'box_weight_g.prohibited' => 'box_weight',
@@ -98,8 +99,8 @@ class MenuController extends Controller
             'description' => ['bail', 'nullable', 'string', 'max:1000'],
             // Lei as a string with a point, up to 9999.99, more than 0.
             'price_per_100g' => ['bail', 'required', 'regex:/\A\d{1,4}(\.\d{1,2})?\z/', 'not_regex:/\A0+(\.0+)?\z/'],
-            // A box is priced by its weight (D-032); a cake has none.
-            'box_weight_g' => $category->unit === CategoryUnit::Box ? ['bail', 'required', 'integer', 'between:1,100000'] : ['prohibited'],
+            // A box is priced by its weight (D-032); a cake has none. "integer" alone takes true for 1.
+            'box_weight_g' => $category->unit === CategoryUnit::Box ? ['bail', 'required', 'regex:/\A\d+\z/', 'integer', 'between:1,100000'] : ['prohibited'],
             'active' => ['bail', 'required', 'boolean'],
         ], self::ERROR_CODES);
 
