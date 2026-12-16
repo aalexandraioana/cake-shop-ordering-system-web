@@ -75,3 +75,9 @@ designs:
     screenshots: [docs/design/screens/DS-cake-shell-guest.light.png, docs/design/screens/DS-cake-shell-guest.light.mobile.png, docs/design/screens/DS-cake-shell-guest.dark.png, docs/design/screens/DS-cake-shell-guest.dark.mobile.png, docs/design/screens/DS-cake-shell-customer.light.png, docs/design/screens/DS-cake-shell-customer.light.mobile.png, docs/design/screens/DS-cake-shell-customer.dark.png, docs/design/screens/DS-cake-shell-customer.dark.mobile.png, docs/design/screens/DS-cake-shell-confectioner.light.png, docs/design/screens/DS-cake-shell-confectioner.light.mobile.png, docs/design/screens/DS-cake-shell-confectioner.dark.png, docs/design/screens/DS-cake-shell-confectioner.dark.mobile.png, docs/design/screens/DS-cake-shell-owner.light.png, docs/design/screens/DS-cake-shell-owner.light.mobile.png, docs/design/screens/DS-cake-shell-owner.dark.png, docs/design/screens/DS-cake-shell-owner.dark.mobile.png, docs/design/screens/DS-cake-shell-courier.light.png, docs/design/screens/DS-cake-shell-courier.light.mobile.png, docs/design/screens/DS-cake-shell-courier.dark.png, docs/design/screens/DS-cake-shell-courier.dark.mobile.png, docs/design/screens/DS-cake-shell-open.light.png, docs/design/screens/DS-cake-shell-open.light.mobile.png, docs/design/screens/DS-cake-shell-open.dark.png, docs/design/screens/DS-cake-shell-open.dark.mobile.png, docs/design/screens/DS-cake-shell-404.light.png, docs/design/screens/DS-cake-shell-404.light.mobile.png, docs/design/screens/DS-cake-shell-404.dark.png, docs/design/screens/DS-cake-shell-404.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-shell.html
     status: implemented
+  - id: DS-cake-products
+    kind: screen
+    source: none yet
+    screenshots: []
+    design_ref: docs/design/mocks/DS-cake-products.html
+    status: approved
