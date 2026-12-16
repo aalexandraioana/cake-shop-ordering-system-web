@@ -87,7 +87,8 @@
 /* a small screen with the form open: only the form shows; the page keeps its h1 for screen readers */
 @media (max-width: 1099px) {
   .products.editing .hero { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
-  .products.editing .hero > :not(h1) { display: none; }
+  /* not display: none, which would replay the entrance each time the form closes */
+  .products.editing .hero > :not(h1) { visibility: hidden; }
   .products.editing .layout { padding-top: var(--space-6); }
 }
 
