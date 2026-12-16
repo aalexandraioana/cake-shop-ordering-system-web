@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\CalendarDay;
 use App\Models\Category;
+use App\Models\DeliveryZone;
+use App\Models\Geocode;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\CategoriesSeeder;
@@ -21,7 +24,7 @@ use Tests\TestCase;
  */
 class SimultaneousOrdersTest extends TestCase
 {
-    private const TABLES = 'order_items, orders, day_capacities, calendar_days, products, categories, shop_settings, users';
+    private const TABLES = 'order_items, orders, geocodes, delivery_zones, day_capacities, calendar_days, products, categories, shop_settings, users';
 
     private const TIMEOUT = 10;
 
@@ -59,10 +62,10 @@ class SimultaneousOrdersTest extends TestCase
         return $date->toDateString();
     }
 
-    private function start(int $userId, int $productId, string $date): void
+    private function start(int $userId, int $productId, string $date, string ...$address): void
     {
         $env = array_merge(getenv(), ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'LOG_CHANNEL' => 'null']);
-        $command = [PHP_BINARY, base_path('tests/Support/place-order.php'), (string) $userId, (string) $productId, $date];
+        $command = [PHP_BINARY, base_path('tests/Support/place-order.php'), (string) $userId, (string) $productId, $date, ...$address];
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path(), $env);
         $this->assertIsResource($process, 'could not start a child process');
         $this->children[] = ['process' => $process, 'stdout' => $pipes[1], 'stderr' => $pipes[2]];
@@ -101,6 +104,28 @@ class SimultaneousOrdersTest extends TestCase
         return $result;
     }
 
+    /**
+     * Waits until both children stop at the lock, releases them together and reads their results.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: list<array<string, mixed>>} placed, refused, all
+     */
+    private function releaseTogether(): array
+    {
+        $deadline = microtime(true) + self::TIMEOUT;
+        while ($this->waitingOnALock() < 2) {
+            $this->assertLessThan($deadline, microtime(true), 'the two orders never both waited on the lock');
+            usleep(20_000);
+        }
+        DB::commit();
+
+        $results = array_map(fn (array $child) => $this->childResult($child), $this->children);
+
+        $placed = array_values(array_filter($results, fn (array $r) => isset($r['placed'])));
+        $refused = array_values(array_filter($results, fn (array $r) => isset($r['refused'])));
+
+        return [$placed, $refused, $results];
+    }
+
     public function test_two_simultaneous_orders_for_the_last_cake_place_exactly_one(): void
     {
         $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
@@ -119,22 +144,37 @@ class SimultaneousOrdersTest extends TestCase
         $this->start($first->id, $product->id, $date);
         $this->start($second->id, $product->id, $date);
 
-        $deadline = microtime(true) + self::TIMEOUT;
-        while ($this->waitingOnALock() < 2) {
-            $this->assertLessThan($deadline, microtime(true), 'the two orders never both waited on the lock');
-            usleep(20_000);
-        }
-        DB::commit();
-
-        $results = array_map(fn (array $child) => $this->childResult($child), $this->children);
-
-        $placed = array_values(array_filter($results, fn (array $r) => isset($r['placed'])));
-        $refused = array_values(array_filter($results, fn (array $r) => isset($r['refused'])));
+        [$placed, $refused, $results] = $this->releaseTogether();
         $this->assertCount(1, $placed, 'exactly one order is placed: '.json_encode($results));
         $this->assertCount(1, $refused, json_encode($results));
         $this->assertSame(['refused' => 'full', 'categories' => ['cake']], $refused[0]);
         $this->assertSame(1, DB::table('orders')->count());
         $this->assertSame(1, (int) DB::table('order_items')->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->where('orders.production_date', $production)->where('orders.status', '<>', 'cancelled')->sum('units'));
+    }
+
+    public function test_two_simultaneous_deliveries_for_the_last_place_of_a_window_place_exactly_one(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        $date = $this->fulfilmentDate();
+        $production = date('Y-m-d', strtotime("{$date} -1 day"));
+        CalendarDay::query()->create(['date' => $production]);
+        $zone = DeliveryZone::query()->create(['name' => 'Sibiu', 'polygons' => [[[[24, 45], [25, 45], [25, 46], [24, 46], [24, 45]]]]]);
+        Geocode::query()->create(['query' => 'strada de proba, sibiu', 'lat' => 45.5, 'lng' => 24.5, 'zone_id' => $zone->id]);
+        Order::factory()->count(9)->create(['fulfilment' => 'delivery', 'address' => 'Strada Exemplu 1', 'fulfilment_date' => $date, 'production_date' => $production]);
+        $product = Product::factory()->create();
+        $customers = User::factory()->count(2)->create();
+
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$production]);
+        foreach ($customers as $customer) {
+            $this->start($customer->id, $product->id, $date, 'Strada de Probă 10, Sibiu');
+        }
+
+        [$placed, $refused, $results] = $this->releaseTogether();
+
+        $this->assertCount(1, $placed, 'exactly one delivery is placed: '.json_encode($results));
+        $this->assertSame([['refused' => 'window_full', 'categories' => []]], $refused);
+        $this->assertSame(10, DB::table('orders')->where('fulfilment_date', $date)->count());
     }
 }

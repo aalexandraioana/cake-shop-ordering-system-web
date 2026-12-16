@@ -2,7 +2,7 @@
 
 /*
  * Places one cake order in its own PHP process, for SimultaneousOrdersTest (PATTERN-004).
- * Usage: php tests/Support/place-order.php <user id> <product id> <fulfilment date>
+ * Usage: php tests/Support/place-order.php <user id> <product id> <fulfilment date> [delivery address, its street already in geocodes]
  * Prints one JSON line: {"placed": <order id>} or {"refused": <reason>, "categories": [...]}.
  * Refuses to run on any database but app_test.
  */
@@ -24,11 +24,12 @@ if (DB::connection()->getDatabaseName() !== 'app_test') {
 }
 
 [, $userId, $productId, $date] = $argv;
+$address = $argv[4] ?? null;
 
 try {
     $order = app(PlaceOrder::class)->place(
         User::query()->findOrFail((int) $userId),
-        ['fulfilment' => 'pickup', 'fulfilment_date' => $date, 'phone' => '0700000000'],
+        ['fulfilment' => $address === null ? 'pickup' : 'delivery', 'fulfilment_date' => $date, 'address' => $address, 'phone' => '0700000000'],
         [['product_id' => (int) $productId, 'weight_g' => 2000]],
     );
     echo json_encode(['placed' => $order->id]), "\n";
