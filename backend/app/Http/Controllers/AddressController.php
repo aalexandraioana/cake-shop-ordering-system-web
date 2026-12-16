@@ -19,7 +19,7 @@ class AddressController extends Controller
         $address = $request->validate(['address' => ['bail', 'required', 'string', 'max:255']], self::ERROR_CODES)['address'];
 
         try {
-            $geocode = $lookup->find($address);
+            $geocode = $lookup->find($address, $request->user()->id);
         } catch (AddressLookupFailed $e) {
             if ($e->reason === AddressLookupFailed::UNAVAILABLE) {
                 return response()->json(['message' => $e->reason], 503);
