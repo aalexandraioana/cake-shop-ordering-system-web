@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -56,6 +57,10 @@ class PlaceOrder
             throw new InvalidArgumentException('order_fields');
         }
         $date = CarbonImmutable::parse($order['fulfilment_date'])->toDateString();
+        // Before anything is written: a past day, even one PostgreSQL cannot store, never gets a calendar row.
+        if ($date < today()->toDateString()) {
+            throw new OrderNotFeasible('too_soon', [], []);
+        }
         $production = CarbonImmutable::parse($date)->subDay()->toDateString();
 
         // Before the transaction: a new street may take seconds to look up.
@@ -97,6 +102,7 @@ class PlaceOrder
                 foreach (array_values($items) as $index => $item) {
                     (new OrderItem($item))->forceFill([
                         'order_id' => $placed->id,
+                        'figurines' => (bool) ($item['figurines'] ?? false),
                         'reference_photo_path' => $paths[$index] ?? null,
                     ] + $priced['items'][$index])->save();
                 }
@@ -105,7 +111,10 @@ class PlaceOrder
             });
         } catch (Throwable $e) {
             Storage::disk('local')->delete($paths);
-            throw $e;
+            // The same request, sent at once for another day, waits on another lock and was saved first.
+            $already = $e instanceof UniqueConstraintViolationException ? $this->alreadyPlaced($customer, $requestId) : null;
+
+            return $already ?? throw $e;
         }
 
         if (! $placed->wasRecentlyCreated) {

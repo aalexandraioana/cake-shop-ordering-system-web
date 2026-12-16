@@ -19,6 +19,8 @@ use Illuminate\Validation\ValidationException;
 /** A customer's order: the preview (estimate and dates) and placing it (contract C-007). */
 class OrderController extends Controller
 {
+    private const MAX_ITEMS = 20;
+
     /** Codes, not sentences: the SPA shows its own text in RO or EN (D-005). */
     private const ERROR_CODES = [
         'required' => 'required',
@@ -46,7 +48,7 @@ class OrderController extends Controller
     /** What the order would cost and the days it can be made for; nothing is stored. */
     public function preview(Request $request, OrderPricing $pricing, Feasibility $feasibility): JsonResponse
     {
-        $data = $request->validate($this->orderRules(), self::ERROR_CODES);
+        $data = $request->validate($this->rulesFor($request, $this->orderRules()), self::ERROR_CODES);
 
         try {
             $priced = $pricing->orderEstimate($data['items']);
@@ -68,7 +70,8 @@ class OrderController extends Controller
     public function store(Request $request, PlaceOrder $orders, Feasibility $feasibility): JsonResponse
     {
         // Multipart, for the photos: the order itself is one JSON field, so numbers stay numbers.
-        $sent = json_decode((string) $request->string('order'), true);
+        $sent = $request->input('order');
+        $sent = is_string($sent) ? json_decode($sent, true) : null;
         $sent = is_array($sent) ? $sent : [];
         // As Laravel does for a request's own fields: trimmed, and an empty text is no text.
         array_walk_recursive($sent, function (mixed &$value) {
@@ -76,7 +79,7 @@ class OrderController extends Controller
         });
         $request->replace(['photos' => $request->file('photos') ?? []] + $sent);
 
-        $data = $request->validate($this->orderRules() + [
+        $data = $request->validate($this->rulesFor($request, $this->orderRules() + [
             'request_id' => ['bail', 'required', 'string', 'uuid'],
             'fulfilment_date' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'address' => ['bail', 'exclude_unless:fulfilment,delivery', 'required', 'string', 'max:255'],
@@ -88,7 +91,7 @@ class OrderController extends Controller
             'photos' => ['array'],
             // The browser has already shrunk the photo; the type is read from the content, never from the name (D-037).
             'photos.*' => ['bail', $this->forACake($request), 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'],
-        ], self::ERROR_CODES);
+        ]), self::ERROR_CODES);
 
         try {
             $order = $orders->place($request->user(), $data, $data['items'], $data['photos'] ?? []);
@@ -116,7 +119,7 @@ class OrderController extends Controller
     {
         return [
             'fulfilment' => ['bail', 'required', Rule::enum(Fulfilment::class)],
-            'items' => ['bail', 'required', 'array', 'list', 'max:20'],
+            'items' => ['bail', 'required', 'array', 'list', 'max:'.self::MAX_ITEMS],
             'items.*.product_id' => ['bail', 'required', 'integer'],
             'items.*.weight_g' => ['bail', 'nullable', 'integer'],
             'items.*.boxes' => ['bail', 'nullable', 'integer', 'max:1000'],
@@ -124,11 +127,23 @@ class OrderController extends Controller
         ];
     }
 
+    /** Without the rules of each item when the list is too long: Laravel would still check every one, for seconds. */
+    private function rulesFor(Request $request, array $rules): array
+    {
+        $items = $request->input('items');
+
+        return is_array($items) && count($items) > self::MAX_ITEMS
+            ? array_filter($rules, fn (string $field) => ! str_starts_with($field, 'items.'), ARRAY_FILTER_USE_KEY)
+            : $rules;
+    }
+
     /** A photo belongs to a cake of this order: its key is the cake's position in "items" (D-010). */
     private function forACake(Request $request): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($request) {
-            if ($request->input('items.'.substr($attribute, strlen('photos.')).'.weight_g') === null) {
+            // The key itself, not input('items.<key>…'), where "*" would mean any item.
+            $item = ((array) $request->input('items'))[substr($attribute, strlen('photos.'))] ?? null;
+            if (! is_array($item) || ! isset($item['weight_g'])) {
                 $fail('photo_item');
             }
         };

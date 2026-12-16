@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // No customer's phone, address or message in an error, so none in a log.
+            'mask_bindings_in_exception_messages' => true,
         ],
 
         'sqlsrv' => [
