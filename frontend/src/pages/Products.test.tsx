@@ -261,6 +261,46 @@ describe('Products (DS-cake-products)', () => {
     expect(fetchMock.mock.calls.filter(([url]) => url === '/api/menu')).toHaveLength(2) // the list and one add
   })
 
+  it('puts the focus on the save button when the retry button it was on goes away', async () => {
+    let uploads = 0
+    mockFetch({
+      'GET /api/menu': menu(cake),
+      'PUT /api/menu/7': () => json(200, cake),
+      'POST /api/menu/7/photo': () => (++uploads === 1 ? json(500) : json(200, cake)),
+    })
+    renderProducts()
+    await open('Tort de test')
+    await pick()
+    await save()
+    await userEvent.click(await screen.findByRole('button', { name: ro['products.photo_retry'] }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent(ro['products.saved'])
+    expect(screen.getByRole('button', { name: ro['products.save'] })).toHaveFocus()
+  })
+
+  it('announces a chosen and a refused photo', async () => {
+    mockFetch({ 'GET /api/menu': menu(cake) })
+    renderProducts()
+    await open('Tort de test')
+    const note = screen.getByText(ro['products.photo_hint'])
+    expect(note).toHaveAttribute('aria-live', 'polite')
+
+    // The same element changes its text: a region added together with its text may not be read.
+    await pick()
+    await waitFor(() => expect(note).toHaveTextContent('Aleasă: tort.png'))
+    await pick(new File(['x'], 'meniu.pdf', { type: 'application/pdf' }))
+    await waitFor(() => expect(note).toHaveTextContent(ro['products.photo_error']))
+  })
+
+  it("names the open product's button as it reads, and loads the list's photos as they near the screen", async () => {
+    mockFetch({ 'GET /api/menu': menu(cake) })
+    const { container } = renderProducts()
+    await open('Tort de test')
+
+    expect(screen.getByRole('button', { name: 'Deschis: Tort de test' })).toHaveTextContent(ro['products.opened'])
+    expect(container.querySelector('.row img')).toHaveAttribute('loading', 'lazy')
+  })
+
   it('asks to save or cancel unsaved changes before opening another product', async () => {
     mockFetch({ 'GET /api/menu': menu(cake, box) })
     renderProducts()

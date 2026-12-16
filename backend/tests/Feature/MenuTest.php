@@ -221,7 +221,7 @@ class MenuTest extends TestCase
         $box = $this->product('prajituri');
         $this->as(Role::Owner);
 
-        foreach ([[null, 'required'], [0, 'box_weight'], [-5, 'box_weight'], [100001, 'box_weight']] as [$weight, $code]) {
+        foreach ([[null, 'required'], [true, 'box_weight'], ['600 g', 'box_weight'], [0, 'box_weight'], [-5, 'box_weight'], [100001, 'box_weight']] as [$weight, $code]) {
             $this->postJson('/api/menu', $this->boxInput(['box_weight_g' => $weight]))->assertStatus(422)->assertJsonPath('errors', ['box_weight_g' => [$code]]);
             $this->putJson("/api/menu/{$box->id}", $this->edit($this->boxInput(['box_weight_g' => $weight])))->assertStatus(422)->assertJsonPath('errors', ['box_weight_g' => [$code]]);
         }
