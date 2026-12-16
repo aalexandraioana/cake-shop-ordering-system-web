@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Which fulfilment dates the shop can take, decided on the server (AGENTS.md section 4): the notice
- * (D-008), the 60-day horizon (D-026), no Mondays (D-011), closed and no-delivery days (D-008), and
+ * (D-008), the 60-day horizon (D-026), no Mondays (D-011), closed and no-delivery days (D-008), the delivery
+ * window's 10 places (D-011), and
  * each category's capacity on the production day, the day before (D-009). Dates are plain Y-m-d strings
  * in Romanian time (D-029); days are calendar days, both ends inclusive, with no hour cut-off (D-034).
  */
@@ -19,6 +20,9 @@ class Feasibility
 {
     /** Customers order up to 60 days ahead (D-026). */
     private const HORIZON_DAYS = 60;
+
+    /** Deliveries in a window, so in a day: each day has one window (D-011). The route's own limit is plan 15. */
+    private const WINDOW_DELIVERIES = 10;
 
     /**
      * Throws when the date is not feasible for these units. Placing an order calls it with the
@@ -37,7 +41,7 @@ class Feasibility
         }
 
         [$reason, $categories] = $refusal;
-        $alternatives = $reason === 'full'
+        $alternatives = in_array($reason, ['full', 'window_full'], true)
             ? array_values(array_filter($this->feasibleDates($fulfilment, $units), fn (string $d) => $d > $day->toDateString()))
             : [];
 
@@ -57,25 +61,55 @@ class Feasibility
     }
 
     /**
-     * Every feasible fulfilment date from today to the end of the horizon, in order. Five queries
-     * whatever the horizon.
+     * Every day from today to the end of the horizon: why an order cannot be made for it, or null when it can,
+     * and its hours. Six queries whatever the horizon.
+     *
+     * @param  array<string, int>  $units  capacity units per category key
+     * @return list<array{date: string, reason: string|null, from: string|null, to: string|null}>
+     */
+    public function days(Fulfilment $fulfilment, array $units): array
+    {
+        $today = today()->toImmutable();
+        $context = $this->load($today->subDay(), $today->addDays(self::HORIZON_DAYS));
+
+        $days = [];
+        for ($day = $today; $day->lte($today->addDays(self::HORIZON_DAYS)); $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $days[] = [
+                'date' => $date,
+                'reason' => $this->refusal($day, $fulfilment, $units, $context)[0] ?? null,
+            ] + $this->hours($date, $fulfilment);
+        }
+
+        return $days;
+    }
+
+    /**
+     * Every feasible fulfilment date from today to the end of the horizon, in order.
      *
      * @param  array<string, int>  $units  capacity units per category key
      * @return list<string>
      */
     public function feasibleDates(Fulfilment $fulfilment, array $units): array
     {
-        $today = today()->toImmutable();
-        $context = $this->load($today->subDay(), $today->addDays(self::HORIZON_DAYS));
+        return array_column(array_filter($this->days($fulfilment, $units), fn (array $day) => $day['reason'] === null), 'date');
+    }
 
-        $dates = [];
-        for ($day = $today; $day->lte($today->addDays(self::HORIZON_DAYS)); $day = $day->addDay()) {
-            if ($this->refusal($day, $fulfilment, $units, $context) === null) {
-                $dates[] = $day->toDateString();
-            }
-        }
+    /**
+     * The delivery window or the pickup hours of a day (D-011); none on a Monday.
+     *
+     * @return array{from: string|null, to: string|null}
+     */
+    public function hours(string $date, Fulfilment $fulfilment): array
+    {
+        $day = CarbonImmutable::parse($date);
+        [$from, $to] = match (true) {
+            $day->isMonday() => [null, null],
+            $fulfilment === Fulfilment::Delivery => $day->isSunday() ? ['10:00', '13:00'] : ['12:00', '15:00'],
+            default => $day->isSunday() ? ['10:00', '14:00'] : ['10:00', '18:00'],
+        };
 
-        return $dates;
+        return ['from' => $from, 'to' => $to];
     }
 
     /**
@@ -106,6 +140,10 @@ class Feasibility
         if ($fulfilment === Fulfilment::Delivery && $fulfilmentDay?->is_no_delivery) {
             return ['no_delivery', []];
         }
+        // Every delivery of a day is made on the same production day, so its lock covers this count too (PATTERN-003).
+        if ($fulfilment === Fulfilment::Delivery && ($context['deliveries'][$date] ?? 0) >= self::WINDOW_DELIVERIES) {
+            return ['window_full', []];
+        }
 
         $remaining = $this->remainingOn($production, $context);
         $full = array_keys(array_filter($units, fn (int $n, string $key) => $n > 0 && $n > ($remaining[$key] ?? 0), ARRAY_FILTER_USE_BOTH));
@@ -125,7 +163,7 @@ class Feasibility
         return $remaining;
     }
 
-    /** The settings, marked days, capacities and used units from $from to $to, in five queries. */
+    /** The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries. */
     private function load(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $range = [$from->toDateString(), $to->toDateString()];
@@ -157,6 +195,14 @@ class Feasibility
             'categories' => Category::query()->pluck('default_capacity', 'key')->all(),
             'capacities' => $capacities,
             'used' => $used,
+            'deliveries' => DB::table('orders')
+                ->where('fulfilment', Fulfilment::Delivery->value)
+                ->where('status', '<>', 'cancelled')
+                ->whereBetween('fulfilment_date', $range)
+                ->groupBy('fulfilment_date')
+                ->selectRaw('fulfilment_date, count(*) as deliveries')
+                ->pluck('deliveries', 'fulfilment_date')
+                ->all(),
         ];
     }
 }

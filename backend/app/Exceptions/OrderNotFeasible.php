@@ -11,9 +11,9 @@ use RuntimeException;
 class OrderNotFeasible extends RuntimeException
 {
     /**
-     * @param  string  $reason  too_soon, too_far, monday, closed, no_delivery or full
+     * @param  string  $reason  too_soon, too_far, monday, closed, no_delivery, window_full or full
      * @param  list<string>  $categories  the category keys without room, for full
-     * @param  list<string>  $alternatives  later feasible dates (Y-m-d), for full (D-009)
+     * @param  list<string>  $alternatives  later feasible dates (Y-m-d), for full and window_full (D-009)
      */
     public function __construct(
         public readonly string $reason,

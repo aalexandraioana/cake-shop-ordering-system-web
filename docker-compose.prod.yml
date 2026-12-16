@@ -37,6 +37,8 @@ services:
     <<: *backend
     volumes:
       - product_photos:/var/www/storage/app/public
+      # Customers' photos (D-037): only the app sees them, never "web".
+      - customer_photos:/var/www/storage/app/private
 
   # Background jobs and the scheduler run on the server (Lab 2, deploy rule 6).
   worker:
@@ -64,5 +66,6 @@ services:
 volumes:
   pgdata:
   product_photos:
+  customer_photos:
   caddy_data:
   caddy_config:

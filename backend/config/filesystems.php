@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Customers' photos (D-037): no route of the framework serves them.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

@@ -78,9 +78,14 @@ class OrdersApiTest extends TestCase
         return $this->post('/api/orders', ['order' => json_encode($order), 'photos' => $photos], ['Accept' => 'application/json']);
     }
 
-    private function photo(string $content = self::PNG, string $name = 'tort.png'): UploadedFile
+    /** A real temporary file, so the server's check reads its content; a fake one reports the type of its name. */
+    private function photo(?string $bytes = null, string $name = 'tort.png'): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent($name, base64_decode($content));
+        $path = tempnam(sys_get_temp_dir(), 'order');
+        file_put_contents($path, $bytes ?? base64_decode(self::PNG));
+        $this->beforeApplicationDestroyed(fn () => @unlink($path));
+
+        return new UploadedFile($path, $name, 'image/png', null, true);
     }
 
     private function deliveries(string $date, int $count, array $over = []): void
@@ -283,7 +288,7 @@ class OrdersApiTest extends TestCase
         Storage::fake('public');
         $cake = Product::factory()->create();
 
-        $this->send($this->order(['items' => [$this->cakeItem($cake), $this->cakeItem($cake)]]), [1 => $this->photo(name: 'ana.php')])->assertCreated();
+        $this->send($this->order(['items' => [$this->cakeItem($cake), $this->cakeItem($cake)]]), [1 => $this->photo(name: 'ana.html')])->assertCreated();
 
         $paths = OrderItem::query()->orderBy('id')->pluck('reference_photo_path')->all();
         $this->assertNull($paths[0]);
@@ -300,8 +305,8 @@ class OrdersApiTest extends TestCase
         $box = Product::factory()->box()->create();
         $send = fn (array $photos) => $this->send($this->order(['items' => [$this->cakeItem($cake), $this->boxItem($box)]]), $photos)->assertUnprocessable();
 
-        $send([0 => $this->photo(base64_encode('<?php echo 1;'))])->assertJsonPath('errors', ['photos.0' => ['photo_type']]);
-        $big = UploadedFile::fake()->createWithContent('a.png', base64_decode(self::PNG).str_repeat('0', 2048 * 1024));
+        $send([0 => $this->photo('<?php echo 1;')])->assertJsonPath('errors', ['photos.0' => ['photo_type']]);
+        $big = $this->photo(base64_decode(self::PNG).str_repeat('0', 2048 * 1024));
         $send([0 => $big])->assertJsonPath('errors', ['photos.0' => ['photo_size']]);
         $send([1 => $this->photo()])->assertJsonPath('errors', ['photos.1' => ['photo_item']]);
         $send([7 => $this->photo()])->assertJsonPath('errors', ['photos.7' => ['photo_item']]);

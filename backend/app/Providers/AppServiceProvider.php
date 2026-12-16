@@ -41,5 +41,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('address', function (Request $request) {
             return Limit::perMinute(10)->by($request->user()->id);
         });
+
+        // Per customer (C-007): 60 previews a minute, one for each change of the order, and 5 orders.
+        RateLimiter::for('order-preview', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()->id);
+        });
+        RateLimiter::for('order', function (Request $request) {
+            return Limit::perMinute(5)->by($request->user()->id);
+        });
     }
 }

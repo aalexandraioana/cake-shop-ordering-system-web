@@ -27,7 +27,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 6 | Mon 14 | **Catalog and product pages:** cake and box pages; the basket kept in the browser | M | M-01 | 1, 4 | merged |
 | 7 | Tue 15 | **Owner's menu and prices:** mock first; the owner enters the real menu (Q-017) | M | M-01 | 6 | merged |
 | 8 | ‖ with 7 | **Address check:** geocoding with a cache, one request a second | S | T-01 | 3 | merged |
-| 9a | Wed 16 | **Placing an order, the server:** preview (estimate and feasible dates), placing an order with the address check, at most 10 deliveries per window, private photos | M | M-02, T-04, W-03 | 2, 6, 8 | TODO |
+| 9a | Wed 16 | **Placing an order, the server:** preview (estimate and feasible dates), placing an order with the address check, at most 10 deliveries per window, private photos | M | M-02, T-04, W-03 | 2, 6, 8 | built, not merged |
 | 9b | Thu 17 | **Checkout, the screen:** the mock's missing states first; dates, address, phone and recipient; changing a line; sending the photos | M | M-01, M-02 | 9a | TODO |
 | 10 | Thu 17 | **Emails:** mail setup; the confirmation email from the queue | S | M-07 | 9, question 2 | TODO |
 | 11 | ‖ with 10 | **"Comenzile mele":** mock first; the list, change and cancel, checked again on the server | M | M-02 | 9 | TODO |
