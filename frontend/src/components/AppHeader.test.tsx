@@ -18,6 +18,7 @@ describe('AppHeader', () => {
     expect(panel).toBeVisible()
     expect(within(panel).getAllByRole('link').map((a) => a.textContent)).toEqual([
       ro['nav.production'],
+      ro['nav.products'],
       ro['nav.calendar'],
       ro['nav.reports'],
     ])
