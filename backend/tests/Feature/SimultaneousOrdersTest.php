@@ -13,6 +13,7 @@ use Database\Seeders\CategoriesSeeder;
 use Database\Seeders\ShopSettingsSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -62,10 +63,10 @@ class SimultaneousOrdersTest extends TestCase
         return $date->toDateString();
     }
 
-    private function start(int $userId, int $productId, string $date, string ...$address): void
+    private function start(int $userId, int $productId, string $date, string ...$more): void
     {
         $env = array_merge(getenv(), ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'LOG_CHANNEL' => 'null']);
-        $command = [PHP_BINARY, base_path('tests/Support/place-order.php'), (string) $userId, (string) $productId, $date, ...$address];
+        $command = [PHP_BINARY, base_path('tests/Support/place-order.php'), (string) $userId, (string) $productId, $date, ...$more];
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path(), $env);
         $this->assertIsResource($process, 'could not start a child process');
         $this->children[] = ['process' => $process, 'stdout' => $pipes[1], 'stderr' => $pipes[2]];
@@ -105,15 +106,15 @@ class SimultaneousOrdersTest extends TestCase
     }
 
     /**
-     * Waits until both children stop at the lock, releases them together and reads their results.
+     * Waits until every child stops at a lock, releases them together and reads their results.
      *
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>, 2: list<array<string, mixed>>} placed, refused, all
      */
     private function releaseTogether(): array
     {
         $deadline = microtime(true) + self::TIMEOUT;
-        while ($this->waitingOnALock() < 2) {
-            $this->assertLessThan($deadline, microtime(true), 'the two orders never both waited on the lock');
+        while ($this->waitingOnALock() < count($this->children)) {
+            $this->assertLessThan($deadline, microtime(true), 'the orders never all waited on a lock');
             usleep(20_000);
         }
         DB::commit();
@@ -176,5 +177,25 @@ class SimultaneousOrdersTest extends TestCase
         $this->assertCount(1, $placed, 'exactly one delivery is placed: '.json_encode($results));
         $this->assertSame([['refused' => 'window_full', 'categories' => []]], $refused);
         $this->assertSame(10, DB::table('orders')->where('fulfilment_date', $date)->count());
+    }
+
+    public function test_the_same_request_sent_at_once_for_two_days_returns_the_order_saved_first(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        $date = $this->fulfilmentDate();
+        $product = Product::factory()->create();
+        $customer = User::factory()->create();
+        $requestId = (string) Str::uuid();
+
+        // This process saves the request for another day, which has another lock; the child has the same request.
+        DB::beginTransaction();
+        $first = Order::factory()->for($customer)->make();
+        $first->forceFill(['request_id' => $requestId])->save();
+        $this->start($customer->id, $product->id, $date, '', $requestId);
+
+        [$placed] = $this->releaseTogether();
+
+        $this->assertSame([['placed' => $first->id]], $placed);
+        $this->assertSame(1, DB::table('orders')->count());
     }
 }

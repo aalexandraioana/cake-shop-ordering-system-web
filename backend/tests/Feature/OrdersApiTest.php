@@ -12,6 +12,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -310,6 +311,10 @@ class OrdersApiTest extends TestCase
         $send([0 => $big])->assertJsonPath('errors', ['photos.0' => ['photo_size']]);
         $send([1 => $this->photo()])->assertJsonPath('errors', ['photos.1' => ['photo_item']]);
         $send([7 => $this->photo()])->assertJsonPath('errors', ['photos.7' => ['photo_item']]);
+        foreach (['*', '{first}', '00'] as $key) {
+            $this->travel(61)->seconds();
+            $send([$key => $this->photo()])->assertJsonPath('message', 'photo_item');
+        }
 
         $this->assertSame([], Storage::disk('local')->allFiles());
         $this->assertSame(0, Order::query()->count());
@@ -376,6 +381,54 @@ class OrdersApiTest extends TestCase
         $this->send($this->order(['items' => array_fill(0, 21, $this->cakeItem($cake))]))->assertJsonPath('errors', ['items' => ['max']]);
         $this->send($this->order(['items' => ['a' => $this->cakeItem($cake)]]))->assertJsonPath('errors', ['items' => ['invalid']]);
         $this->post('/api/orders', ['order' => '{'], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonPath('errors.items', ['required']);
+    }
+
+    public function test_a_list_of_items_that_is_too_long_is_refused_without_checking_each_item(): void
+    {
+        $this->as(Role::Customer);
+        $items = array_fill(0, 21, ['product_id' => 'x']);
+
+        $this->postJson('/api/orders/preview', ['fulfilment' => 'pickup', 'items' => $items])
+            ->assertUnprocessable()->assertJsonPath('errors', ['items' => ['max']]);
+        $this->send($this->order(['items' => $items, 'phone' => 'x']))
+            ->assertUnprocessable()->assertJsonPath('errors', ['items' => ['max'], 'phone' => ['phone']]);
+    }
+
+    public function test_figurines_sent_as_null_mean_none(): void
+    {
+        $this->as(Role::Customer);
+        $cake = $this->cakeItem(Product::factory()->create());
+        $box = $this->boxItem(Product::factory()->box()->create());
+
+        $this->send($this->order(['items' => [['figurines' => null] + $cake, ['figurines' => null] + $box]]))->assertCreated();
+
+        $this->assertSame([false, false], OrderItem::query()->orderBy('id')->pluck('figurines')->all());
+    }
+
+    public function test_malformed_input_is_refused_not_an_error(): void
+    {
+        $this->as(Role::Customer);
+        $this->post('/api/orders', ['order' => ['x']], ['Accept' => 'application/json'])
+            ->assertUnprocessable()->assertJsonPath('errors.items', ['required']);
+
+        $cake = $this->cakeItem(Product::factory()->create());
+        foreach (['0000-01-01', '0001-01-01', '2027-01-05'] as $past) {
+            $this->send($this->order(['fulfilment_date' => $past, 'items' => [$cake]]))->assertUnprocessable()
+                ->assertExactJson(['message' => 'not_feasible', 'errors' => ['fulfilment_date' => ['too_soon']], 'categories' => [], 'alternatives' => []]);
+        }
+        $this->assertSame(0, CalendarDay::query()->count(), 'a past date leaves nothing in the calendar');
+    }
+
+    public function test_a_failed_save_does_not_put_the_customers_details_in_the_error(): void
+    {
+        $customer = $this->as(Role::Customer);
+
+        try {
+            DB::transaction(fn () => Order::factory()->for($customer)->create(['phone' => '0711222333', 'geocode_id' => 999999]));
+            $this->fail('the order should not be saved');
+        } catch (QueryException $e) {
+            $this->assertStringNotContainsString('0711222333', $e->getMessage());
+        }
     }
 
     public function test_numbers_from_abroad_and_boxes_up_to_a_thousand_are_understood(): void
