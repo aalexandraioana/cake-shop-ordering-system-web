@@ -88,10 +88,11 @@ Every requirement, with its status, code, test and live proof, is in
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design
+- Sign-up, the catalog and product pages, the owner's menu with prices and photos
 - Approved mocks: catalog, cake order, box order, checkout, sign-up, production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
-- Catalog, ordering, capacity check, owner calendar, courier route and the 8 March simulation
+- The checkout screen (the server already takes orders and checks capacity), owner calendar, courier route and the 8 March simulation
 - The shop's product list with prices (Q-017) and a real week of orders for `ORDERS.md` (Q-018)
 
 ## Repo map

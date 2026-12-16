@@ -87,3 +87,4 @@
 - **Blocks:** the server check of the message when an order is placed (plan 9)
 - **Who answers:** the shop owner
 - **Context:** D-012 makes the message free; nothing says how many characters fit on a 1.5 kg or a 4 kg cake. The cake page (plan 6) sets no limit; the database column has none.
+- **Until then (the user, 2026-12-16):** "100 characters", as a technical limit; the shop's own limit is still to be asked.

@@ -136,7 +136,7 @@ jobs:
       - name: Smoke test
         run: scripts/smoke.sh https://localhost --insecure
 
-      - name: A product photo is served and survives a new app container
+      - name: Photos survive a new app container; a customer's photo is never served
         run: scripts/test-photo-storage.sh https://localhost docker compose -f docker-compose.prod.yml
 
       - name: Worker and scheduler keep running

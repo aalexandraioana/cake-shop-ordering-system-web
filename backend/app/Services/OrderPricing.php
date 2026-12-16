@@ -3,11 +3,12 @@
 namespace App\Services;
 
 use App\Enums\CategoryUnit;
+use App\Exceptions\InvalidOrderItem;
 use App\Models\Product;
 use InvalidArgumentException;
 
 /**
- * The estimate of one order item, computed on the server (AGENTS.md section 4). Money is counted in
+ * The estimate of an order and of each of its items, computed on the server (AGENTS.md section 4). Money is counted in
  * integer bani, never in floats; the result is in lei with two decimals, like the database columns.
  */
 class OrderPricing
@@ -61,6 +62,35 @@ class OrderPricing
             'estimate' => $this->lei($base + $extras),
             'units' => $units,
         ];
+    }
+
+    /**
+     * Every item of an order, with the total and the capacity units per category (D-009).
+     *
+     * @param  list<array<string, mixed>>  $items  product_id and itemEstimate's fields
+     * @return array{items: list<array<string, mixed>>, estimate: string, units: array<string, int>}
+     *
+     * @throws InvalidOrderItem
+     */
+    public function orderEstimate(array $items): array
+    {
+        $products = Product::query()->with('category')->whereIn('id', array_column($items, 'product_id'))->get()->keyBy('id');
+        $priced = [];
+        $units = [];
+        $total = 0;
+        foreach (array_values($items) as $index => $item) {
+            $product = $products->get($item['product_id'] ?? null);
+            try {
+                $values = $this->itemEstimate($product ?? throw new InvalidArgumentException('product_missing'), $item);
+            } catch (InvalidArgumentException $e) {
+                throw new InvalidOrderItem($index, $e->getMessage());
+            }
+            $priced[] = $values;
+            $units[$product->category->key] = ($units[$product->category->key] ?? 0) + $values['units'];
+            $total += $this->bani($values['estimate']);
+        }
+
+        return ['items' => $priced, 'estimate' => $this->lei($total), 'units' => $units];
     }
 
     /** "12.50" (decimal:2 cast) → 1250 */

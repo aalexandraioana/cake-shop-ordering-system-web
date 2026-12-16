@@ -49,6 +49,7 @@
 - **Why:** Two orders for the last unit must not both pass the check (T-03). Locking one row per day serialises only the writes for that day; a table lock or SERIALIZABLE would block or retry every other day too.
 - **Evidence:** backend/app/Services/PlaceOrder.php, backend/tests/Feature/SimultaneousOrdersTest.php; D-009, D-034
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-16
 
 
 ## PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier
@@ -60,6 +61,7 @@
 - **Why:** Two requests in one PHP process share one connection, so they cannot race; only separate connections show that the lock really serialises them. The barrier makes the race happen every run instead of by chance.
 - **Evidence:** backend/tests/Feature/SimultaneousOrdersTest.php
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-16
 
 
 ## PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file
