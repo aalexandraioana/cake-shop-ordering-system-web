@@ -1,5 +1,5 @@
-// Client for the API: auth (contract C-002: sign-up, login, the current user, logout), the catalog (C-003)
-// and the owner's menu (C-004). Same origin as the backend (D-004):
+// Client for the API: auth (contract C-002: sign-up, login, the current user, logout), the catalog (C-003),
+// the owner's menu (C-004), the address check (C-005) and orders (C-007). Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -20,9 +20,17 @@ export type ApiErrorKind =
   | 'unauthenticated'
   | 'server'
   | 'network'
+  | 'unavailable'
+  | 'too_large'
 
 /** Field errors of a 422: codes such as "taken" or "min" per field (C-002), never sentences. */
 export type FieldErrors = Record<string, string[]>
+
+/** A date the shop cannot fulfil (C-007): the categories without room and the later possible dates. */
+export interface NotFeasible {
+  categories: string[]
+  alternatives: string[]
+}
 
 export class ApiError extends Error {
   readonly kind: ApiErrorKind
@@ -30,13 +38,15 @@ export class ApiError extends Error {
   readonly fields: FieldErrors
   /** Seconds to wait before asking again, from a 429's Retry-After header. */
   readonly retryAfter: number | null
+  readonly notFeasible: NotFeasible | null
 
-  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null) {
+  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null, notFeasible: NotFeasible | null = null) {
     super(kind)
     this.kind = kind
     this.status = status
     this.fields = fields
     this.retryAfter = retryAfter
+    this.notFeasible = notFeasible
   }
 }
 
@@ -44,8 +54,11 @@ const KIND_BY_STATUS: Record<number, ApiErrorKind> = {
   401: 'unauthenticated',
   403: 'forbidden',
   419: 'session_expired',
+  413: 'too_large',
   422: 'invalid_credentials',
   429: 'too_many_attempts',
+  // The address could not be checked (C-005, C-007): nothing was saved, send it again later.
+  503: 'unavailable',
 }
 
 function xsrfToken(): string | null {
@@ -68,18 +81,20 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
 
   if (!response.ok) {
     const retryAfter = response.status === 429 ? Number(response.headers.get('Retry-After')) || null : null
-    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, await fieldErrors(response), retryAfter)
+    const { fields, notFeasible } = await invalid(response)
+    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, fields, retryAfter, notFeasible)
   }
   return response
 }
 
-async function fieldErrors(response: Response): Promise<FieldErrors> {
-  if (response.status !== 422) return {}
+async function invalid(response: Response): Promise<{ fields: FieldErrors; notFeasible: NotFeasible | null }> {
+  if (response.status !== 422) return { fields: {}, notFeasible: null }
   try {
-    const body = (await response.json()) as { errors?: FieldErrors }
-    return body.errors ?? {}
+    const body = (await response.json()) as { message?: string; errors?: FieldErrors } & Partial<NotFeasible>
+    const notFeasible = body.message === 'not_feasible' ? { categories: body.categories ?? [], alternatives: body.alternatives ?? [] } : null
+    return { fields: body.errors ?? {}, notFeasible }
   } catch {
-    return {}
+    return { fields: {}, notFeasible: null }
   }
 }
 
@@ -207,4 +222,85 @@ export async function uploadProductPhoto(id: number, photo: Blob): Promise<MenuP
   const body = new FormData()
   body.append('photo', photo, 'photo.jpg')
   return (await (await request(`/api/menu/${id}/photo`, { method: 'POST', body })).json()) as MenuProduct
+}
+
+/** Is an address in a delivery zone (C-005). POST, so the address stays out of URLs and logs; never sent while typing. */
+export interface AddressCheck {
+  in_zone: boolean
+  zone: string | null
+  /** The street and town found, never a house number. */
+  matched: string | null
+}
+
+export async function checkAddress(address: string): Promise<AddressCheck> {
+  const response = await request('/api/address-check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ address }),
+  })
+  return (await response.json()) as AddressCheck
+}
+
+export type Fulfilment = 'delivery' | 'pickup'
+
+/** One line of an order as the server takes it (C-007). No price: the server sets it. */
+export type OrderItem =
+  | { product_id: number; weight_g: number; figurines: boolean; message: string | null; notes: string | null }
+  | { product_id: number; boxes: number; notes: string | null }
+
+export type DayReason = 'too_soon' | 'too_far' | 'monday' | 'closed' | 'no_delivery' | 'window_full' | 'full'
+
+/** One of the next 60 days: the window or the pickup hours, and why it cannot be picked (null: it can). */
+export interface OrderDay {
+  date: string
+  reason: DayReason | null
+  from: string | null
+  to: string | null
+}
+
+export interface OrderPreview {
+  items: Estimate[]
+  estimate: string
+  days: OrderDay[]
+}
+
+/** What the order would cost and the days it can be made for (C-007); nothing is stored. */
+export async function previewOrder(order: { fulfilment: Fulfilment; items: OrderItem[] }, signal?: AbortSignal): Promise<OrderPreview> {
+  const response = await request('/api/orders/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(order),
+    signal,
+  })
+  return (await response.json()) as OrderPreview
+}
+
+export interface NewOrder {
+  /** The same id sends the same order again without placing it twice. */
+  request_id: string
+  fulfilment: Fulfilment
+  fulfilment_date: string
+  address: string | null
+  phone: string
+  recipient_name: string | null
+  items: OrderItem[]
+}
+
+export interface PlacedOrder {
+  id: number
+  status: string
+  fulfilment: Fulfilment
+  fulfilment_date: string
+  from: string | null
+  to: string | null
+  address: string | null
+  estimate: string
+}
+
+/** Places the order (C-007): the order as one JSON field, so numbers stay numbers, and each photo at its item's position. */
+export async function placeOrder(order: NewOrder, photos: Map<number, Blob>): Promise<PlacedOrder> {
+  const body = new FormData()
+  body.append('order', JSON.stringify(order))
+  for (const [position, photo] of photos) body.append(`photos[${position}]`, photo, 'photo.jpg')
+  return (await (await request('/api/orders', { method: 'POST', body })).json()) as PlacedOrder
 }

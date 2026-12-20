@@ -36,9 +36,9 @@ designs:
   - id: DS-cake-order
     kind: screen
     source: frontend/src/pages/Product.tsx
-    screenshots: [docs/design/screens/DS-cake-order.light.png, docs/design/screens/DS-cake-order.light.mobile.png, docs/design/screens/DS-cake-order.dark.png, docs/design/screens/DS-cake-order.dark.mobile.png, docs/design/screens/DS-cake-order-added.light.png, docs/design/screens/DS-cake-order-added.light.mobile.png, docs/design/screens/DS-cake-order-added.dark.png, docs/design/screens/DS-cake-order-added.dark.mobile.png]
+    screenshots: [docs/design/screens/DS-cake-order.light.png, docs/design/screens/DS-cake-order.light.mobile.png, docs/design/screens/DS-cake-order.dark.png, docs/design/screens/DS-cake-order.dark.mobile.png, docs/design/screens/DS-cake-order-added.light.png, docs/design/screens/DS-cake-order-added.light.mobile.png, docs/design/screens/DS-cake-order-added.dark.png, docs/design/screens/DS-cake-order-added.dark.mobile.png, docs/design/screens/DS-cake-order-edit.light.png, docs/design/screens/DS-cake-order-edit.light.mobile.png, docs/design/screens/DS-cake-order-edit.dark.png, docs/design/screens/DS-cake-order-edit.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-order.html
-    status: implemented # ?state=edit (changing a cake already in the order) approved 2026-12-20, not built yet (plan 9b)
+    status: implemented # ?state=edit (approved 2026-12-20) is /catalog/<id>?linie=<key>, built in plan 9b
   - id: DS-cake-box
     kind: screen
     source: frontend/src/pages/Product.tsx

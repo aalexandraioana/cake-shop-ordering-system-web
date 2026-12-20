@@ -238,14 +238,15 @@ describe('basket (kept in the browser, D-018)', () => {
 
   it('forgets the id when the basket is emptied', async () => {
     localStorage.setItem(KEY, JSON.stringify([{ key: 'a', product_id: 9, boxes: 1 }]))
-    let seen: string[] = []
     function Id() {
       const { requestId, clear } = useBasket()
-      seen = [...seen, requestId]
       return (
-        <button type="button" onClick={clear}>
-          clear
-        </button>
+        <>
+          <output data-testid="id">{requestId}</output>
+          <button type="button" onClick={clear}>
+            clear
+          </button>
+        </>
       )
     }
     render(
@@ -253,10 +254,11 @@ describe('basket (kept in the browser, D-018)', () => {
         <Id />
       </BasketProvider>,
     )
+    const before = screen.getByTestId('id').textContent
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'clear' }))
 
-    expect(seen.at(-1)).not.toBe(seen[0])
+    expect(screen.getByTestId('id').textContent).not.toBe(before)
     expect(Object.keys(localStorage).filter((k) => k.startsWith('cake.basket'))).toEqual([])
   })
 })

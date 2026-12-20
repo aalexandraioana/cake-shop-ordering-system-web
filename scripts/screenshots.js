@@ -115,6 +115,30 @@ async function catalog(browser, theme) {
     await p.getByText('≈ 285,00 lei').waitFor()
     await add(p)
   }))
+  // Changing a cake of the order (DS-cake-order ?state=edit): a sample line and its photo, put in this browser only.
+  const line = { key: 'linie-de-proba', product_id: 1, weight_g: 2500, message: 'Mesaj de probă', figurines: true, notes: 'Observații de probă.', photo: true }
+  await shoot(browser, 'DS-cake-order-edit', theme, async (p) => {
+    await sampleApi(p)
+    await p.goto(`${base}/catalog`)
+    await p.evaluate(async (l) => {
+      localStorage.setItem('cake.basket.v1', JSON.stringify([l]))
+      await new Promise((resolve, reject) => {
+        const open = indexedDB.open('cake-basket', 1)
+        open.onupgradeneeded = () => open.result.createObjectStore('photos')
+        open.onsuccess = () => {
+          const tx = open.result.transaction('photos', 'readwrite')
+          tx.objectStore('photos').put(new File([new Uint8Array([1])], 'fotografie-de-proba.jpg', { type: 'image/jpeg' }), l.key)
+          tx.oncomplete = () => { open.result.close(); resolve() }
+          tx.onerror = () => reject(tx.error)
+        }
+        open.onerror = () => reject(open.error)
+      })
+    }, line)
+    await p.goto(`${base}/catalog/1?linie=${line.key}`)
+    await p.getByText('Aleasă: fotografie-de-proba.jpg').waitFor()
+    await p.getByText('≈ 347,50 lei').waitFor()
+    await scrollThrough(p)
+  }, passwords.customer ? await sessionOf(browser, 'customer') : undefined)
   await shoot(browser, 'DS-cake-box', theme, product(3))
   await shoot(browser, 'DS-cake-box-added', theme, product(3, add))
 }

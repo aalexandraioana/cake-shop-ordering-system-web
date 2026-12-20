@@ -74,3 +74,7 @@
 .product-page .added strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); font-style: normal; }
 .product-page .added .links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); align-items: center; font-style: normal; }
 .product-page .added .more { color: var(--color-text-muted); }
+
+/* changing a cake already in the order (DS-cake-order ?state=edit) */
+.product-page .upload .photo-remove { min-height: var(--hit-target); border: 0; padding: 0; background: none; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.product-page .summary .cancel { display: inline-flex; align-items: center; justify-self: start; min-height: var(--hit-target); color: var(--color-text-muted); }
