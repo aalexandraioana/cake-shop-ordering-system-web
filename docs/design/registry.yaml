@@ -38,7 +38,7 @@ designs:
     source: frontend/src/pages/Product.tsx
     screenshots: [docs/design/screens/DS-cake-order.light.png, docs/design/screens/DS-cake-order.light.mobile.png, docs/design/screens/DS-cake-order.dark.png, docs/design/screens/DS-cake-order.dark.mobile.png, docs/design/screens/DS-cake-order-added.light.png, docs/design/screens/DS-cake-order-added.light.mobile.png, docs/design/screens/DS-cake-order-added.dark.png, docs/design/screens/DS-cake-order-added.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-order.html
-    status: implemented # ?state=edit (changing a cake already in the order) is a draft until the user confirms it
+    status: implemented # ?state=edit (changing a cake already in the order) approved 2026-12-20, not built yet (plan 9b)
   - id: DS-cake-box
     kind: screen
     source: frontend/src/pages/Product.tsx
@@ -50,7 +50,7 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-checkout.html
-    status: approved # filled, empty and error; the 17 states added for plan 9b are a draft until the user confirms them
+    status: approved # filled, empty and error; the 17 states added for plan 9b approved 2026-12-20
   - id: DS-cake-production
     kind: screen
     source: none yet

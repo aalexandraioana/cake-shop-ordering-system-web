@@ -28,9 +28,11 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 7 | Tue 15 | **Owner's menu and prices:** mock first; the owner enters the real menu (Q-017) | M | M-01 | 6 | merged |
 | 8 | ‖ with 7 | **Address check:** geocoding with a cache, one request a second | S | T-01 | 3 | merged |
 | 9a | Wed 16 | **Placing an order, the server:** preview (estimate and feasible dates), placing an order with the address check, at most 10 deliveries per window, private photos | M | M-02, T-04, W-03 | 2, 6, 8 | merged |
-| 9b | Thu 17 | **Checkout, the screen:** the mock's missing states first; dates, address, phone and recipient; changing a line; sending the photos | M | M-01, M-02 | 9a | TODO |
+| 9b | Sun 20 | **Basket and editing a cake:** the API client for the preview, the address check and placing an order; changing and removing a line, the one-time id; editing a cake from the order (`?linie=`) | M | M-01 | 9a | TODO |
+| 9c | Mon 21 | **Checkout, choosing:** the lines with their estimate, changing the boxes, delivery or pickup, the calendar, the address check, phone and recipient; 13 of the mock's states | M | M-01, M-02 | 9b | TODO |
+| 9d | Tue 22 | **Checkout, sending:** the photos shrunk and sent with the order, the one-time id, a day that filled up, field errors, no answer, the confirmation; the other 7 states | M | M-01, M-02 | 9c | TODO |
 | 10 | Thu 17 | **Emails:** mail setup; the confirmation email from the queue | S | M-07 | 9a, question 2 | TODO |
-| 11 | ‖ with 10 | **"Comenzile mele":** mock first; the list, change and cancel, checked again on the server | M | M-02 | 9b | TODO |
+| 11 | ‖ with 10 | **"Comenzile mele":** mock first; the list, change and cancel, checked again on the server | M | M-02 | 9d | TODO |
 | 12 | Fri 18 | **Owner calendar:** notice, busy, closed and no-delivery days, capacity per day | M | M-03 | 2 | TODO |
 | 13 | ‖ with 12 | **Production board:** today and tomorrow, the checklist, pickups (mock change) | M | M-04 | 9a, question 4 | TODO |
 | 14 | Sat 19 | **Scheduled statuses:** "în producție" in the morning, "gata de ridicare", with their emails | S | M-07 | 10, 13, question 5 | TODO |
@@ -40,7 +42,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 18 | Wed 23 | **Reports:** mock first; orders per product, load per day, deliveries on time | S | M-08 | 13, 16 | TODO |
 | 19 | ‖ with 18 | **Handover data and docs:** the `ORDERS.md` import, the 8 March simulation command, `docs/API.md`, the security checklist | M | DOD-01, DOD-05, H-02, CR-02 | Q-018, question 6 | TODO |
 
-Mocks still to draw and approve: the new states of checkout and of the cake page (9b, drawn 2026-12-16), "Comenzile mele" (11), pickups (13), reports (18).
+Mocks still to draw and approve: "Comenzile mele" (11), pickups (13), reports (18).
 
 ## Questions that unblock plans
 | # | Question | Unblocks | Answer |
