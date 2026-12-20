@@ -118,4 +118,145 @@ describe('basket (kept in the browser, D-018)', () => {
     expect(localStorage.getItem(KEY)).toBeNull()
     expect(clearPhotos).toHaveBeenCalled()
   })
+
+  describe('changing and removing a line (plan 9b)', () => {
+    const lines = [
+      { key: 'cake-1', product_id: 7, weight_g: 2000, message: 'La mulți ani!', figurines: false, notes: '', photo: true },
+      { key: 'box-1', product_id: 9, boxes: 2, notes: '' },
+    ]
+
+    function Lines() {
+      const { items, requestId, update, remove } = useBasket()
+      return (
+        <>
+          <output data-testid="id">{requestId}</output>
+          <ul>
+            {items.map((i) => (
+              <li key={i.key}>{`${i.key} ${i.weight_g ?? i.boxes} ${i.photo ? 'photo' : 'none'}`}</li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => update('cake-1', { weight_g: 2500, message: 'Ana', figurines: true, notes: 'Fără nuci' })}>
+            keep photo
+          </button>
+          <button type="button" onClick={() => update('cake-1', { weight_g: 2500 }, new File(['y'], 'alta.jpg', { type: 'image/jpeg' }))}>
+            new photo
+          </button>
+          <button type="button" onClick={() => update('cake-1', { weight_g: 2500 }, null)}>
+            no photo
+          </button>
+          <button type="button" onClick={() => update('box-1', { boxes: 3 })}>
+            boxes
+          </button>
+          <button type="button" onClick={() => remove('cake-1')}>
+            remove cake
+          </button>
+          <button type="button" onClick={() => remove('box-1')}>
+            remove box
+          </button>
+        </>
+      )
+    }
+
+    const renderLines = () => {
+      localStorage.setItem(KEY, JSON.stringify(lines))
+      return render(
+        <BasketProvider>
+          <Lines />
+        </BasketProvider>,
+      )
+    }
+    const stored = () => JSON.parse(localStorage.getItem(KEY)!)
+    const id = () => screen.getByTestId('id').textContent
+
+    beforeEach(() => vi.clearAllMocks())
+
+    it('changes a line in place, under the same key, and keeps its photo', async () => {
+      renderLines()
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'keep photo' }))
+
+      expect(stored()).toEqual([{ ...lines[0], weight_g: 2500, message: 'Ana', figurines: true, notes: 'Fără nuci' }, lines[1]])
+      expect(screen.getByText('cake-1 2500 photo')).toBeInTheDocument()
+      expect(savePhoto).not.toHaveBeenCalled()
+      expect(deletePhoto).not.toHaveBeenCalled()
+    })
+
+    it('replaces the photo of a line under its key (D-037)', async () => {
+      renderLines()
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'new photo' }))
+
+      expect(savePhoto).toHaveBeenCalledWith('cake-1', expect.objectContaining({ name: 'alta.jpg' }))
+      expect(stored()[0].photo).toBe(true)
+    })
+
+    it('takes the photo off a line and deletes it from the browser (D-037)', async () => {
+      renderLines()
+
+      await userEvent.setup().click(screen.getByRole('button', { name: 'no photo' }))
+
+      expect(await screen.findByText('cake-1 2500 none')).toBeInTheDocument()
+      expect(stored()[0]).not.toHaveProperty('photo')
+      expect(deletePhoto).toHaveBeenCalledWith('cake-1')
+    })
+
+    it('removes a line with its photo; a line without a photo deletes none', async () => {
+      renderLines()
+      const user = userEvent.setup()
+
+      await user.click(screen.getByRole('button', { name: 'remove box' }))
+      expect(deletePhoto).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'remove cake' }))
+
+      expect(stored()).toEqual([])
+      expect(deletePhoto).toHaveBeenCalledWith('cake-1')
+    })
+
+    it('keeps one id for sending the same order again, and makes a new one when the order changes (C-007)', async () => {
+      const first = renderLines()
+      const user = userEvent.setup()
+      const sent = id()
+      expect(sent).toMatch(/^[0-9a-f-]{36}$/)
+
+      // A send that got no answer is repeated with the same id, even after a reload.
+      first.unmount()
+      render(
+        <BasketProvider>
+          <Lines />
+        </BasketProvider>,
+      )
+      expect(id()).toBe(sent)
+
+      const seen = new Set([sent])
+      for (const change of ['boxes', 'keep photo', 'remove box']) {
+        await user.click(screen.getByRole('button', { name: change }))
+        expect(seen.has(id()!)).toBe(false)
+        seen.add(id()!)
+      }
+    })
+  })
+
+  it('forgets the id when the basket is emptied', async () => {
+    localStorage.setItem(KEY, JSON.stringify([{ key: 'a', product_id: 9, boxes: 1 }]))
+    let seen: string[] = []
+    function Id() {
+      const { requestId, clear } = useBasket()
+      seen = [...seen, requestId]
+      return (
+        <button type="button" onClick={clear}>
+          clear
+        </button>
+      )
+    }
+    render(
+      <BasketProvider>
+        <Id />
+      </BasketProvider>,
+    )
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'clear' }))
+
+    expect(seen.at(-1)).not.toBe(seen[0])
+    expect(Object.keys(localStorage).filter((k) => k.startsWith('cake.basket'))).toEqual([])
+  })
 })
