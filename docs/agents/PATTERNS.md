@@ -85,7 +85,7 @@
 - **Why:** One table keeps the header links, the redirects and the email links in step; a screen built later cannot forget the guard or the nav.
 - **Evidence:** frontend/src/routes.ts, frontend/src/App.test.tsx
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-20
 
 ## PATTERN-007 · Screenshots of screens without real data answer the API in the browser with labelled samples
 - **Status:** candidate
@@ -96,4 +96,4 @@
 - **Why:** AGENTS.md forbids inventing products or orders in the app's data (Q-017); answering in the browser keeps the samples out of every database while still showing the screen as designed.
 - **Evidence:** scripts/screenshots.js, docs/design/screens/DS-cake-catalog.light.png
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-20
