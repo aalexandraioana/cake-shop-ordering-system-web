@@ -7,8 +7,8 @@ import { json, mockFetch, renderAt } from '../test/helpers'
 import Production from './Production'
 
 const none = { product: false, message: false, figurines: false }
-const cake = { id: 11, category: 'cake' as const, name: 'Tort de test', weight_g: 2500, boxes: null, message: 'La mulți ani!', figurines: true, notes: 'Fără nuci.', photo_url: '/api/production/items/11/photo', done: { ...none, product: true } }
-const box = { id: 12, category: 'eclere' as const, name: 'Ecler de test', weight_g: null, boxes: 2, message: null, figurines: false, notes: null, photo_url: null, done: none }
+const cake = { id: 11, category: 'cake' as const, name: 'Tort de test', weight_g: 2500, boxes: null, message: 'La mulți ani!', figurines: true, notes: 'Fără nuci.', photo_url: '/api/production/items/11/photo', version: 'v-11', done: { ...none, product: true } }
+const box = { id: 12, category: 'eclere' as const, name: 'Ecler de test', weight_g: null, boxes: 2, message: null, figurines: false, notes: null, photo_url: null, version: 'v-12', done: none }
 const pickupOrder: BoardOrder = { id: 41, fulfilment: 'pickup', from: '10:00', to: '18:00', zone: null, items: [box] }
 const delivery: BoardOrder = { id: 38, fulfilment: 'delivery', from: '12:00', to: '15:00', zone: 'Șelimbăr', items: [cake, { ...box, id: 13 }] }
 const capacity = [
@@ -80,7 +80,7 @@ describe('Production (DS-cake-production)', () => {
 
     expect(card(41).getByRole('checkbox')).toBeChecked()
     expect(card(41).getByText(ro['production.ready'])).toBeInTheDocument()
-    expect(calls('PUT /api/production/items/12').map(([, init]) => JSON.parse(String(init!.body)))).toEqual([{ part: 'product', done: true }])
+    expect(calls('PUT /api/production/items/12').map(([, init]) => JSON.parse(String(init!.body)))).toEqual([{ part: 'product', done: true, version: 'v-12' }])
   })
 
   it('takes a tick back when it could not be saved, and says which', async () => {
@@ -94,6 +94,25 @@ describe('Production (DS-cake-production)', () => {
     expect(alert).toHaveTextContent('Schimbarea de la „Mesajul scris pe tort” nu s-a păstrat.')
     expect(card(38).getByRole('checkbox', { name: /La mulți ani!/ })).not.toBeChecked()
     expect(card(38).getByRole('checkbox', { name: /Tort de test/ })).toBeChecked()
+  })
+
+  it('shows the product as it is now when it was changed before the tick', async () => {
+    let changed = false
+    render({
+      'GET /api/production': () => json(200, board([{ ...pickupOrder, items: [changed ? { ...box, boxes: 3, version: 'v-new' } : box] }])),
+      'PUT /api/production/items/12': () => {
+        changed = true
+        return json(409, { message: 'changed' })
+      },
+    })
+    const user = userEvent.setup()
+    await screen.findByText('Nr. 41')
+
+    await user.click(card(41).getByRole('checkbox'))
+
+    expect(await card(41).findByRole('alert')).toHaveTextContent('Clientul a schimbat produsul între timp. Vezi cum e acum, apoi bifează din nou.')
+    expect(await card(41).findByRole('heading', { level: 3, name: 'Ecler de test · 3 cutii' })).toBeInTheDocument()
+    expect(card(41).getByRole('checkbox')).not.toBeChecked()
   })
 
   it('opens the inspiration photo large and closes it', async () => {

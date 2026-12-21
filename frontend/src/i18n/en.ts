@@ -315,6 +315,7 @@ export const en: Record<MessageKey, string> = {
   'production.ready': 'Ready',
   'production.not_saved': 'Not saved',
   'production.tick_error': 'The change at “{part}” was not kept. Check your internet connection and try again.',
+  'production.tick_changed': 'The customer changed the product in the meantime. See how it is now, then tick it again.',
   'production.empty_today': 'Nothing to make today.',
   'production.empty_tomorrow': 'No orders for tomorrow yet.',
   'production.empty_tomorrow_note': 'New orders show up here as soon as they are placed.',

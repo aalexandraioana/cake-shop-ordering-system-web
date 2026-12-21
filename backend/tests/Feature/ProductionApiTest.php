@@ -136,11 +136,13 @@ class ProductionApiTest extends TestCase
                     'id' => $cake->id, 'category' => 'cake', 'name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null,
                     'message' => 'La mulți ani!', 'figurines' => true, 'notes' => 'Fără nuci.',
                     'photo_url' => "/api/production/items/{$cake->id}/photo",
+                    'version' => $response->json('days.0.orders.0.items.0.version'),
                     'done' => ['product' => false, 'message' => false, 'figurines' => false],
                 ],
                 [
                     'id' => $boxes->id, 'category' => 'prajituri', 'name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 3,
                     'message' => null, 'figurines' => false, 'notes' => null, 'photo_url' => null,
+                    'version' => $response->json('days.0.orders.0.items.1.version'),
                     'done' => ['product' => false, 'message' => false, 'figurines' => false],
                 ],
             ],
@@ -215,6 +217,64 @@ class ProductionApiTest extends TestCase
         $this->assertSame(['part' => ['invalid']], $put(['part' => 'units', 'done' => true]));
         $this->assertSame(['part' => ['required'], 'done' => ['required']], $put([]));
         $this->assertSame(['done' => ['invalid']], $put(['part' => 'product', 'done' => 'maybe']));
+    }
+
+    /** @return array<string, array{array<string, mixed>}> */
+    public static function changes(): array
+    {
+        return [
+            'weight' => [['weight_g' => 3000]],
+            'message' => [['message' => 'Ioana']],
+            'message taken off' => [['message' => null]],
+            'figurines' => [['figurines' => false]],
+            'notes' => [['notes' => 'Fără nuci.']],
+            'photo' => [['reference_photo_path' => 'reference-photos/b.jpg']],
+        ];
+    }
+
+    #[DataProvider('changes')]
+    public function test_a_tick_on_a_product_changed_since_it_was_shown_is_refused(array $change): void
+    {
+        $item = $this->order('2027-01-08', [], [['message' => 'Ana', 'figurines' => true, 'reference_photo_path' => 'reference-photos/a.jpg']])->items()->sole();
+        $this->as(Role::Confectioner);
+        $version = fn () => $this->getJson('/api/production')->json('days.1.orders.0.items.0.version');
+        $seen = $version();
+        $this->assertIsString($seen);
+        $item->forceFill($change)->save();
+
+        $this->putJson("/api/production/items/{$item->id}", ['part' => 'message', 'done' => true, 'version' => $seen])
+            ->assertConflict()->assertExactJson(['message' => 'changed']);
+        $this->assertNull($item->fresh()->message_done_at);
+
+        $this->putJson("/api/production/items/{$item->id}", ['part' => 'product', 'done' => true, 'version' => $version()])->assertOk();
+    }
+
+    public function test_other_ticks_do_not_make_a_product_another_version(): void
+    {
+        $item = $this->order('2027-01-07', [], [['message' => 'Ana']])->items()->sole();
+        $this->as(Role::Confectioner);
+        $seen = $this->getJson('/api/production')->json('days.0.orders.0.items.0.version');
+        $this->assertIsString($seen);
+
+        foreach (['product', 'message'] as $part) {
+            $this->putJson("/api/production/items/{$item->id}", ['part' => $part, 'done' => true, 'version' => $seen])->assertOk();
+        }
+    }
+
+    public function test_a_tick_holds_the_product_before_looking_at_it(): void
+    {
+        $item = $this->order('2027-01-07')->items()->sole();
+        $this->as(Role::Confectioner);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
+
+        $this->putJson("/api/production/items/{$item->id}", ['part' => 'product', 'done' => true])->assertOk();
+
+        $about = array_values(array_filter($queries, fn (string $sql) => str_contains($sql, 'order_items') || str_contains($sql, '"orders"')));
+        $this->assertStringContainsString('for update', $about[0]);
+        $this->assertStringContainsString('"orders"', $about[1]);
     }
 
     public function test_only_what_is_on_the_board_can_be_ticked(): void

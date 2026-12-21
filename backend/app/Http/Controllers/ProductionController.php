@@ -10,6 +10,7 @@ use App\Services\Feasibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,6 +25,9 @@ class ProductionController extends Controller
     private const PARTS = ['product' => 'produced_at', 'message' => 'message_done_at', 'figurines' => 'figurines_done_at'];
 
     private const ERROR_CODES = ['required' => 'required', 'string' => 'invalid', 'boolean' => 'invalid', 'in' => 'invalid'];
+
+    /** What the kitchen makes a product from: when any of it changes, it is another version. */
+    private const MADE_FROM = ['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes', 'reference_photo_path'];
 
     public function index(Feasibility $feasibility): JsonResponse
     {
@@ -46,10 +50,25 @@ class ProductionController extends Controller
         }, $this->dates())]);
     }
 
-    /** Ticks or unticks one part of a product on the board; the same tick again changes nothing. */
+    /**
+     * Ticks or unticks one part of a product on the board; the same tick again changes nothing. A product its customer
+     * changed after the board was loaded is refused: the tick was meant for what it was before.
+     */
     public function tick(Request $request, int $id): JsonResponse
     {
-        $item = OrderItem::query()->whereHas('order', $this->onTheBoard(...))->findOrFail($id);
+        return DB::transaction(fn () => $this->tickHeld($request, $id));
+    }
+
+    private function tickHeld(Request $request, int $id): JsonResponse
+    {
+        // Held first, its order looked at after: a change under way (ChangeOrder) is then seen whole.
+        $item = OrderItem::query()->lockForUpdate()->findOrFail($id);
+        abort_unless($this->onTheBoard(Order::query()->whereKey($item->order_id))->exists(), 404);
+        // Optional: a board opened before versions were sent still works.
+        $seen = $request->input('version');
+        if (is_string($seen) && $seen !== $this->version($item)) {
+            return response()->json(['message' => 'changed'], 409);
+        }
         $parts = array_keys(array_filter([
             'product' => true,
             'message' => $item->message !== null,
@@ -58,6 +77,7 @@ class ProductionController extends Controller
         $data = $request->validate([
             'part' => ['bail', 'required', 'string', Rule::in($parts)],
             'done' => ['bail', 'required', 'boolean'],
+            'version' => ['bail', 'nullable', 'string'],
         ], self::ERROR_CODES);
 
         $column = self::PARTS[$data['part']];
@@ -103,9 +123,15 @@ class ProductionController extends Controller
                 'figurines' => $item->figurines,
                 'notes' => $item->notes,
                 'photo_url' => $item->reference_photo_path === null ? null : "/api/production/items/{$item->id}/photo",
+                'version' => $this->version($item),
                 'done' => $this->done($item),
             ]),
         ];
+    }
+
+    private function version(OrderItem $item): string
+    {
+        return hash('xxh128', json_encode($item->only(self::MADE_FROM)));
     }
 
     /** @return array<string, bool> */

@@ -313,6 +313,7 @@ export const ro = {
   'production.ready': 'Gata',
   'production.not_saved': 'Nu s-a salvat',
   'production.tick_error': 'Schimbarea de la „{part}” nu s-a păstrat. Verifică internetul și încearcă din nou.',
+  'production.tick_changed': 'Clientul a schimbat produsul între timp. Vezi cum e acum, apoi bifează din nou.',
   'production.empty_today': 'Nimic de pregătit azi.',
   'production.empty_tomorrow': 'Nicio comandă pentru mâine, deocamdată.',
   'production.empty_tomorrow_note': 'Comenzile noi apar aici imediat ce sunt plasate.',
