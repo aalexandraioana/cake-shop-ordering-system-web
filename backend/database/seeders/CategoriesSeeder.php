@@ -6,7 +6,7 @@ use App\Models\Category;
 use Illuminate\Database\Seeder;
 
 /**
- * The four categories with their default daily capacity (D-009). Safe to re-run: the deploy seeds
+ * The categories with their default daily limit; tarts and eclairs share the one of prăjituri (D-009). Safe to re-run: the deploy seeds
  * every time (D-006), and a category that exists is left as the owner set it.
  */
 class CategoriesSeeder extends Seeder
@@ -18,11 +18,13 @@ class CategoriesSeeder extends Seeder
             'prajituri' => ['unit' => 'box', 'default_capacity' => 50],
             'tarte' => ['unit' => 'box', 'default_capacity' => 50],
             'eclere' => ['unit' => 'box', 'default_capacity' => 50],
+            'saratele' => ['unit' => 'box', 'default_capacity' => 50],
         ];
 
         $position = 1;
         foreach ($categories as $key => $values) {
-            Category::query()->firstOrCreate(['key' => $key], $values + ['position' => $position++]);
+            $shared = in_array($key, ['tarte', 'eclere'], true) ? Category::query()->where('key', 'prajituri')->value('id') : null;
+            Category::query()->firstOrCreate(['key' => $key], $values + ['position' => $position++, 'capacity_category_id' => $shared]);
         }
     }
 }

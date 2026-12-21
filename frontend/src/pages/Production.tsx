@@ -280,7 +280,7 @@ export default function Production({ owner }: { owner: boolean }) {
   )
 }
 
-/** Units used of each category's capacity (D-009); the number says it, the bar only repeats it. */
+/** Units used of each daily limit (D-009); the number says it, the bar only repeats it. */
 function Capacity({ rows }: { rows: BoardDay['capacity'] }) {
   const { t } = useT()
   return (
@@ -290,7 +290,7 @@ function Capacity({ rows }: { rows: BoardDay['capacity'] }) {
         return (
           <li key={category} className={full ? 'full' : undefined}>
             <div className="row">
-              <span>{t(`category.${category}`)}</span>
+              <span>{t(category === 'prajituri' ? 'production.capacity_boxes' : `category.${category}`)}</span>
               <span className="n">
                 {used} / {capacity}
                 {full && <small> · {t('production.full')}</small>}
