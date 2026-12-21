@@ -63,6 +63,14 @@ describe('Catalog (DS-cake-catalog)', () => {
     expect(names()).toHaveLength(3)
   })
 
+  it('has a heading for sărățele, after the others', async () => {
+    mockFetch({ 'GET /api/catalog': () => json(200, catalogBody([{ ...boxProduct, id: 12, category: 'saratele', name: 'Sărățele de test' }, boxProduct])) })
+    renderCatalog()
+    const group = await screen.findByRole('group', { name: ro['catalog.categories'] })
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([ro['catalog.all'], 'Eclere', 'Sărățele'])
+    expect(screen.getByText('Sărățele · la cutie')).toBeInTheDocument()
+  })
+
   it('says the menu is coming when there are no products yet (Q-017)', async () => {
     mockFetch({ 'GET /api/catalog': () => json(200, catalogBody([])) })
     renderCatalog()

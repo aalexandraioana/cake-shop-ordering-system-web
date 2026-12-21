@@ -168,14 +168,13 @@ class ProductionApiTest extends TestCase
         $this->assertSame([
             ['category' => 'cake', 'used' => 2, 'capacity' => 25],
             ['category' => 'prajituri', 'used' => 4, 'capacity' => 50],
-            ['category' => 'tarte', 'used' => 0, 'capacity' => 50],
-            ['category' => 'eclere', 'used' => 0, 'capacity' => 50],
+            ['category' => 'saratele', 'used' => 0, 'capacity' => 50],
         ], $days[0]['capacity']);
         $remaining = app(Feasibility::class)->remaining('2027-01-06');
         foreach ($days[0]['capacity'] as $row) {
             $this->assertSame($remaining[$row['category']], $row['capacity'] - $row['used']);
         }
-        $this->assertSame([0, 0, 0, 0], array_column($days[1]['capacity'], 'used'));
+        $this->assertSame([0, 0, 0], array_column($days[1]['capacity'], 'used'));
     }
 
     // --- the ticks ---

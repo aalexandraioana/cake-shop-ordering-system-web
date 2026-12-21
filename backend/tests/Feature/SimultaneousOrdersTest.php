@@ -160,6 +160,30 @@ class SimultaneousOrdersTest extends TestCase
             ->where('orders.production_date', $production)->where('orders.status', '<>', 'cancelled')->sum('units'));
     }
 
+    public function test_two_simultaneous_orders_of_different_boxes_for_the_last_shared_place_place_exactly_one(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        $date = $this->fulfilmentDate();
+        $production = date('Y-m-d', strtotime("{$date} -1 day"));
+        CalendarDay::query()->create(['date' => $production])
+            ->capacities()->create(['category_id' => Category::query()->where('key', 'prajituri')->value('id'), 'capacity' => 1]);
+        $products = array_map(fn (string $key) => Product::factory()->box()->create(['category_id' => Category::query()->where('key', $key)->value('id')]), ['tarte', 'eclere']);
+        $customers = User::factory()->count(2)->create();
+
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$production]);
+        foreach ($products as $i => $product) {
+            $this->start($customers[$i]->id, $product->id, $date);
+        }
+
+        [$placed, $refused, $results] = $this->releaseTogether();
+
+        $this->assertCount(1, $placed, 'exactly one order is placed: '.json_encode($results));
+        $this->assertCount(1, $refused, json_encode($results));
+        $this->assertSame('full', $refused[0]['refused']);
+        $this->assertSame(1, DB::table('orders')->count());
+    }
+
     public function test_two_simultaneous_deliveries_for_the_last_place_of_a_window_place_exactly_one(): void
     {
         $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);

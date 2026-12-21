@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -27,6 +28,26 @@ class MigrationRollbackTest extends TestCase
         $this->assertSame(0, Artisan::call('migrate'), Artisan::output());
         foreach (self::TABLES as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing after migrating again");
+        }
+    }
+
+    public function test_a_shop_that_already_has_its_categories_gets_the_shared_limit(): void
+    {
+        $migration = ['--path' => 'database/migrations/2026_12_21_100002_share_capacity_between_categories.php'];
+        $this->assertSame(0, Artisan::call('migrate'));
+        $this->assertSame(0, Artisan::call('migrate:rollback', $migration), Artisan::output());
+        try {
+            foreach (['cake' => 'cake', 'prajituri' => 'box', 'tarte' => 'box', 'eclere' => 'box'] as $key => $unit) {
+                DB::table('categories')->insert(['key' => $key, 'unit' => $unit, 'default_capacity' => 50]);
+            }
+            $this->assertSame(0, Artisan::call('migrate', $migration), Artisan::output());
+
+            $boxes = DB::table('categories')->where('key', 'prajituri')->value('id');
+            $this->assertEquals(['cake' => null, 'prajituri' => null, 'tarte' => $boxes, 'eclere' => $boxes],
+                DB::table('categories')->pluck('capacity_category_id', 'key')->all());
+        } finally {
+            Artisan::call('migrate');
+            DB::table('categories')->delete();
         }
     }
 }
