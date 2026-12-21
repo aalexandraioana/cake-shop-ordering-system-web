@@ -321,7 +321,7 @@ describe('Changing an order (DS-cake-checkout, the "edit" states)', () => {
   })
 
   it('cannot give up while the changes are being saved', async () => {
-    let answer = (_: Response) => {}
+    let answer: (response: Response) => void = () => {}
     const { user } = open({ save: () => new Promise<Response>((resolve) => (answer = resolve)) })
     await user.click(await button())
     await waitFor(() => expect(screen.getByRole('button', { name: ro['edit.stop'] })).toBeDisabled())
@@ -389,7 +389,7 @@ describe('Changing an order (DS-cake-checkout, the "edit" states)', () => {
   it("opens the calendar on the month of the order's day", async () => {
     open({ open: () => json(200, { ...order, fulfilment_date: '2027-01-08' }) })
     await button()
-    expect(screen.getByText('Ianuarie 2027')).toBeInTheDocument()
+    expect(screen.getByText('ianuarie 2027')).toBeInTheDocument()
   })
 
   it('moves the focus to what happened: too late, and after giving up', async () => {

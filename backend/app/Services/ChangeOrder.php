@@ -67,7 +67,8 @@ class ChangeOrder
                 $before = $seen;
                 $changed = DB::transaction(function () use ($customer, $id, $data, $items, $fulfilment, $date, $paths, $place, $before, &$seen, &$old) {
                     CalendarDay::hold($before->production_date->toDateString(), CarbonImmutable::parse($date)->subDay()->toDateString());
-                    $seen = $customer->orders()->with('items.product.category')->lockForUpdate()->findOrFail($id);
+                    // Its lines too: a tick given meanwhile must be seen, or it would stay on a changed product.
+                    $seen = $customer->orders()->with(['items' => fn ($lines) => $lines->lockForUpdate()])->lockForUpdate()->findOrFail($id);
                     if (! $seen->canChange() || $this->moved($before, $seen)) {
                         return null;
                     }
@@ -148,7 +149,8 @@ class ChangeOrder
                 continue;
             }
             $line = $quote['lines'][$index] ?? new OrderItem;
-            $keepsPhoto = ($item['photo'] ?? null) === 'keep';
+            // Only a cake has a photo (D-010).
+            $keepsPhoto = ($item['photo'] ?? null) === 'keep' && isset($item['weight_g']);
             // Without its ticks: a changed product is made again as it is now.
             $line->forceFill($this->options($item) + [
                 'order_id' => $order->id,

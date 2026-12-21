@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ApiError, cancelOrder, myOrders, type MyOrder } from '../api'
 import { useBasket } from '../basket'
 import { formatDay } from '../dates'
@@ -33,6 +33,12 @@ export default function MyOrders() {
   const [cancelled, setCancelled] = useState<number | null>(null)
   const notice = useRef<HTMLParagraphElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
+
+  // Come here by giving up changes: the button pressed is gone.
+  const { focus } = (useLocation().state ?? {}) as { focus?: boolean }
+  useEffect(() => {
+    if (focus) title.current?.focus()
+  }, [focus])
 
   useEffect(() => {
     let live = true

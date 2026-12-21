@@ -105,6 +105,12 @@ class OrderController extends Controller
         // Before the fields are checked: nothing is said about someone else's order.
         $request->user()->orders()->findOrFail($id);
         $data = $this->sent($request, self::CHANGE_RULES);
+        foreach ($data['items'] as $index => $item) {
+            // Else the old photo would go with none in its place.
+            if (($item['photo'] ?? null) === 'new' && ! isset($data['photos'][$index])) {
+                throw ValidationException::withMessages(["photos.$index" => ['required']]);
+            }
+        }
 
         return $this->saved(fn () => $changes->change($request->user(), $id, $data, $data['items'], $data['photos'] ?? []), $feasibility);
     }

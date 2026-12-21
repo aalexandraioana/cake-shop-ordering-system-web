@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Fulfilment, OrderToChange } from './api'
 import { clearPhotos, deletePhoto, savePhoto } from './photos'
 
@@ -43,12 +43,16 @@ export interface OrderEdit {
   change_until: string
   /** The day it is still for, until the changes are saved. */
   fulfilment_date: string
+  /** The address it was placed with: left as it is, it is not checked again (D-008). */
+  address: string | null
   form: OrderForm
 }
 
 type LineOptions = Omit<BasketItem, 'key' | 'photo' | 'saved'>
 
 interface BasketState {
+  /** Says who logged in: changes begun by someone else at this browser are forgotten, their own go on. */
+  signIn: (userId: number) => void
   /** The lines of the order being changed, if there is one; otherwise the basket, which waits untouched meanwhile. */
   items: BasketItem[]
   editing: OrderEdit | null
@@ -56,6 +60,9 @@ interface BasketState {
   keepForm: (form: OrderForm) => void
   /** Forgets the changes, saved or given up, with their new photos; the basket comes back. */
   stopEditing: () => void
+  /** The changes are on their way to the server: they cannot be given up meanwhile. */
+  saving: boolean
+  setSaving: (saving: boolean) => void
   count: number
   /**
    * The one-time id of this order (C-007): sending again after no answer reuses it, so the order is not placed twice;
@@ -76,6 +83,8 @@ const EDIT_KEY = 'cake.edit.v1'
 const BasketContext = createContext<BasketState | null>(null)
 
 interface Edit {
+  /** Whose order it is: it holds an address and a phone, which nobody else may see. */
+  user: number
   order: OrderEdit
   items: BasketItem[]
 }
@@ -119,7 +128,11 @@ function store(items: BasketItem[]): string {
 
 export function BasketProvider({ children }: { children: ReactNode }) {
   const [basket, setItems] = useState(read)
-  const [edit, setEdit] = useState(readEdit)
+  const [stored, setEdit] = useState(readEdit)
+  const [user, setUser] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
+  const mine = (e: Edit | null) => (e !== null && e.user === user ? e : null)
+  const edit = mine(stored)
   const [requestId, setRequestId] = useState(readRequestId)
 
   // Another tab changed the basket: follow it, so every header shows the same count.
@@ -134,10 +147,10 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }, [])
 
   /** The lines now, of the order being changed or of the basket: from storage, as another tab may have changed them. */
-  const lines = () => readEdit()?.items ?? read()
+  const lines = () => mine(readEdit())?.items ?? read()
 
   function save(next: BasketItem[]) {
-    const current = readEdit()
+    const current = mine(readEdit())
     if (current) {
       saveEdit({ ...current, items: next })
       return
@@ -152,12 +165,15 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }
 
   function startEditing(order: OrderToChange) {
+    if (user === null) return
     stopEditing()
     saveEdit({
+      user,
       order: {
         id: order.id,
         change_until: order.change_until,
         fulfilment_date: order.fulfilment_date,
+        address: order.address,
         form: { fulfilment: order.fulfilment, date: order.fulfilment_date, address: order.address ?? '', phone: order.phone, recipient: order.recipient_name ?? '' },
       },
       items: order.items.map((item) => {
@@ -171,16 +187,29 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }
 
   function keepForm(form: OrderForm) {
-    const current = readEdit()
-    if (current) saveEdit({ ...current, order: { ...current.order, form } })
+    const current = mine(readEdit())
+    if (!current) return
+    try {
+      saveEdit({ ...current, order: { ...current.order, form } })
+    } catch {
+      // No room in the browser: the page still has the fields.
+    }
   }
 
-  function stopEditing() {
+  const stopEditing = useCallback(() => {
     const photos = readEdit()?.items.filter((line) => line.photo) ?? []
     localStorage.removeItem(EDIT_KEY)
     setEdit(null)
     for (const { key } of photos) deletePhoto(key).catch(() => {})
-  }
+  }, [])
+
+  const signIn = useCallback(
+    (userId: number) => {
+      if (readEdit()?.user !== userId) stopEditing()
+      setUser(userId)
+    },
+    [stopEditing],
+  )
 
   async function add(item: LineOptions, photo?: File) {
     const line: BasketItem = { key: crypto.randomUUID(), ...item }
@@ -231,7 +260,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }
 
   const items = edit?.items ?? basket
-  const value = { items, editing: edit?.order ?? null, count: items.length, requestId, startEditing, keepForm, stopEditing, add, update, remove, clear }
+  const value = { items, editing: edit?.order ?? null, count: items.length, requestId, signIn, saving, setSaving, startEditing, keepForm, stopEditing, add, update, remove, clear }
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>
 }
 

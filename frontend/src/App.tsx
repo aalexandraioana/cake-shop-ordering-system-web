@@ -35,19 +35,22 @@ type FromState = { from?: string } | null
 export default function App() {
   const { t } = useT()
   const navigate = useNavigate()
-  const { clear: clearBasket } = useBasket()
+  const { clear: clearBasket, signIn } = useBasket()
   const location = useLocation()
   const [session, setSession] = useState<Session>({ status: 'loading' })
   const [error, setError] = useState<ApiErrorKind | null>(null)
 
   useEffect(() => {
     me()
-      .then((user) => setSession(user ? { status: 'user', user } : { status: 'guest' }))
+      .then((user) => {
+        if (user) signIn(user.id)
+        setSession(user ? { status: 'user', user } : { status: 'guest' })
+      })
       .catch((e: unknown) => {
         setError(e instanceof ApiError ? e.kind : 'server')
         setSession({ status: 'guest' })
       })
-  }, [])
+  }, [signIn])
 
   if (session.status === 'loading') return (
       <p className="app-status" role="status">
@@ -61,12 +64,13 @@ export default function App() {
 
   function handleLogin(next: User) {
     setError(null)
+    signIn(next.id)
     setSession({ status: 'user', user: next })
   }
 
   // After login or sign-up: the page the guest was going to, if their role allows it, else their start page.
   const from = (location.state as FromState)?.from
-  const afterLogin = from && allows(from, viewer) ? from : startPath(viewer)
+  const afterLogin = from && allows(from.split('?')[0], viewer) ? from : startPath(viewer)
 
   function handleLogout() {
     // The next person at this browser must not find this customer's order (D-037).
@@ -78,7 +82,7 @@ export default function App() {
   // A page for other roles: a guest is asked to log in, anyone else goes to their own start page.
   function guard(route: AppRoute, page: ReactNode) {
     if (route.roles.includes(viewer)) return page
-    if (!user) return <Navigate to={LOGIN_PATH} replace state={{ from: location.pathname }} />
+    if (!user) return <Navigate to={LOGIN_PATH} replace state={{ from: location.pathname + location.search }} />
     return <Navigate to={startPath(viewer)} replace />
   }
 

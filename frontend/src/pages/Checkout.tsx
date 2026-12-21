@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type ReactNode, type Ref } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import {
   ApiError,
   catalog,
@@ -40,7 +40,7 @@ const PREVIEW_DELAY_MS = 600
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; catalog: Catalog }
 // `of`: the order it was asked for; after a change, the old answer no longer counts.
-type Quote = { of: string } & ({ preview: OrderPreview } | { gone: string[] } | { failed: true })
+type Quote = { of: string } & ({ preview: OrderPreview } | { gone: string[] } | { failed: true; stale?: boolean })
 type AddressState =
   | { status: 'idle' }
   | { status: 'checking'; text: string }
@@ -101,11 +101,21 @@ function unavailable(error: unknown, keys: string[]): string[] {
     .filter((key): key is string => key !== undefined)
 }
 
+/** A line the order no longer has: it was changed in another tab or on another device. */
+const isStale = (fields: object) => Object.keys(fields).some((field) => /^items\.\d+\.id$/.test(field))
+
 export default function Checkout() {
   const { editing, stopEditing } = useBasket()
   const [search] = useSearchParams()
   const [saved, setSaved] = useState<PlacedOrder | null>(null)
   const asked = Number(search.get(CHANGE_PARAM))
+  // Coming here again, as from the header, goes on to the basket.
+  const { key } = useLocation()
+  const [at, setAt] = useState(key)
+  if (at !== key) {
+    setAt(key)
+    setSaved(null)
+  }
 
   if (saved) return <Placed order={saved} changed />
   if (asked) return <OpenOrder key={asked} id={asked} />
@@ -123,12 +133,14 @@ export default function Checkout() {
 /** ?modifica=<number>, from "Comenzile mele": loads that order to be changed here, then shows it as the order. */
 function OpenOrder({ id }: { id: number }) {
   const { t } = useT()
-  const { editing, startEditing } = useBasket()
+  const { editing, startEditing, stopEditing } = useBasket()
   const navigate = useNavigate()
-  const [state, setState] = useState<'loading' | 'error' | 'late'>('loading')
+  const [state, setState] = useState<'loading' | 'error' | 'late' | 'missing'>('loading')
   const [attempt, setAttempt] = useState(0)
   // Changes already begun on this order go on.
   const begun = editing?.id === id
+  // Changes begun on another order would be lost: the customer says so first.
+  const other = editing && !begun ? editing.id : null
   const start = useRef(startEditing)
   useEffect(() => {
     start.current = startEditing
@@ -139,6 +151,7 @@ function OpenOrder({ id }: { id: number }) {
       navigate(BASKET_PATH, { replace: true })
       return
     }
+    if (other !== null) return
     let live = true
     orderToChange(id)
       .then((order) => {
@@ -146,20 +159,35 @@ function OpenOrder({ id }: { id: number }) {
         if (order.can_change) start.current(order)
         else setState('late')
       })
-      .catch(() => live && setState('error'))
+      .catch((e: unknown) => live && setState(e instanceof ApiError && e.status === 404 ? 'missing' : 'error'))
     return () => {
       live = false
     }
-  }, [id, begun, attempt, navigate])
+  }, [id, begun, other, attempt, navigate])
 
   return (
     <Shell order={id}>
-      {state === 'loading' && (
+      {other !== null && (
+        <div className="alert load" role="alert">
+          <span>
+            {t('edit.other_text', { old: String(other), n: String(id) })}
+            <br />
+            <Link className="arrow-link" to={BASKET_PATH}>
+              {t('edit.other_back', { n: String(other) })}
+            </Link>
+          </span>
+          <button className="arrow-link" type="button" onClick={stopEditing}>
+            {t('edit.other_open', { n: String(id) })}
+          </button>
+        </div>
+      )}
+      {other === null && state === 'loading' && (
         <p role="status" className="state">
           {t('app.loading')}
         </p>
       )}
-      {state === 'late' && <TooLate text="edit.late_text" />}
+      {state === 'late' && <TooLate text="edit.closed_text" />}
+      {state === 'missing' && <TooLate title="edit.missing_title" text="edit.missing_text" />}
       {state === 'error' && (
         <div className="alert load" role="alert">
           <span>{t('orders.load_error')}</span>
@@ -179,12 +207,15 @@ function OpenOrder({ id }: { id: number }) {
   )
 }
 
-function TooLate({ text }: { text: MessageKey }) {
+function TooLate({ title = 'edit.late_title', text }: { title?: MessageKey; text: MessageKey }) {
   const { t } = useT()
+  const alert = useRef<HTMLDivElement>(null)
+  // The button pressed is gone, or the fields are locked.
+  useEffect(() => alert.current?.focus(), [])
   return (
-    <div className="alert" role="alert">
+    <div className="alert" role="alert" tabIndex={-1} ref={alert}>
       <span>
-        <strong>{t('edit.late_title')}</strong>
+        <strong>{t(title)}</strong>
         {t(text)}
         <br />
         <Link className="arrow-link" to="/comenzile-mele">
@@ -198,7 +229,7 @@ function TooLate({ text }: { text: MessageKey }) {
 /** The order being built, or a placed one being changed: the same page, sent to its own address. */
 function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   const { t, lang } = useT()
-  const { items: lines, requestId, editing, keepForm, update, remove, clear } = useBasket()
+  const { items: lines, requestId, editing, setSaving, keepForm, update, remove, clear } = useBasket()
   const form = editing?.form
   const say = (key: MessageKey) => (editing && EDIT_TEXT[key]) || key
   const [load, setLoad] = useState<Load>({ status: 'loading' })
@@ -259,9 +290,10 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   // The address the order already has is checked once, to show the street it was found on.
   const opened = useRef(false)
   useEffect(() => {
-    if (opened.current || !form?.address) return
+    if (opened.current) return
+    // Once, whatever it was: an address typed later is checked when the field is left (C-005).
     opened.current = true
-    runCheck(form.address)
+    if (form?.address) runCheck(form.address)
   })
 
   // The fields can be focused only once they are enabled again, so after the render.
@@ -312,7 +344,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
             return
           }
           const off = unavailable(e, keys)
-          setQuote(off.length ? { of: asked, gone: off } : { of: asked, failed: true })
+          setQuote(off.length ? { of: asked, gone: off } : { of: asked, failed: true, stale: e instanceof ApiError && isStale(e.fields) })
         })
     }
     return () => {
@@ -332,6 +364,8 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   function runCheck(text: string) {
     const run = ++checking.current
     setCheck({ status: 'checking', text })
+    // The order's own address is not checked again on saving (D-008), so nothing is asked about it here.
+    const own = text === editing?.address
     const result = checkAddress(text).then<AddressState, AddressState>(
       (answer) => (answer.in_zone && answer.matched ? { status: 'ok', text, matched: answer.matched } : { status: 'outside', text }),
       (e: unknown) => {
@@ -340,9 +374,10 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
         return { status: notFound ? 'not_found' : 'down', text }
       },
     )
-    pending.current = result
-    result.then((state) => {
-      if (pending.current === result) pending.current = null
+    pending.current = own ? result.then((state) => (state.status === 'ok' ? state : { status: 'idle' })) : result
+    const latest = pending.current
+    latest.then((state) => {
+      if (pending.current === latest) pending.current = null
       if (run === checking.current) setCheck(state)
     })
   }
@@ -392,12 +427,14 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
     busy.current = true
     setRefusal(null)
     setSending(true)
+    setSaving(editing !== null)
     try {
       const order = unanswered ?? (await prepare())
       if (order) await send(order)
     } finally {
       busy.current = false
       setSending(false)
+      setSaving(false)
     }
   }
 
@@ -499,6 +536,11 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
       setRefusal({ title: unanswered ? undefined : say('checkout.not_sent'), text: t(`error.${kind}`) })
       return
     }
+    // The first try may have been saved, and this one compared with it.
+    if (editing && unanswered && status === 422) {
+      setRefusal({ text: t('edit.unknown_text') })
+      return
+    }
     setUnanswered(null)
 
     if (notFeasible) {
@@ -524,7 +566,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
       refusePhotos(photoKeys)
       return
     }
-    if (Object.keys(fields).some((field) => /^items\.\d+\.id$/.test(field))) {
+    if (isStale(fields)) {
       setRefusal({ title: say('checkout.not_sent'), text: t('edit.stale_text') })
       return
     }
@@ -556,10 +598,20 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
     return (
       <Shell>
         <div className="empty">
-          <p>{t('checkout.empty')}</p>
+          <p>{t(editing ? 'edit.empty_text' : 'checkout.empty')}</p>
           <Link className="arrow-link" to="/catalog">
             {t('checkout.empty_link')}
           </Link>
+        </div>
+      </Shell>
+    )
+  }
+
+  if (current && 'failed' in current && current.stale) {
+    return (
+      <Shell>
+        <div className="alert load" role="alert">
+          <span>{t('edit.stale_text')}</span>
         </div>
       </Shell>
     )
@@ -624,14 +676,14 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
               {t('checkout.products')}
             </legend>
             <ul className="items">
-              {lines.map((line) => {
+              {lines.map((line, i) => {
                 const product = gone.has(line.key) ? undefined : productOf(line)
                 const stays = !gone.has(line.key) && kept(line)
                 const boxesText = line.boxes !== undefined ? t(boxesKey(line.boxes), { n: String(line.boxes) }) : ''
                 const options =
                   line.boxes !== undefined
                     ? product
-                      ? `${t('catalog.per_100g', { price: formatLei(product.price_per_100g, lang) })} · ${t('products.box', { n: String(product.box_weight_g) })}`
+                      ? `${t('catalog.per_100g', { price: formatLei(priced?.[i]?.price_per_100g ?? product.price_per_100g, lang) })} · ${t('products.box', { n: String(product.box_weight_g) })}`
                       : boxesText
                     : [
                         formatKg(line.weight_g ?? 0, lang),
