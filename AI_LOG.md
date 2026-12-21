@@ -206,3 +206,75 @@ Unealta: Claude Code (prompt liber).
 Ce am cerut: mock-ul înainte de restul implementării.
 Ce am primit: un mock deja corectat. Claude găsise și reparase cinci probleme înainte să mi-l arate, printre care un buton „Salvează” la care se ajungea doar derulând până jos.
 Ce am făcut cu ea: l-am aprobat fără modificări. Problemele nu le-am găsit eu; contribuția mea a fost să cer mock-ul întâi, ca să văd pagina înainte să fie construită. 
+
+## 2026-12-16 · Verificarea adresei (plan 8, D-040, PR #28)
+Unealta: Claude Code (/plan, /build, apoi review pe PR).
+Ce am cerut: planul 8, verificarea adresei de livrare.
+Ce am primit: o căutare a adresei prin OpenStreetMap, apoi corecturile găsite la review.
+Ce am făcut cu ea: am acceptat verificarea, dar am limitat-o la stradă și localitate. Nu se verifică numărul casei din motive de securitate. 
+
+## 2026-12-16 · Plasarea comenzii, partea de server (plan 9a, D-037, PR #29)
+Unealta: Claude Code (/plan, /build, apoi review pe PR).
+Ce am cerut: planul 9, plasarea unei comenzi.
+Ce am primit: partea de server: pozele de referință sunt micșorate și păstrate private. După review au urmat corecturile.
+Ce am făcut cu ea: am aprobat-o. Planul a fost împărțit în partea de server (9a) și partea de ecran. Împărțirea am cerut-o eu, deoarece planurile aveau dimensiunea L și nu voi trimite spre /build decât planuri de dimensiuni mici sau medii.
+ 
+## 2026-12-20 · Stările finalizării comenzii
+Unealta: Claude Code (prompt liber).
+Ce am cerut: o listă a stărilor prin care trece finalizarea comenzii, cu capturi de ecran.
+Ce am primit: 17 stări, plus editarea unui tort deja pus în comandă.
+Ce am făcut cu ea: le-am aprobat pe toate, fără modificări. Am deschis mock-ul, stările mi s-au părut bine gândite și detaliate.
+ 
+## 2026-12-20 · Împărțirea planului 9b
+Unealta: Claude Code (/plan).
+Ce am cerut: împărțirea planului 9b în două, apoi și a lui 9c în două.
+Ce am primit: planurile 9b, 9c și 9d și o alegere despre pagina `/comanda`. În 9b sunt 19 teste noi: 17 au picat la început, iar 2 au trecut de la început, pentru că verifică doar că pagina obișnuită a tortului funcționează în continuare.
+Ce am făcut cu ea: am cerut eu împărțirile. La `/comanda` am acceptat recomandarea lui Claude: pagina rămâne „în pregătire” până la 9d.
+ 
+## 2026-12-20 · Textul din calendar pentru zilele pline (D-041)
+Unealta: Claude Code (/plan).
+Ce am cerut: nimic separat; a venit odată cu planul 9b.
+Ce am primit: propunerea ca un interval de livrare plin să afișeze „fără livrare”, nu „închis”, pentru că ridicarea din magazin poate fi încă posibilă.
+Ce am făcut cu ea: am aprobat-o așa cum a fost propusă, fiind de acord cu logica acesteia.
+ 
+## 2026-12-20 · Prețul pe cutie (plan 9c)
+Unealta: Claude Code (/plan).
+Ce am cerut: planul 9c.
+Ce am primit: semnalarea că mock-ul aprobat de mine afișa un preț pe cutie, pe care serverul nu îl trimite.
+Ce am făcut cu ea: am ales să se afișeze prețul pe 100 g și greutatea cutiei. Mock-ul pe care îl aprobasem contrazicea regula stabilită chiar de mine la D-032, că și cutiile se vând la 100 g, iar eu nu observasem.
+ 
+## 2026-12-20 · CI roșu pe PR #30
+Unealta: Claude Code (prompt liber).
+Ce am cerut: doar trimiterea codului și deschiderea PR-ului.
+Ce am primit: o alertă nouă de securitate pentru pachetul guzzle. Claude a actualizat pachetul fără să mă întrebe.
+Ce am făcut cu ea: încă nimic, PR-ul este deschis. Actualizarea a fost o modificare pe care nu am cerut-o, deși la 10 decembrie stabilisem ca implementarea să nu înceapă fără acordul meu. 
+
+## 2026-12-21 · Trimiterea comenzii (plan 9d, PR #32)
+Unealta: Claude Code (/plan).
+Ce am cerut: planul 9d, trimiterea comenzii, și unirea PR-ului.
+Ce am primit: implementarea și o întrebare înainte de a modifica un test existent, care se aștepta încă la vechea pagină „în pregătire”.
+Ce am făcut cu ea: am spus să se facă merge chiar dacă meniul din producție era încă gol. Am fost de acord cu schimbarea testului, pentru că pagina „în pregătire” urma oricum să dispară la 9d. Mi-a fost util că unealta a întrebat, în loc să schimbe singură un test care pica.
+ 
+## 2026-12-21 · Panoul de producție (plan 13, PR #33)
+Unealta: Claude Code (/plan).
+Ce am cerut: planul 13, panoul de producție pentru proprietar.
+Ce am primit: propunerea panoului și butonul „Anulează”.
+Ce am făcut cu ea: înainte să continui, m-am oprit și am întrebat ce era planul 10, pentru că nu îmi aminteam. Apoi am hotărât eu ce vede proprietarul la fiecare ridicare: numărul comenzii, numele, emailul, telefonul și produsele. Am aprobat și butonul „Anulează”. 
+ 
+## 2026-12-21 · „Comenzile mele”: regulile (plan 11)
+Unealta: Claude Code (/plan).
+Ce am cerut: regulile pentru pagina în care clientul își vede și își modifică comenzile.
+Ce am primit: patru recomandări: termenul până la care se poate modifica o comandă, momentul în care data se verifică din nou, păstrarea prețurilor de la plasarea comenzii și lipsa unei opțiuni de anulare a unei modificări (undo).
+Ce am făcut cu ea: le-am acceptat pe toate patru, fără modificări. Cel mai mult m-am gândit la momentul în care data se verifică din nou. 
+ 
+## 2026-12-21 · Review înainte de merge (PR #34)
+Unealta: Claude Code (cei trei agenți de review: performanță, securitate, SEO).
+Ce am cerut: am spus da la merge, dar am cerut întâi cele trei review-uri.
+Ce am primit: două probleme reale în codul scris de Claude: o comandă anulată putea apărea mai târziu drept „Comanda e confirmată”, iar mesajul „Comanda nu s-a anulat” putea fi fals dacă răspunsul serverului se pierdea pe drum. În total, șapte corecturi propuse.
+Ce am făcut cu ea: am aprobat toate cele șapte corecturi și abia apoi merge-ul. Fără review, ambele erori ar fi ajuns în producție și i-ar fi spus clientului ceva fals despre comanda lui.
+ 
+## 2026-12-21 · Unit, dar nu și publicat
+Unealta: Claude Code (prompt liber) și GitHub Actions.
+Ce am cerut: după merge-ul PR #34, am întrebat dacă aplicația e deja live.
+Ce am primit: explicația că testul de pe GitHub picase pentru că un port era deja ocupat pe mașina lor, deci deploy-ul fusese sărit. Claude a rulat din nou jobul eșuat, iar aplicația a ajuns live.
+Ce am făcut cu ea: am verificat în loc să presupun că un merge înseamnă automat o versiune publicată. Eroarea nu venea din codul nostru, ci din mașina GitHub, deci rularea din nou era soluția potrivită.
