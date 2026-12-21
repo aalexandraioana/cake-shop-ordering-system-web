@@ -381,3 +381,55 @@ export async function pickups(): Promise<TodaysPickups> {
 export async function savePickup(id: number, pickedUp: boolean): Promise<Pickup> {
   return (await (await put(`/api/pickups/${id}`, { picked_up: pickedUp })).json()) as Pickup
 }
+
+/** Where an order is (D-020). */
+export type OrderStatus =
+  | 'confirmed'
+  | 'in_production'
+  | 'on_the_way'
+  | 'delivered'
+  | 'ready_for_pickup'
+  | 'picked_up'
+  | 'unfulfilled'
+  | 'waiting_for_customer'
+  | 'cancelled'
+
+/** One of the customer's own orders (C-007), as it was placed. */
+export interface MyOrder {
+  id: number
+  status: OrderStatus
+  fulfilment: Fulfilment
+  fulfilment_date: string
+  from: string | null
+  to: string | null
+  /** Until when the shop hands orders over that day. */
+  pickup_until: string | null
+  address: string | null
+  phone: string
+  recipient_name: string | null
+  estimate: string
+  finished: boolean
+  /** The server decides: confirmed, and no later than `change_until` (D-008). */
+  can_change: boolean
+  change_until: string
+  items: {
+    name: string
+    weight_g: number | null
+    boxes: number | null
+    message: string | null
+    figurines: boolean
+    notes: string | null
+    photo: boolean
+    estimate: string
+  }[]
+}
+
+/** The orders to come, the nearest first, then the finished ones, the newest first. */
+export async function myOrders(): Promise<MyOrder[]> {
+  return ((await (await request('/api/orders')).json()) as { orders: MyOrder[] }).orders
+}
+
+/** Cancels an order; a 409 means it is too late. Sent again after no answer, it changes nothing. */
+export async function cancelOrder(id: number): Promise<MyOrder> {
+  return (await (await request(`/api/orders/${id}/cancel`, { method: 'POST' })).json()) as MyOrder
+}
