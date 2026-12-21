@@ -49,9 +49,9 @@
   /* capacity: number first, the bar only repeats it */
   .cap { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--space-3) var(--space-5); }
   @media (min-width: 600px) { .cap { grid-template-columns: repeat(2, 1fr); } }
-  .cap li { display: grid; gap: var(--space-1); }
+  .cap li { display: grid; gap: var(--space-1); align-content: space-between; }
   .cap .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
-  .cap .n { font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
+  .cap .n { white-space: nowrap; font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
   .cap .meter { height: 3px; background: var(--color-hairline); }
   .cap .meter span { display: block; height: 100%; background: var(--color-gold-strong); }
   .cap .full .n { color: var(--color-gold-strong); }
@@ -235,9 +235,8 @@
       </div>
       <ul class="cap label" aria-label="Capacitatea zilei">
         <li><div class="row"><span>Torturi</span><span class="n">14 / 20</span></div><div class="meter" aria-hidden="true"><span style="width:70%"></span></div></li>
-        <li><div class="row"><span>Prăjituri</span><span class="n">31 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:62%"></span></div></li>
-        <li><div class="row"><span>Tarte</span><span class="n">12 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:24%"></span></div></li>
-        <li class="full"><div class="row"><span>Eclere</span><span class="n">50 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:100%"></span></div></li>
+        <li class="full"><div class="row"><span>Platouri și cutii</span><span class="n">50 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:100%"></span></div></li>
+        <li><div class="row"><span>Sărățele</span><span class="n">12 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:24%"></span></div></li>
       </ul>
 
       <ul class="orders" data-day="today">
@@ -324,9 +323,8 @@
       </div>
       <ul class="cap label" aria-label="Capacitatea zilei">
         <li><div class="row"><span>Torturi</span><span class="n">6 / 20</span></div><div class="meter" aria-hidden="true"><span style="width:30%"></span></div></li>
-        <li><div class="row"><span>Prăjituri</span><span class="n">10 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:20%"></span></div></li>
-        <li><div class="row"><span>Tarte</span><span class="n">0 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:0%"></span></div></li>
-        <li><div class="row"><span>Eclere</span><span class="n">8 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:16%"></span></div></li>
+        <li><div class="row"><span>Platouri și cutii</span><span class="n">18 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:36%"></span></div></li>
+        <li><div class="row"><span>Sărățele</span><span class="n">0 / 50</span></div><div class="meter" aria-hidden="true"><span style="width:0%"></span></div></li>
       </ul>
       <ul class="orders" data-day="tomorrow">
         <li class="order on-scroll">

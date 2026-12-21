@@ -33,7 +33,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 9d | Tue 22 | **Checkout, sending:** the photos shrunk and sent with the order, the one-time id, a day that filled up, field errors, no answer, the confirmation; the other 7 states | M | M-01, M-02 | 9c | merged |
 | 10 | Thu 17 | **Emails:** mail setup; the confirmation email from the queue | S | M-07 | 9a, question 2 | TODO |
 | 11a | ‖ with 10 | **"Comenzile mele":** mock first; the list and cancelling | M | M-02 | 9d | merged |
-| 11b | after 11a | **Change an order:** in the checkout, checked again on the server | M | M-02 | 11a | built, not merged |
+| 11b | after 11a | **Change an order:** in the checkout, checked again on the server | M | M-02 | 11a | merged |
 | 12 | Fri 18 | **Owner calendar:** notice, busy, closed and no-delivery days, capacity per day | M | M-03 | 2 | TODO |
 | 13 | ‖ with 12 | **Production board:** today and tomorrow, the checklist, pickups (mock change) | M | M-04 | 9a, question 4 | merged |
 | 14 | Sat 19 | **Scheduled statuses:** "în producție" in the morning, "gata de ridicare", with their emails | S | M-07 | 10, 13, question 5 | TODO |
@@ -42,6 +42,8 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 17 | ‖ with 15 | **Reschedule proposals:** capacity lowered, day closed, no-delivery day, courier ill; accept or decline | M | W-05, W-06 | 11b, 12, question 3 | TODO |
 | 18 | Wed 23 | **Reports:** mock first; orders per product, load per day, deliveries on time | S | M-08 | 13, 16 | TODO |
 | 19 | ‖ with 18 | **Handover data and docs:** the `ORDERS.md` import, the 8 March simulation command, `docs/API.md`, the security checklist | M | DOD-01, DOD-05, H-02, CR-02 | Q-018, question 6 | TODO |
+| 20a | Mon 21 | **Shared daily limits and sărățele:** 50 boxes for prăjituri, tarts and eclairs together; sărățele with their own 50 | S | W-01, M-01 | 13 | built, not merged |
+| 20b | after 20a | **Single pieces:** mock first; a price per piece, 300 pieces a day in total | M | M-01, W-01 | 20a | TODO |
 
 Mocks still to draw and approve: reports (18).
 

@@ -47,10 +47,10 @@ _Avoid_: handover, dispatch
 **Unfulfilled delivery** (noun) — a delivery the courier could not complete; the customer can pick the order up at the shop that day, or the order ends (D-017) (_nelivrată_).
 _Avoid_: failed order, cancelled delivery
 
-**Capacity unit** (noun) — the measure of production effort a product consumes, counted per category: a cake of 1.5–4 kg is 1 cake whatever its weight, and a box of prăjituri, tarts or eclairs is 1 box (D-009).
+**Capacity unit** (noun) — the measure of production effort a product consumes, counted against a daily limit: a cake of 1.5–4 kg is 1 cake whatever its weight, and a box of prăjituri, tarts, eclairs or sărățele is 1 box (D-009).
 _Avoid_: slot, point, weight
 
-**Daily capacity** (noun) — the capacity units a category can produce on one production day; by default 20 cakes and 50 boxes of each other category (D-009).
+**Daily capacity** (noun) — the capacity units the shop can make on one production day; by default 20 cakes, 50 boxes of prăjituri, tarts and eclairs together, and 50 boxes of sărățele (D-009).
 _Avoid_: daily limit, quota
 
 **Closed day** (noun) — a day the owner closes the shop, with no production or fulfilment, such as the summer break, 1 December or Christmas (_zi liberă_).
