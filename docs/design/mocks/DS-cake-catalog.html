@@ -64,6 +64,12 @@
 
   footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
   footer .diamond { margin-bottom: var(--space-3); }
+  /* an order being changed (plan 11b): says so on every screen it passes through */
+  .editing { background: var(--color-surface-soft); }
+  .editing .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-6); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+  .editing p { flex: 1 1 260px; font: italic var(--text-lg) var(--font-display); }
+  .editing a, .editing button { display: inline-flex; align-items: center; min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -84,6 +90,8 @@
     </div>
   </div>
 </header>
+<!-- Plan 11b (DRAFT, to be approved): ?state=edit, the strip while an order already placed is being changed; the product pages show it too. -->
+<div class="editing" id="editing" role="region" aria-label="Comanda pe care o modifici" hidden><div class="wrap"><p>Modifici comanda nr. 128. Nimic nu se schimbă până nu salvezi.</p><a class="label" href="DS-cake-checkout.html?state=edit">Înapoi la comandă</a><button class="label" type="button">Renunță la modificări</button></div></div>
 
 <main class="wrap">
   <section class="hero">
@@ -146,6 +154,7 @@
   // Mock only: ?theme=dark for review and screenshots.
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  if (q.get('state') === 'edit') document.getElementById('editing').hidden = false;
   // Entrance on scroll, staggered by column.
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.15 });
   document.querySelectorAll('.on-scroll').forEach((el, i) => { el.style.setProperty('--d', (i % 3) * 0.12 + 's'); io.observe(el); });

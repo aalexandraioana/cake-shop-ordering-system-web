@@ -154,6 +154,14 @@
   .load { max-width: 640px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
   .arrow-link:is(button) { border: 0; padding: 0; background: none; cursor: pointer; }
 
+  /* an order being changed (plan 11b): says so on every screen it passes through */
+  .editing { background: var(--color-surface-soft); }
+  .editing .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-6); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+  .editing p { flex: 1 1 260px; font: italic var(--text-lg) var(--font-display); }
+  .editing a, .editing button { display: inline-flex; align-items: center; min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .item .kept { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }
+
   /* the order was placed */
   .placed { display: grid; gap: var(--space-5); max-width: 640px; padding: var(--space-7) 0 var(--space-8); }
   .placed .script { font-size: var(--text-script); }
@@ -188,6 +196,7 @@
     </div>
   </div>
 </header>
+<div class="editing" id="editing" role="region" aria-label="Comanda pe care o modifici" hidden><div class="wrap"><p>Modifici comanda nr. 128. Nimic nu se schimbă până nu salvezi.</p><button class="label" type="button">Renunță la modificări</button></div></div>
 
 <!-- The order (D-018): one or more products, one date and one delivery or pickup. The date must fit every product:
      the calendar shows only days with room for all of them (D-009), with the notice from the owner's settings (D-008).
@@ -197,7 +206,9 @@
      Products, prices and the box's price are placeholders (Q-017). States: the list at the bottom right, or ?state=<option>.
      Plan 9b (approved 2026-12-20): every state but "filled", "empty" and "error" is new; the sentence about changing or cancelling is out
      until "Comenzile mele" exists (plan 11); the calendar's legend says what each reason of C-007 means (D-041).
-     A box line shows the price per 100 g and the box weight, as the catalog does: the server gives no price per box (user, 2026-12-20, plan 9c). -->
+     A box line shows the price per 100 g and the box weight, as the catalog does: the server gives no price per box (user, 2026-12-20, plan 9c).
+     Plan 11b (DRAFT, to be approved): the "edit" states, an order already placed being changed here (D-018), until midnight before its
+     production day. Products left as they were keep their price, even when no longer sold (the user, 2026-12-21). -->
 <main class="wrap">
   <a class="back label" href="DS-cake-catalog.html">Catalog</a>
   <div class="page-head" id="head">
@@ -237,6 +248,7 @@
           <li class="item" id="it-cake"><div class="ph" aria-hidden="true"><div class="img"></div></div>
             <h3>Nume tort</h3>
             <p class="opts">2,0 kg · mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</p>
+            <p class="kept" id="cake-kept" hidden>Nu se mai vinde: îl poți păstra așa cum e, la prețul de atunci, sau îl poți elimina.</p>
             <p class="field-error" id="cake-error" hidden></p>
             <div class="acts"><a class="label" href="DS-cake-order.html">Modifică</a><button type="button" class="linkish label" data-rm="it-cake">Elimină</button></div></li>
           <li class="item" id="it-box"><div class="ph" aria-hidden="true"><div class="img"></div></div>
@@ -339,6 +351,12 @@
     <option value="no-answer">Fără răspuns</option>
     <option value="placed">Trimisă, livrare</option>
     <option value="placed-pickup">Trimisă, ridicare</option>
+    <option value="edit">Modificare: comanda deschisă</option>
+    <option value="edit-kept">Modificare: produs scos din vânzare</option>
+    <option value="edit-filled">Modificare: ziua s-a ocupat</option>
+    <option value="edit-late">Modificare: prea târziu între timp</option>
+    <option value="edit-no-answer">Modificare: fără răspuns</option>
+    <option value="edit-saved">Modificare: salvată</option>
   </select>
   <button type="button" id="theme">Light / Dark</button></div>
 <script>
@@ -438,7 +456,20 @@
       alertIn('send-alert', 'Nu am primit răspuns', 'S-ar putea ca trimiterea să fi reușit. Verifică internetul și apasă din nou: comanda nu se trimite de două ori.'); $('send').textContent = 'Trimite din nou'; },
     placed() { done('Livrare', 'joi, 10 decembrie, 12:00 – 15:00', 'Adresa', 'Str. Cetatii 10, Cisnadie', 'Plătești la livrare.'); },
     'placed-pickup'() { done('Ridicare', 'joi, 10 decembrie, 10:00 – 18:00', 'De unde', 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie', 'Plătești la ridicare.'); },
+    edit() { edit(); },
+    'edit-kept'() { edit(); show('cake-kept'); $('it-cake').querySelector('a').remove(); },
+    'edit-filled'() { edit(); full.push('2026-12-11'); picked = null; alertIn('date-alert', 'Ziua aleasă tocmai s-a ocupat', 'Vineri, 11 decembrie nu mai are loc. Modificările nu s-au salvat, iar comanda a rămas pentru joi, 10 decembrie. Cele mai apropiate zile libere:' + '<span class="free-days"><button type="button">duminică, 13 decembrie</button><button type="button">marți, 15 decembrie</button><button type="button">miercuri, 16 decembrie</button></span>'); },
+    'edit-late'() { edit(); document.querySelectorAll('fieldset').forEach(f => f.disabled = true); $('send').previousElementSibling.remove(); $('send').remove();
+      alertIn('send-alert', 'Comanda nu se mai poate modifica', 'Termenul a trecut între timp. Modificările nu s-au salvat, iar comanda a rămas cum era.<br><a class="arrow-link" href="DS-cake-my-orders.html">Comenzile mele</a>'); },
+    'edit-no-answer'() { edit(); document.querySelectorAll('fieldset').forEach(f => f.disabled = true);
+      alertIn('send-alert', 'Nu am primit răspuns', 'S-ar putea ca modificările să se fi salvat. Verifică internetul și apasă din nou: se salvează o singură dată.'); $('send').textContent = 'Salvează din nou'; },
+    'edit-saved'() { done('Livrare', 'vineri, 11 decembrie, 12:00 – 15:00', 'Adresa', 'Str. Cetatii 10, Cisnadie', 'Plătești la livrare.');
+      document.querySelector('#placed .script').textContent = 'gata'; document.querySelector('#placed h1').textContent = 'Modificările sunt salvate';
+      const a = document.querySelector('#placed .arrow-link'); a.textContent = 'Comenzile mele'; a.href = 'DS-cake-my-orders.html'; },
   }[state] || (() => {}))();
+  function edit() { fill(); show('editing'); $('count').textContent = '(2)'; document.querySelector('.back').textContent = 'Comenzile mele'; document.querySelector('.back').href = 'DS-cake-my-orders.html';
+    document.querySelector('#head .label').textContent = 'Comanda nr. 128'; document.querySelector('#head h1').textContent = 'Modifică comanda'; $('recipient').value = 'Nume Destinatar';
+    $('send').textContent = 'Salvează modificările'; $('send').insertAdjacentHTML('beforebegin', '<p class="note">Produsele pe care nu le schimbi păstrează prețul de atunci. Poți salva până marți, 8 decembrie, inclusiv.</p>'); }
   function done(howText, when, whereLabel, where, pay) { hide('co', 'head'); show('placed'); document.querySelector('.back').hidden = true; $('count').textContent = '(0)';
     $('placed-how').textContent = howText; $('placed-when').textContent = when; $('placed-where-t').textContent = whereLabel; $('placed-where').textContent = where;
     $('placed-note').textContent = pay + ' Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.'; }
