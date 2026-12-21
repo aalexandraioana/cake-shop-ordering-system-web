@@ -155,6 +155,7 @@ class ProductionApiTest extends TestCase
         $box = Product::factory()->box()->create();
         $this->order('2027-01-07', [], [[], [], ['product_id' => $box->id, 'weight_g' => null, 'boxes' => 4, 'units' => 4]]);
         $this->order('2027-01-07', ['status' => 'cancelled']);
+        DB::table('calendar_days')->insert(['date' => '2027-01-06']);
         DB::table('day_capacities')->insert([
             'date' => '2027-01-06', 'category_id' => Category::query()->where('key', 'cake')->value('id'), 'capacity' => 25,
         ]);

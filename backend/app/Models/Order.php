@@ -31,6 +31,8 @@ class Order extends Model
             'estimate' => 'decimal:2',
             'is_simulation' => 'boolean',
             'cancelled_at' => 'datetime',
+            'picked_up_at' => 'datetime',
+            'status_before_pickup' => OrderStatus::class,
         ];
     }
 
