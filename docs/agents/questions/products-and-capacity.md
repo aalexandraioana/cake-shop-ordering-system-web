@@ -48,10 +48,18 @@
 - **From the interview (2026-12-06, INTERVIEW.md):** Q5: "prajituri, tarte, eclere, dar si torturi si candy bar-uri"; "as adauga doar comenzi de produse rulate zilnic, nu comenzi pentru evenimente mari". Q6 (cake options): size from 1.5 kg, "Se poate adauga si un mesaj personalizat, eventual diverse figurine pentru copii".
 - **Interview detail (2026-12-06, relayed by the user 2026-12-07):** "only standard products, for candy bars and cakes for big events -> in-person/by phone ordering"; options: "cannot be chosen, maybe only a text box for observations, the recipes are standard".
 - **Interview detail 2 (2026-12-06, relayed by the user 2026-12-07):** a customer may upload a reference photo: "yes".
-- **Still needed:** the product list with photos and the price per 100 g of each; the weight of each box; the user will ask the shop.
+- **The menu (MENU.md, added by the user 2026-12-21, from the shop's printed menu):** 18 products with ingredients, weights and prices. Ten fit the site as it is and are on sale since 2026-12-21, on the user's request: the eight cakes (14.90 lei/100 g), Prăjituri de casă (13.90 lei/100 g, box of 1000 g) and Platou minitarte cu fructe (13.90 lei/100 g, box of 500 g, in tarts). The menu gives both box weights as approximate.
+- **Answers on the other eight (the user, 2026-12-21):**
+  - Platou eclere: 12 lei is for 100 g (box of 750 g). Platou asortat: in prăjituri, counted in its capacity (box of 1000 g). Both fit the site as it is.
+  - Mini pavlova, Choux à la crème, Mini amandine, Cannoli sicilian and Cake pops: "single pieces, they do not come in a box".
+  - Sărățele: "their own category, also rectifying the price: 16 lei/100g" (MENU.md has 17.2 lei/100 g).
+- **More answers (the user, 2026-12-21):** single pieces have their own daily limit, counted in pieces for all of them together, and no smallest number to order; Cannoli sicilian is four products, one per filling; sărățele: 50 boxes a day, like the other box categories.
+- **Numbers (the user, 2026-12-21):** single pieces: "approximately 300 of each" a day; the "(W)" after the price of Cake pops can be ignored; 50 boxes of sărățele a day is realistic.
+- **The daily limits, made clear (the user, 2026-12-21; replaces "300 of each"):** "shared cake limit max 20, platouri(boxes) - 50 boxes total, shared pool, saratele - 50 boxes and single pieces 300 pieces total, one shared pool". D-009 still says 50 boxes each of prăjituri, tarts and eclairs, and so does the code; changing it is a proposal in the plan.
+- **Still needed:** photos of the products.
 - **Partial answer (the user, 2026-12-13):** "for the boxes, the price is per 100 grams": a box of prăjituri, tarts or eclairs is priced per 100 g, like a cake. Recorded as D-032.
 - **Answer:** the site sells standard products only; no flavour or sponge options; every product has a notes field; a cake adds weight, message, figurines and an optional reference photo.
-- **Recorded as:** D-010 (scope); the menu is still needed
+- **Recorded as:** D-010 (scope), D-032 (boxes); single pieces and the sărățele category need a decision and a plan
 
 ## Q-018 · Can the shop give a real week of orders from its notebook, anonymized, for ORDERS.md?
 - **Status:** open
