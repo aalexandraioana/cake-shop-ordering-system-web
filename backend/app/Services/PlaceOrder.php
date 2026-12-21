@@ -6,7 +6,7 @@ use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Exceptions\AddressLookupFailed;
 use App\Exceptions\OrderNotFeasible;
-use App\Models\Geocode;
+use App\Models\CalendarDay;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
@@ -64,7 +64,7 @@ class PlaceOrder
         $production = CarbonImmutable::parse($date)->subDay()->toDateString();
 
         // Before the transaction: a new street may take seconds to look up.
-        $place = $fulfilment === Fulfilment::Delivery ? $this->inAZone((string) ($order['address'] ?? ''), $customer) : null;
+        $place = $fulfilment === Fulfilment::Delivery ? $this->addresses->inAZone((string) ($order['address'] ?? ''), $customer) : null;
 
         $paths = [];
         try {
@@ -74,10 +74,7 @@ class PlaceOrder
             }
 
             $placed = DB::transaction(function () use ($customer, $order, $items, $priced, $date, $production, $fulfilment, $place, $paths, $requestId) {
-                // Lock the production day (PATTERN-003): create its row if the day has none, then hold it.
-                $now = now();
-                DB::table('calendar_days')->insertOrIgnore(['date' => $production, 'created_at' => $now, 'updated_at' => $now]);
-                DB::table('calendar_days')->where('date', $production)->lockForUpdate()->first();
+                CalendarDay::hold($production);
 
                 // The same request may have been placed while this one waited for the lock.
                 $already = $this->alreadyPlaced($customer, $requestId);
@@ -128,13 +125,5 @@ class PlaceOrder
     private function alreadyPlaced(User $customer, ?string $requestId): ?Order
     {
         return $requestId === null ? null : $customer->orders()->with('items')->where('request_id', $requestId)->first();
-    }
-
-    /** @throws AddressLookupFailed also when the address is outside every zone (D-011, D-040) */
-    private function inAZone(string $address, User $customer): Geocode
-    {
-        $place = $this->addresses->find($address, $customer->id);
-
-        return $place->zone_id === null ? throw new AddressLookupFailed(AddressLookupFailed::OUTSIDE_ZONE) : $place;
     }
 }

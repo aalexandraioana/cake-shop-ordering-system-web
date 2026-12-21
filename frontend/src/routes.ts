@@ -16,6 +16,8 @@ export interface AppRoute {
 export const LOGIN_PATH = '/autentificare'
 export const SIGNUP_PATH = '/cont-nou'
 export const BASKET_PATH = '/comanda'
+/** /comanda?modifica=<number>: the placed order to change there (D-018). */
+export const CHANGE_PARAM = 'modifica'
 
 export const ROUTES: readonly AppRoute[] = [
   { path: '/catalog', title: 'nav.catalog', roles: ['guest', 'customer'], inNav: true },

@@ -28,9 +28,12 @@ Route::middleware('auth:sanctum')->group(function () {
 // A customer's delivery address (C-005); POST, so that addresses stay out of URLs and access logs.
 Route::post('/address-check', [AddressController::class, 'check'])->middleware(['auth:sanctum', 'role:customer', 'throttle:address']);
 
-// A customer's orders: "Comenzile mele", the preview and placing one (C-007).
+// A customer's orders: "Comenzile mele", the preview, placing one and changing it (C-007).
 Route::middleware(['auth:sanctum', 'role:customer'])->prefix('orders')->group(function () {
     Route::get('/', [MyOrdersController::class, 'index'])->middleware('throttle:my-orders');
+    Route::get('/{id}', [MyOrdersController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware('throttle:my-orders');
+    // POST, not PUT: PHP reads uploaded photos only from a POST.
+    Route::post('/{id}', [OrderController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware('throttle:order');
     Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
     Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
     Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');

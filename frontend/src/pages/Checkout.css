@@ -116,3 +116,4 @@
 .checkout-page .placed dd.sum { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
 .checkout-page .placed .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
 @media (max-width: 599px) { .checkout-page .placed dl { grid-template-columns: 1fr; gap: 0; } .checkout-page .placed dd { margin-bottom: var(--space-4); } .checkout-page .placed dd:last-child { margin-bottom: 0; } }
+.checkout-page .item .kept { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }

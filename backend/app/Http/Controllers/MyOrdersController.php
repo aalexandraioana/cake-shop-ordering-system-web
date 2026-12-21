@@ -29,6 +29,16 @@ class MyOrdersController extends Controller
         ], 200, self::NOT_STORED);
     }
 
+    /** One order, to be changed: its lines with their ids and products too. */
+    public function show(Request $request, int $id, Feasibility $feasibility): JsonResponse
+    {
+        $order = $request->user()->orders()->with($this->items())->findOrFail($id);
+        $presented = $this->present($order, $feasibility);
+        $lines = $order->items->map(fn (OrderItem $item, int $i) => $item->only(['id', 'product_id']) + $presented['items'][$i]);
+
+        return response()->json(['items' => $lines] + $presented, 200, self::NOT_STORED);
+    }
+
     public function cancel(Request $request, int $id, CancelOrder $orders, Feasibility $feasibility): JsonResponse
     {
         $order = $orders->cancel($request->user(), $id);

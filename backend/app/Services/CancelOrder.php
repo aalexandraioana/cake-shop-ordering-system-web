@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Models\CalendarDay;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -19,9 +20,7 @@ class CancelOrder
         $production = $customer->orders()->findOrFail($id)->production_date->toDateString();
 
         return DB::transaction(function () use ($customer, $id, $production) {
-            $now = now();
-            DB::table('calendar_days')->insertOrIgnore(['date' => $production, 'created_at' => $now, 'updated_at' => $now]);
-            DB::table('calendar_days')->where('date', $production)->lockForUpdate()->first();
+            CalendarDay::hold($production);
 
             $order = $customer->orders()->lockForUpdate()->findOrFail($id);
             if ($order->status === OrderStatus::Cancelled) {
@@ -31,7 +30,7 @@ class CancelOrder
                 return null;
             }
             // Without its one-time id, the same basket sent again is a new order, not this one (C-007).
-            $order->forceFill(['status' => OrderStatus::Cancelled, 'cancelled_at' => $now, 'request_id' => null])->save();
+            $order->forceFill(['status' => OrderStatus::Cancelled, 'cancelled_at' => now(), 'request_id' => null])->save();
 
             return $order;
         });

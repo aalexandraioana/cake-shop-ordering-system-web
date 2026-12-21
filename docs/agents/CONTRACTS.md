@@ -14,7 +14,7 @@
 - C-003 · Catalog API — the products on sale and the estimate of one item · provided
 - C-004 · Menu API — the owner's products, prices and photos · provided
 - C-005 · Address API — is an address in a delivery zone · provided
-- C-007 · Orders API — the preview, placing an order, a customer's own orders and cancelling one · provided
+- C-007 · Orders API — the preview, placing an order, a customer's own orders, changing and cancelling one · provided
 - C-008 · Production API — the board and the day's pickups · provided
 - C-006 · Nominatim — OpenStreetMap's address search · external
 
@@ -86,21 +86,24 @@
 - **Source:** user (plan 8 approved 2026-12-16) · confidence high
 - **Confirmed:** 2026-12-21
 
-### C-007 · Orders API — the preview, placing an order, a customer's own orders and cancelling one
+### C-007 · Orders API — the preview, placing an order, a customer's own orders, changing and cancelling one
 - **Status:** approved
-- **Interface:** HTTP, cookie session (D-004), customer only: `POST /api/orders/preview`, `POST /api/orders`, `GET /api/orders`, `POST /api/orders/{id}/cancel`
+- **Interface:** HTTP, cookie session (D-004), customer only: `POST /api/orders/preview`, `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `POST /api/orders/{id}`, `POST /api/orders/{id}/cancel`
 - **Consumers:** the React SPA's checkout (`frontend/src/pages/Checkout.tsx`) and "Comenzile mele" (`frontend/src/pages/MyOrders.tsx`), `scripts/test-photo-storage.sh`
 - **Shape:** an *item* is `{product_id, weight_g, figurines, message, notes}` (a cake) or `{product_id, boxes, notes}` (a box); numbers are JSON numbers. Errors are 422 `{message, errors: {field: [code]}}` with codes, as in C-002; an item's field is `items.<position>.<field>`.
   - `POST /api/orders/preview`, JSON `{fulfilment, items}` → 200 `{items: [{price_per_100g, extras, estimate}], estimate, days: [{date, reason, from, to}]}`. `fulfilment` is `delivery` or `pickup`; money is lei as in C-003; `days` are today and the next 60 days, each with the window or pickup hours (`"12:00"`, null on a Monday). `reason` is null when the order can be made for that day, else `too_soon`, `too_far`, `monday`, `closed`, `no_delivery`, `window_full` or `full`. Nothing is stored.
   - `POST /api/orders`, multipart: `order` is the JSON `{request_id, fulfilment, fulfilment_date, address, phone, recipient_name, items}`; `photos[<position>]` is the reference photo of the cake at that position in `items` → 201 `{id, status, fulfilment, fulfilment_date, from, to, address, estimate}`. The same `request_id` from the same customer → 200 with the order already placed, whatever the rest says, as long as its fields are valid: a changed order needs a new `request_id`. Cancelling an order frees its `request_id`, so the same request sent after that places a new order.
   - `GET /api/orders` → 200 `{orders: [order]}`, the customer's own only: those to come, the nearest first, then the finished ones, the newest first. An *order* is `{id, status, fulfilment, fulfilment_date, from, to, pickup_until, address, phone, recipient_name, estimate, finished, can_change, change_until, items: [{name, weight_g, boxes, message, figurines, notes, photo, estimate}]}`: `status` as in D-020; `finished` is delivered, picked up, cancelled or its day has passed (D-017); `can_change` is confirmed and today is not after `change_until`, the day before the production day (D-008); `photo` only says there is one.
-  - `POST /api/orders/{id}/cancel`, no body → 200 with the *order*, now `cancelled`; one already cancelled → 200, nothing changes. 409 `{message: "too_late"}` when `can_change` is false; 404 for an order that does not exist or is someone else's. Both answers with orders are `Cache-Control: private, no-store`.
+  - `GET /api/orders/{id}` → 200 with the *order*, to be changed: each of its items also has its `id` and `product_id`.
+  - `POST /api/orders/{id}` changes an order, multipart as for placing one, without `request_id`: `order` is the whole order as it should be. An item that is already in it has its `id`, and `photo`: `keep` (the photo on the server stays), `new` (it is in `photos[<position>]`) or null (none, or taken off); items left out are removed. → 200 `{id, status, fulfilment, fulfilment_date, from, to, address, estimate}`. An item left as it was keeps its price and ticks, even off sale; a changed or new one gets today's price and no ticks (D-018). The date is checked again only when the items, the date or `fulfilment` change, the address only when it is another one (D-008); the order's own units and delivery count as free. Sent again, it gives the same order. 409 `{message: "too_late"}` as for cancelling; 404 likewise; `items.N.id: item_id` when the line is not, or no longer, in this order, or is there twice.
+  - The preview of a change also takes `order_id`, and the items' `id` and `photo`; it answers for the order as it would be saved, and 409 `too_late` or 404 as above.
+  - `POST /api/orders/{id}/cancel`, no body → 200 with the *order*, now `cancelled`; one already cancelled → 200, nothing changes. 409 `{message: "too_late"}` when `can_change` is false; 404 for an order that does not exist or is someone else's. All answers with an *order* are `Cache-Control: private, no-store`.
   - Field codes: `required`, `invalid`, `max`, `phone` (not 10 to 15 digits, with spaces and a leading `+`), `not_found` and `outside_zone` (`address`), `unavailable` (`items.N.product_id`: not on sale), `cake_weight`, `box_count`, `box_options`, `photo_type`, `photo_size`, `photo_item` (`photos.N`: not a cake of this order).
   - A date that is not possible: 422 `{message: "not_feasible", errors: {fulfilment_date: [reason]}, categories, alternatives}`; for `full` and `window_full`, `alternatives` are the later possible dates and `categories` the full ones.
-  - 503 `{message: "unavailable"}`: the address could not be checked (C-005); nothing is saved, send it again later. 413: the photos together are over PHP's 8 MB. 401 | 403 | 429 (60 previews, 5 orders, 60 lists and 60 cancellations a minute per customer).
+  - 503 `{message: "unavailable"}`: the address could not be checked (C-005); nothing is saved, send it again later. 413: the photos together are over PHP's 8 MB. 401 | 403 | 429 (60 previews, 5 orders placed or changed, 60 lists or single orders and 60 cancellations a minute per customer).
 - **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, opened only by the staff through C-008.
-- **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Http/Controllers/MyOrdersController.php, backend/app/Services/PlaceOrder.php, backend/app/Services/CancelOrder.php, backend/tests/Feature/OrdersApiTest.php, backend/tests/Feature/MyOrdersApiTest.php
-- **Source:** user (plan 9 approved 2026-12-16; who opens the photos with plan 13, the list and cancelling with plan 11, 2026-12-21) · confidence high
+- **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Http/Controllers/MyOrdersController.php, backend/app/Services/PlaceOrder.php, backend/app/Services/ChangeOrder.php, backend/app/Services/CancelOrder.php, backend/tests/Feature/OrdersApiTest.php, backend/tests/Feature/MyOrdersApiTest.php, backend/tests/Feature/ChangeOrderApiTest.php
+- **Source:** user (plan 9 approved 2026-12-16; who opens the photos with plan 13, the list, changing and cancelling with plan 11, 2026-12-21) · confidence high
 - **Confirmed:** 2026-12-21
 
 ### C-008 · Production API — the board and the day's pickups

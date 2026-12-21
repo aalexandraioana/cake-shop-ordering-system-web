@@ -9,6 +9,7 @@ use App\Models\Geocode;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\PlaceOrder;
 use Database\Seeders\CategoriesSeeder;
 use Database\Seeders\ShopSettingsSeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -65,8 +66,13 @@ class SimultaneousOrdersTest extends TestCase
 
     private function start(int $userId, int $productId, string $date, string ...$more): void
     {
+        $this->startScript('place-order.php', (string) $userId, (string) $productId, $date, ...$more);
+    }
+
+    private function startScript(string $script, string ...$arguments): void
+    {
         $env = array_merge(getenv(), ['APP_ENV' => 'testing', 'DB_DATABASE' => DB::connection()->getDatabaseName(), 'LOG_CHANNEL' => 'null']);
-        $command = [PHP_BINARY, base_path('tests/Support/place-order.php'), (string) $userId, (string) $productId, $date, ...$more];
+        $command = [PHP_BINARY, base_path('tests/Support/'.$script), ...$arguments];
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, base_path(), $env);
         $this->assertIsResource($process, 'could not start a child process');
         $this->children[] = ['process' => $process, 'stdout' => $pipes[1], 'stderr' => $pipes[2]];
@@ -197,5 +203,72 @@ class SimultaneousOrdersTest extends TestCase
 
         $this->assertSame([['placed' => $first->id]], $placed);
         $this->assertSame(1, DB::table('orders')->count());
+    }
+
+    /** An order placed on $date by a new customer, through the service. */
+    private function placed(Product $product, string $date): Order
+    {
+        return app(PlaceOrder::class)->place(User::factory()->create(), ['fulfilment' => 'pickup', 'fulfilment_date' => $date, 'phone' => '0700000000'], [['product_id' => $product->id, 'weight_g' => 2000]]);
+    }
+
+    /** @return array{0: string, 1: string} two days of delivery or pickup, one after the other, with their notice */
+    private function twoDays(): array
+    {
+        $first = today()->addDays(4);
+        while ($first->isMonday() || $first->copy()->addDay()->isMonday()) {
+            $first->addDay();
+        }
+
+        return [$first->toDateString(), $first->copy()->addDay()->toDateString()];
+    }
+
+    public function test_a_change_and_a_new_order_for_the_last_cake_only_one_gets_it(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        [$first, $second] = $this->twoDays();
+        Category::query()->where('key', 'cake')->update(['default_capacity' => 1]);
+        $product = Product::factory()->create();
+        $order = $this->placed($product, $second);
+
+        // Both need the first day's production row, the earlier of the two the change holds.
+        $production = date('Y-m-d', strtotime("{$first} -1 day"));
+        CalendarDay::query()->firstOrCreate(['date' => $production]);
+        $other = User::factory()->create();
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$production]);
+        $this->startScript('change-order.php', (string) $order->id, $first);
+        $this->start($other->id, $product->id, $first);
+
+        [$placed, $refused, $results] = $this->releaseTogether();
+
+        $this->assertCount(1, $placed, json_encode($results));
+        $this->assertSame([['refused' => 'full', 'categories' => ['cake']]], $refused);
+        $this->assertSame(1, Order::query()->where('production_date', $production)->count());
+    }
+
+    public function test_two_orders_changing_days_with_each_other_do_not_block(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        [$first, $second] = $this->twoDays();
+        $product = Product::factory()->create();
+        $early = $this->placed($product, $first);
+        $late = $this->placed($product, $second);
+
+        // Held at the earlier day: a change that took the later one first would now hold it, and block the other.
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$early->production_date->toDateString()]);
+        $this->startScript('change-order.php', (string) $early->id, $second);
+        // First in the queue, so that the wrong order of locks would always end in a deadlock.
+        $deadline = microtime(true) + self::TIMEOUT;
+        while ($this->waitingOnALock() < 1) {
+            $this->assertLessThan($deadline, microtime(true), 'the first change never waited on the lock');
+            usleep(20_000);
+        }
+        $this->startScript('change-order.php', (string) $late->id, $first);
+
+        [$placed, , $results] = $this->releaseTogether();
+
+        $this->assertCount(2, $placed, json_encode($results));
+        $this->assertSame([$second, $first], [$early->fresh()->fulfilment_date->toDateString(), $late->fresh()->fulfilment_date->toDateString()]);
     }
 }

@@ -48,7 +48,9 @@ export default function Calendar({ days, waiting, paused = false, fulfilment, pi
     ) : null
   }
 
-  const month = view && view >= monthOf(first) && view <= monthOf(last) ? view : monthOf(first)
+  // At first, the month of the day already chosen.
+  const wanted = view ?? (picked && monthOf(picked))
+  const month = wanted && wanted >= monthOf(first) && wanted <= monthOf(last) ? wanted : monthOf(first)
   const byDate = new Map(days.map((d) => [d.date, d]))
   const none = days.every((d) => d.reason !== null)
   const greyed = waiting || paused

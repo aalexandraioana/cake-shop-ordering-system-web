@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\AddressLookupFailed;
 use App\Models\DeliveryZone;
 use App\Models\Geocode;
+use App\Models\User;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
@@ -196,5 +197,13 @@ class AddressLookup
     private function missingKey(string $query): string
     {
         return 'geocode-missing:'.sha1($query);
+    }
+
+    /** @throws AddressLookupFailed also when the address is outside every zone (D-011, D-040) */
+    public function inAZone(string $address, User $customer): Geocode
+    {
+        $place = $this->find($address, $customer->id);
+
+        return $place->zone_id === null ? throw new AddressLookupFailed(AddressLookupFailed::OUTSIDE_ZONE) : $place;
     }
 }

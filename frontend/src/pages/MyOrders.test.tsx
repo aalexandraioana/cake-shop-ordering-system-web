@@ -52,16 +52,22 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     expect(c.getByText('Ecler de test').parentElement).toHaveTextContent('Ecler de test, 2 cutii')
     expect(c.getByText('108,00 lei')).toBeInTheDocument()
     for (const text of ['Strada de probă 1, Sibiu', '0722 000 000', 'Ana', '≈ 393,00 lei']) expect(c.getByText(text)).toBeInTheDocument()
-    expect(c.getByText('O poți anula până marți, 22 decembrie, inclusiv.')).toBeInTheDocument()
+    expect(c.getByText('O poți modifica sau anula până marți, 22 decembrie, inclusiv.')).toBeInTheDocument()
   })
 
   it('says when it is too late, and offers nothing', async () => {
     render()
     await screen.findByText('Nr. 127')
-    expect(card(127).getByText('Nu se mai poate anula: a fost posibil până duminică, 20 decembrie, inclusiv.')).toBeInTheDocument()
+    expect(card(127).getByText('Nu se mai poate modifica sau anula: a fost posibil până duminică, 20 decembrie, inclusiv.')).toBeInTheDocument()
     expect(card(127).queryByRole('button')).not.toBeInTheDocument()
     expect(card(127).getByText(ro['checkout.shop'])).toBeInTheDocument()
     expect(card(127).queryByText(ro['checkout.recipient'])).not.toBeInTheDocument()
+  })
+
+  it('offers to change an order in the checkout, only while it can be changed', async () => {
+    render()
+    expect(await screen.findByRole('link', { name: 'Modifică comanda 128' })).toHaveAttribute('href', '/comanda?modifica=128')
+    expect(screen.getAllByRole('link', { name: /Modifică/ })).toHaveLength(1)
   })
 
   it('keeps finished orders apart, one line each', async () => {
@@ -83,7 +89,7 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     render([{ ...order, status, can_change: false }])
     expect(await screen.findByText(ro[`status.${status}`])).toBeInTheDocument()
     expect(screen.getByText(text)).toBeInTheDocument()
-    expect(screen.queryByText(/Nu se mai poate anula/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Nu se mai poate modifica sau anula/)).not.toBeInTheDocument()
   })
 
   it('invites to the catalog when there are no orders', async () => {
@@ -159,7 +165,7 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     expect(dialog.queryByRole('button', { name: ro['orders.cancel'] })).not.toBeInTheDocument()
     await user.click(dialog.getByRole('button', { name: ro['orders.close'] }))
     await waitFor(() => expect(card(128).queryByRole('button')).not.toBeInTheDocument())
-    expect(card(128).getByText(/Nu se mai poate anula/)).toBeInTheDocument()
+    expect(card(128).getByText(/Nu se mai poate modifica sau anula/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
   })
 

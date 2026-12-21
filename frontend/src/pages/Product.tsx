@@ -34,7 +34,7 @@ export default function Product() {
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const { t, lang } = useT()
-  const { items, add, update } = useBasket()
+  const { items, editing: placed, add, update } = useBasket()
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [weight, setWeight] = useState(2000)
@@ -82,7 +82,7 @@ export default function Product() {
     setMessage(editing.message ?? '')
     setFigurines(editing.figurines ?? false)
     setNotes(editing.notes ?? '')
-    setKeptPhoto(editing.photo ? { key: editing.key, name: '' } : null)
+    setKeptPhoto(editing.photo || editing.saved?.photo ? { key: editing.key, name: '' } : null)
   }
   useEffect(() => {
     if (!editKey || !editPhoto) return
@@ -176,7 +176,7 @@ export default function Product() {
     try {
       if (editing) {
         // A new photo replaces the old one; one taken off is deleted; otherwise it stays.
-        const photoChange = photo ?? (editing.photo && !keptPhoto ? null : undefined)
+        const photoChange = photo ?? ((editing.photo || editing.saved?.photo) && !keptPhoto ? null : undefined)
         await update(editing.key, { weight_g: weight, message, figurines, notes }, photoChange)
         navigate(BASKET_PATH)
         return
@@ -348,7 +348,7 @@ export default function Product() {
                 {added ? (
                   <div className="added" role="status">
                     <strong>{t('product.added')}</strong>
-                    <span>{t('product.added_text')}</span>
+                    <span>{t(placed ? 'edit.added_text' : 'product.added_text')}</span>
                     <span className="links">
                       <Link className="arrow-link" to={BASKET_PATH}>
                         {t('product.see_order')}
@@ -361,7 +361,7 @@ export default function Product() {
                 ) : editing ? (
                   <>
                     <button className="btn btn-primary" type="submit" disabled={adding}>
-                      {t('product.save')}
+                      {t(placed ? 'edit.keep_line' : 'product.save')}
                     </button>
                     <Link className="label cancel" to={BASKET_PATH}>
                       {t('product.cancel')}

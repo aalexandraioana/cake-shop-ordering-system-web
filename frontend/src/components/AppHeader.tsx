@@ -53,7 +53,10 @@ export default function AppHeader({ user, onLogout }: { user: User | null; onLog
   async function handleLogout() {
     setError(null)
     try {
-      await logout()
+      // A session that has already expired is logged out too: what this browser keeps must go all the same (D-037).
+      await logout().catch((e: unknown) => {
+        if (!(e instanceof ApiError && e.kind === 'unauthenticated')) throw e
+      })
       setOpen('none')
       onLogout()
     } catch (e) {

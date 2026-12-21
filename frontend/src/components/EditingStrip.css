@@ -1,0 +1,5 @@
+/* The strip of an order being changed, copied from docs/design/mocks/DS-cake-checkout.html (PATTERN-001). Tokens only. */
+.editing { background: var(--color-surface-soft); }
+.editing .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-6); padding-top: var(--space-2); padding-bottom: var(--space-2); }
+.editing p { flex: 1 1 260px; font: italic var(--text-lg) var(--font-display); }
+.editing a, .editing button { display: inline-flex; align-items: center; min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-text); text-decoration: underline; text-underline-offset: 3px; }
