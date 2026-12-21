@@ -82,7 +82,7 @@ export default function Product() {
     setMessage(editing.message ?? '')
     setFigurines(editing.figurines ?? false)
     setNotes(editing.notes ?? '')
-    setKeptPhoto(editing.photo ? { key: editing.key, name: '' } : null)
+    setKeptPhoto(editing.photo || editing.saved?.photo ? { key: editing.key, name: '' } : null)
   }
   useEffect(() => {
     if (!editKey || !editPhoto) return
@@ -176,7 +176,7 @@ export default function Product() {
     try {
       if (editing) {
         // A new photo replaces the old one; one taken off is deleted; otherwise it stays.
-        const photoChange = photo ?? (editing.photo && !keptPhoto ? null : undefined)
+        const photoChange = photo ?? ((editing.photo || editing.saved?.photo) && !keptPhoto ? null : undefined)
         await update(editing.key, { weight_g: weight, message, figurines, notes }, photoChange)
         navigate(BASKET_PATH)
         return

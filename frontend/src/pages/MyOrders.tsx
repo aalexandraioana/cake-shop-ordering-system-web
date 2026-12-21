@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError, cancelOrder, myOrders, type MyOrder } from '../api'
+import { useBasket } from '../basket'
 import { formatDay } from '../dates'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
 import { boxesKey, formatKg, formatLei } from '../money'
+import { BASKET_PATH, CHANGE_PARAM } from '../routes'
 import './Page.css'
 import './MyOrders.css'
 
@@ -21,9 +23,10 @@ const STATUS_TEXT: Partial<Record<MyOrder['status'], MessageKey>> = {
 }
 
 // Screen DS-cake-my-orders, built from its approved mock (docs/design/mocks/DS-cake-my-orders.html): the customer's own
-// orders (D-018, C-007), each cancelled until midnight before its production day (D-008). Changing one is plan 11b.
+// orders (D-018, C-007), each changed (in the checkout) or cancelled until midnight before its production day (D-008).
 export default function MyOrders() {
   const { t } = useT()
+  const { editing, stopEditing } = useBasket()
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [asking, setAsking] = useState<MyOrder | null>(null)
@@ -49,6 +52,8 @@ export default function MyOrders() {
   function done(order: MyOrder) {
     // First among the finished ones, where they look for it now; by date after the next load.
     setLoad((l) => (l.status === 'ok' ? { status: 'ok', orders: [order, ...l.orders.filter((o) => o.id !== order.id)] } : l))
+    // Changes begun and not saved are for an order that is no more.
+    if (editing?.id === order.id) stopEditing()
     setCancelled(order.id)
     setAsking(null)
   }
@@ -245,6 +250,9 @@ function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }
       {order.can_change ? (
         <div className="acts">
           <p className="until">{t('orders.until', until)}</p>
+          <Link className="btn btn-outline" to={`${BASKET_PATH}?${CHANGE_PARAM}=${n}`} aria-label={t('orders.change_label', { n })}>
+            {t('orders.change')}
+          </Link>
           <button className="linkish label" type="button" aria-label={t('orders.cancel_label', { n })} onClick={onCancel}>
             {t('orders.cancel')}
           </button>

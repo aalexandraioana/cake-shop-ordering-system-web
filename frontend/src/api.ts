@@ -245,9 +245,17 @@ export async function checkAddress(address: string): Promise<AddressCheck> {
 export type Fulfilment = 'delivery' | 'pickup'
 
 /** One line of an order as the server takes it (C-007). No price: the server sets it. */
-export type OrderItem =
-  | { product_id: number; weight_g: number; figurines: boolean; message: string | null; notes: string | null }
-  | { product_id: number; boxes: number; notes: string | null }
+export type OrderItem = ChangedLine &
+  (
+    | { product_id: number; weight_g: number; figurines: boolean; message: string | null; notes: string | null }
+    | { product_id: number; boxes: number; notes: string | null }
+  )
+
+/** Only when an order is changed: which of its lines this is, and whether its photo stays or comes with the request. */
+interface ChangedLine {
+  id?: number
+  photo?: 'keep' | 'new' | null
+}
 
 export type DayReason = 'too_soon' | 'too_far' | 'monday' | 'closed' | 'no_delivery' | 'window_full' | 'full'
 
@@ -266,7 +274,8 @@ export interface OrderPreview {
 }
 
 /** What the order would cost and the days it can be made for (C-007); nothing is stored. */
-export async function previewOrder(order: { fulfilment: Fulfilment; items: OrderItem[] }, signal?: AbortSignal): Promise<OrderPreview> {
+/** `order_id`: an order being changed, whose own place counts as free; a 409 means it is too late to change it. */
+export async function previewOrder(order: { order_id?: number; fulfilment: Fulfilment; items: OrderItem[] }, signal?: AbortSignal): Promise<OrderPreview> {
   const response = await request('/api/orders/preview', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -299,11 +308,23 @@ export interface PlacedOrder {
 }
 
 /** Places the order (C-007): the order as one JSON field, so numbers stay numbers, and each photo at its item's position. */
-export async function placeOrder(order: NewOrder, photos: Map<number, Blob>): Promise<PlacedOrder> {
+export function placeOrder(order: NewOrder, photos: Map<number, Blob>): Promise<PlacedOrder> {
+  return sendOrder('/api/orders', order, photos)
+}
+
+/** An order already placed, as it should be from now on (C-007). */
+export type ChangedOrder = Omit<NewOrder, 'request_id'>
+
+/** Changes an order; a 409 means it is too late. Sent again after no answer, it gives the same order. */
+export function changeOrder(id: number, order: ChangedOrder, photos: Map<number, Blob>): Promise<PlacedOrder> {
+  return sendOrder(`/api/orders/${id}`, order, photos)
+}
+
+async function sendOrder(path: string, order: ChangedOrder, photos: Map<number, Blob>): Promise<PlacedOrder> {
   const body = new FormData()
   body.append('order', JSON.stringify(order))
   for (const [position, photo] of photos) body.append(`photos[${position}]`, photo, 'photo.jpg')
-  return (await (await request('/api/orders', { method: 'POST', body })).json()) as PlacedOrder
+  return (await (await request(path, { method: 'POST', body })).json()) as PlacedOrder
 }
 
 /** The parts of a product ticked on the board; a part the product does not have stays false. */
@@ -432,4 +453,13 @@ export async function myOrders(): Promise<MyOrder[]> {
 /** Cancels an order; a 409 means it is too late. Sent again after no answer, it changes nothing. */
 export async function cancelOrder(id: number): Promise<MyOrder> {
   return (await (await request(`/api/orders/${id}/cancel`, { method: 'POST' })).json()) as MyOrder
+}
+
+/** One of the customer's orders, to be changed: its lines with their ids and products too (C-007). */
+export interface OrderToChange extends MyOrder {
+  items: (MyOrder['items'][number] & { id: number; product_id: number })[]
+}
+
+export async function orderToChange(id: number): Promise<OrderToChange> {
+  return (await (await request(`/api/orders/${id}`)).json()) as OrderToChange
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type ReactNode, type Ref } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import {
   ApiError,
   catalog,
+  changeOrder,
   checkAddress,
+  orderToChange,
   placeOrder,
   previewOrder,
   type Catalog,
@@ -23,11 +25,14 @@ import { bani, boxesKey, formatBani, formatKg, formatLei } from '../money'
 import { readPhoto } from '../photos'
 import { resizePhoto } from '../resizePhoto'
 import { useReveal } from '../reveal'
+import { BASKET_PATH, CHANGE_PARAM } from '../routes'
+import { untouched } from '../untouched'
 import Calendar from './Calendar'
 import './Checkout.css'
 import './Page.css'
 
 // Screen DS-cake-checkout, built from its approved mock: choosing, sending and the confirmation.
+// The same page changes an order already placed (D-018, the mock's "edit" states).
 // Prices and days come from the server's preview (C-007); the address is checked when the field is left (C-005).
 
 // The preview is asked once the customer stops changing the order (60 a minute per customer, C-007).
@@ -70,6 +75,23 @@ function orderItem(line: BasketItem): OrderItem {
   return { product_id: line.product_id, weight_g: line.weight_g ?? 0, figurines: line.figurines ?? false, message: line.message?.trim() || null, notes }
 }
 
+/** The same line in an order being changed: which one it was, and what happens to its photo (C-007). */
+function changedItem(line: BasketItem): OrderItem {
+  return { ...(line.saved && { id: line.saved.id }), ...orderItem(line), photo: line.photo ? 'new' : line.saved?.photo ? 'keep' : null }
+}
+
+/** What is said differently while a placed order is being changed. */
+const EDIT_TEXT: Partial<Record<MessageKey, MessageKey>> = {
+  'checkout.gone_text': 'edit.gone_text',
+  'checkout.not_sent': 'edit.not_saved',
+  'checkout.filled_text': 'edit.filled_text',
+  'checkout.day_gone_text': 'edit.day_gone_text',
+  'checkout.no_answer_text': 'edit.no_answer_text',
+  'checkout.send': 'edit.save',
+  'checkout.sending': 'edit.saving',
+  'checkout.send_again': 'edit.save_again',
+}
+
 /** The lines the server said are not on sale: `items.<position>.product_id: unavailable`. */
 function unavailable(error: unknown, keys: string[]): string[] {
   if (!(error instanceof ApiError) || error.status !== 422) return []
@@ -80,19 +102,116 @@ function unavailable(error: unknown, keys: string[]): string[] {
 }
 
 export default function Checkout() {
+  const { editing, stopEditing } = useBasket()
+  const [search] = useSearchParams()
+  const [saved, setSaved] = useState<PlacedOrder | null>(null)
+  const asked = Number(search.get(CHANGE_PARAM))
+
+  if (saved) return <Placed order={saved} changed />
+  if (asked) return <OpenOrder key={asked} id={asked} />
+  return (
+    <OrderForm
+      key={editing?.id ?? 'new'}
+      onChanged={(order) => {
+        setSaved(order)
+        stopEditing()
+      }}
+    />
+  )
+}
+
+/** ?modifica=<number>, from "Comenzile mele": loads that order to be changed here, then shows it as the order. */
+function OpenOrder({ id }: { id: number }) {
+  const { t } = useT()
+  const { editing, startEditing } = useBasket()
+  const navigate = useNavigate()
+  const [state, setState] = useState<'loading' | 'error' | 'late'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  // Changes already begun on this order go on.
+  const begun = editing?.id === id
+  const start = useRef(startEditing)
+  useEffect(() => {
+    start.current = startEditing
+  })
+
+  useEffect(() => {
+    if (begun) {
+      navigate(BASKET_PATH, { replace: true })
+      return
+    }
+    let live = true
+    orderToChange(id)
+      .then((order) => {
+        if (!live) return
+        if (order.can_change) start.current(order)
+        else setState('late')
+      })
+      .catch(() => live && setState('error'))
+    return () => {
+      live = false
+    }
+  }, [id, begun, attempt, navigate])
+
+  return (
+    <Shell order={id}>
+      {state === 'loading' && (
+        <p role="status" className="state">
+          {t('app.loading')}
+        </p>
+      )}
+      {state === 'late' && <TooLate text="edit.late_text" />}
+      {state === 'error' && (
+        <div className="alert load" role="alert">
+          <span>{t('orders.load_error')}</span>
+          <button
+            className="arrow-link"
+            type="button"
+            onClick={() => {
+              setState('loading')
+              setAttempt((a) => a + 1)
+            }}
+          >
+            {t('catalog.retry')}
+          </button>
+        </div>
+      )}
+    </Shell>
+  )
+}
+
+function TooLate({ text }: { text: MessageKey }) {
+  const { t } = useT()
+  return (
+    <div className="alert" role="alert">
+      <span>
+        <strong>{t('edit.late_title')}</strong>
+        {t(text)}
+        <br />
+        <Link className="arrow-link" to="/comenzile-mele">
+          {t('nav.orders')}
+        </Link>
+      </span>
+    </div>
+  )
+}
+
+/** The order being built, or a placed one being changed: the same page, sent to its own address. */
+function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   const { t, lang } = useT()
-  const { items: lines, requestId, update, remove, clear } = useBasket()
+  const { items: lines, requestId, editing, keepForm, update, remove, clear } = useBasket()
+  const form = editing?.form
+  const say = (key: MessageKey) => (editing && EDIT_TEXT[key]) || key
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [fulfilment, setFulfilment] = useState<Fulfilment>('delivery')
+  const [fulfilment, setFulfilment] = useState<Fulfilment>(form?.fulfilment ?? 'delivery')
   const [quote, setQuote] = useState<Quote | null>(null)
   // The last days the server gave, shown greyed while a newer answer is on its way.
   const [lastDays, setLastDays] = useState<OrderDay[] | null>(null)
-  const [picked, setPicked] = useState<string | null>(null)
-  const [address, setAddress] = useState('')
+  const [picked, setPicked] = useState<string | null>(form?.date ?? null)
+  const [address, setAddress] = useState(form?.address ?? '')
   const [check, setCheck] = useState<AddressState>({ status: 'idle' })
-  const [phone, setPhone] = useState('')
-  const [recipient, setRecipient] = useState('')
+  const [phone, setPhone] = useState(form?.phone ?? '')
+  const [recipient, setRecipient] = useState(form?.recipient ?? '')
   const [missing, setMissing] = useState<{ address?: boolean; phone?: boolean }>({})
   const [badPhotos, setBadPhotos] = useState<string[]>([])
   const [dateError, setDateError] = useState<DateError | null>(null)
@@ -101,6 +220,8 @@ export default function Checkout() {
   // Sent without an answer: it may have been saved, so only the very same order can be sent again (C-007).
   const [unanswered, setUnanswered] = useState<Sending | null>(null)
   const [placed, setPlaced] = useState<PlacedOrder | null>(null)
+  // The order's last day for changes passed meanwhile; `unknown`: an earlier try may have been saved.
+  const [late, setLate] = useState<'late' | 'unknown' | null>(null)
   const checking = useRef(0)
   /** The address check under way: the server refuses a second one from the same customer meanwhile (C-005). */
   const pending = useRef<Promise<AddressState> | null>(null)
@@ -125,14 +246,28 @@ export default function Checkout() {
     }
   }, [])
 
+  // Kept with the order being changed, for the way to the catalog and back.
+  const keep = useRef(keepForm)
+  useEffect(() => {
+    keep.current = keepForm
+  })
+  const changing = editing !== null
+  useEffect(() => {
+    if (changing) keep.current({ fulfilment, date: picked, address, phone, recipient })
+  }, [changing, fulfilment, picked, address, phone, recipient])
+
+  // The address the order already has is checked once, to show the street it was found on.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current || !form?.address) return
+    opened.current = true
+    runCheck(form.address)
+  })
+
   // The fields can be focused only once they are enabled again, so after the render.
   useEffect(() => {
     if (refusal?.focus) document.getElementById(refusal.focus)?.focus()
   }, [refusal])
-
-  useEffect(() => {
-    if (placed) document.getElementById('placed-title')?.focus()
-  }, [placed])
 
   const products = new Map<number, Product>(load.status === 'ok' ? load.catalog.products.map((p) => [p.id, p]) : [])
   const productOf = (line: BasketItem) => {
@@ -140,9 +275,11 @@ export default function Checkout() {
     // A line whose product changed unit is not on sale as it was chosen.
     return product && (product.unit === 'box') === (line.boxes !== undefined) ? product : undefined
   }
-  const offCatalog = load.status === 'ok' ? lines.filter((line) => !productOf(line)).map((l) => l.key) : []
+  // Left as it was ordered, a product no longer sold stays, at its price (D-018).
+  const kept = (line: BasketItem) => !productOf(line) && untouched(line)
+  const offCatalog = load.status === 'ok' ? lines.filter((line) => !productOf(line) && !kept(line)).map((l) => l.key) : []
   // What the preview is asked for, with the lines' keys (to mark the ones off sale) and the attempt (to ask again).
-  const asked = JSON.stringify({ order: { fulfilment, items: lines.map(orderItem) }, keys: lines.map((l) => l.key), attempt })
+  const asked = JSON.stringify({ order: { ...(editing && { order_id: editing.id }), fulfilment, items: lines.map(editing ? changedItem : orderItem) }, keys: lines.map((l) => l.key), attempt })
   const current = quote?.of === asked ? quote : null
   const gone = new Set([...offCatalog, ...(current && 'gone' in current ? current.gone : [])])
   const preview = current && 'preview' in current ? current.preview : null
@@ -153,7 +290,7 @@ export default function Checkout() {
   // The server's estimate and days for the order as it is now; a newer change cancels the older request.
   useEffect(() => {
     if (!canAsk) return
-    const { order, keys } = JSON.parse(asked) as { order: { fulfilment: Fulfilment; items: OrderItem[] }; keys: string[] }
+    const { order, keys } = JSON.parse(asked) as { order: { order_id?: number; fulfilment: Fulfilment; items: OrderItem[] }; keys: string[] }
     const controller = new AbortController()
     let timer = setTimeout(() => ask(true), PREVIEW_DELAY_MS)
     function ask(retry: boolean) {
@@ -168,6 +305,10 @@ export default function Checkout() {
           // At the limit (C-007): wait as long as the server says, then ask once more.
           if (retry && e instanceof ApiError && e.retryAfter) {
             timer = setTimeout(() => ask(false), e.retryAfter * 1000)
+            return
+          }
+          if (e instanceof ApiError && e.status === 409) {
+            setLate((l) => l ?? 'late')
             return
           }
           const off = unavailable(e, keys)
@@ -237,12 +378,12 @@ export default function Checkout() {
     const names = fields.map((f) => t(`checkout.field_${f}`))
     const list = new Intl.ListFormat(locale(lang), { type: 'conjunction' }).format(names)
     const FOCUS = { address: 'addr', phone: 'phone', date: 'date-alert' }
-    setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_fields', { fields: list }), focus: FOCUS[fields[0]] })
+    setRefusal({ title: say('checkout.not_sent'), text: t('checkout.check_fields', { fields: list }), focus: FOCUS[fields[0]] })
   }
 
   function refusePhotos(keys: string[]) {
     setBadPhotos(keys)
-    setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_photo'), focus: `edit-${keys[0]}` })
+    setRefusal({ title: say('checkout.not_sent'), text: t('checkout.check_photo'), focus: `edit-${keys[0]}` })
   }
 
   async function submit(event: FormEvent) {
@@ -265,7 +406,7 @@ export default function Checkout() {
     setBadPhotos([])
     setMissing({})
     if (gone.size) {
-      setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_product') })
+      setRefusal({ title: say('checkout.not_sent'), text: t('checkout.check_product') })
       return null
     }
     const text = address.trim()
@@ -314,7 +455,7 @@ export default function Checkout() {
         address: fulfilment === 'delivery' ? text : null,
         phone: phone.trim(),
         recipient_name: recipient.trim() || null,
-        items: lines.map(orderItem),
+        items: lines.map(editing ? changedItem : orderItem),
       },
       photos,
       keys: lines.map((l) => l.key),
@@ -323,6 +464,13 @@ export default function Checkout() {
 
   async function send(sent: Sending) {
     try {
+      if (editing) {
+        const { request_id: _, ...order } = sent.order
+        const answer = await changeOrder(editing.id, order, sent.photos)
+        // Left meanwhile: the changes stay, and saving them again gives this same order (C-007).
+        if (mounted.current) onChanged(answer)
+        return
+      }
       const answer = await placeOrder(sent.order, sent.photos)
       // Left meanwhile: the basket stays, and sending it again shows this same order (C-007).
       if (!mounted.current) return
@@ -338,13 +486,17 @@ export default function Checkout() {
     const { status, kind, fields, notFeasible } = error instanceof ApiError ? error : new ApiError('network', 0)
     if (status === 0 || (status >= 500 && status !== 503)) {
       setUnanswered(sent)
-      setRefusal({ title: 'checkout.no_answer_title', text: t('checkout.no_answer_text') })
+      setRefusal({ title: 'checkout.no_answer_title', text: t(say('checkout.no_answer_text')) })
+      return
+    }
+    if (status === 409) {
+      setLate(unanswered ? 'unknown' : 'late')
       return
     }
     // Only these two say that the order itself was looked at and is not saved; after an unanswered try, any other
     // refusal leaves that try's result unknown.
     if (status !== 422 && status !== 503) {
-      setRefusal({ title: unanswered ? undefined : 'checkout.not_sent', text: t(`error.${kind}`) })
+      setRefusal({ title: unanswered ? undefined : say('checkout.not_sent'), text: t(`error.${kind}`) })
       return
     }
     setUnanswered(null)
@@ -361,7 +513,7 @@ export default function Checkout() {
     const off = unavailable(error, sent.keys)
     if (off.length) {
       setQuote({ of: asked, gone: off })
-      setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_product') })
+      setRefusal({ title: say('checkout.not_sent'), text: t('checkout.check_product') })
       return
     }
     const photoKeys = Object.keys(fields)
@@ -370,6 +522,10 @@ export default function Checkout() {
       .filter((key) => key !== undefined)
     if (photoKeys.length) {
       refusePhotos(photoKeys)
+      return
+    }
+    if (Object.keys(fields).some((field) => /^items\.\d+\.id$/.test(field))) {
+      setRefusal({ title: say('checkout.not_sent'), text: t('edit.stale_text') })
       return
     }
     const wrong: Field[] = []
@@ -391,7 +547,7 @@ export default function Checkout() {
       wrong.push('date')
     }
     if (wrong.length) refuse(wrong)
-    else setRefusal({ title: 'checkout.not_sent', text: t('error.server') })
+    else setRefusal({ title: say('checkout.not_sent'), text: t('error.server') })
   }
 
   if (placed) return <Placed order={placed} />
@@ -447,7 +603,7 @@ export default function Checkout() {
   const money = (b: number) => t('product.lei', { amount: formatBani(b, lang) })
   const priced = preview && lines.length === preview.items.length ? preview.items : null
   const total = priced && preview ? `≈ ${money(bani(preview.estimate))}` : gone.size || failed ? '≈ — lei' : '≈ … lei'
-  const locked = sending || unanswered !== null
+  const locked = sending || unanswered !== null || late !== null
   const addressError = check.status === 'outside' || check.status === 'not_found' || check.status === 'down'
   const addressNote = missing.address ? 'addr-missing' : check.status === 'idle' ? 'addr-hint' : check.status === 'checking' ? 'addr-wait' : check.status === 'ok' ? 'addr-ok' : 'addr-error'
   const ERROR_TEXT = {
@@ -470,6 +626,7 @@ export default function Checkout() {
             <ul className="items">
               {lines.map((line) => {
                 const product = gone.has(line.key) ? undefined : productOf(line)
+                const stays = !gone.has(line.key) && kept(line)
                 const boxesText = line.boxes !== undefined ? t(boxesKey(line.boxes), { n: String(line.boxes) }) : ''
                 const options =
                   line.boxes !== undefined
@@ -480,21 +637,22 @@ export default function Checkout() {
                         formatKg(line.weight_g ?? 0, lang),
                         line.message && t('checkout.opt_message', { message: line.message }),
                         line.figurines && t('checkout.opt_figurines'),
-                        line.photo && t('checkout.opt_photo'),
+                        (line.photo || line.saved?.photo) && t('checkout.opt_photo'),
                       ]
                         .filter(Boolean)
                         .join(' · ')
                 return (
-                  <li key={line.key} className={`item${product ? '' : ' gone'}`}>
+                  <li key={line.key} className={`item${product || stays ? '' : ' gone'}`}>
                     <div className="ph" aria-hidden="true">
                       {product?.photo_url ? <img className="img" src={product.photo_url} alt="" /> : <div className="img" />}
                     </div>
-                    {product ? <h3 lang="ro">{product.name}</h3> : <h3>{t('checkout.gone_title')}</h3>}
+                    {product || stays ? <h3 lang="ro">{product?.name ?? line.saved?.name}</h3> : <h3>{t('checkout.gone_title')}</h3>}
                     <p className="opts">{options}</p>
-                    {!product && (
+                    {stays && <p className="kept">{t('edit.kept')}</p>}
+                    {!product && !stays && (
                       <p className="field-error">
                         <strong>{t('checkout.gone_error')}</strong>
-                        {t('checkout.gone_text')}
+                        {t(say('checkout.gone_text'))}
                       </p>
                     )}
                     {product && badPhotos.includes(line.key) && (
@@ -658,10 +816,10 @@ export default function Checkout() {
                     {t(dateError.reason === 'filled' ? 'checkout.filled_title' : dateError.reason === 'gone' ? 'checkout.day_gone_title' : 'checkout.date')}
                   </strong>
                   {dateError.reason === 'missing' && t('checkout.date_missing')}
-                  {dateError.reason === 'gone' && t('checkout.day_gone_text')}
+                  {dateError.reason === 'gone' && t(say('checkout.day_gone_text'))}
                   {dateError.reason === 'filled' && (
                     <>
-                      {t('checkout.filled_text', { day: sentence(formatDay(dateError.day, lang)) })}
+                      {t(say('checkout.filled_text'), { day: sentence(formatDay(dateError.day, lang)), old: editing ? formatDay(editing.fulfilment_date, lang) : '' })}
                       {dateError.days.length > 0 && (
                         <>
                           {' '}
@@ -682,7 +840,7 @@ export default function Checkout() {
             )}
             <Calendar
               days={preview?.days ?? lastDays}
-              waiting={!preview && gone.size === 0}
+              waiting={!preview && gone.size === 0 && !late}
               paused={gone.size > 0}
               fulfilment={fulfilment}
               picked={picked}
@@ -698,16 +856,17 @@ export default function Checkout() {
           <dl aria-busy={!preview}>
             {lines.map((line, i) => {
               const product = gone.has(line.key) ? undefined : productOf(line)
-              if (!product) return null
+              const name = product?.name ?? (!gone.has(line.key) && kept(line) ? line.saved?.name : undefined)
+              if (name === undefined) return null
               const est = priced?.[i]
               if (line.boxes !== undefined) {
                 return [
-                  <dt key={`${line.key}-t`}>{t('product.line_box', { name: product.name, boxes: t(boxesKey(line.boxes), { n: String(line.boxes) }) })}</dt>,
+                  <dt key={`${line.key}-t`}>{t('product.line_box', { name, boxes: t(boxesKey(line.boxes), { n: String(line.boxes) }) })}</dt>,
                   <dd key={`${line.key}-d`}>{est ? money(bani(est.estimate)) : '— lei'}</dd>,
                 ]
               }
               return [
-                <dt key={`${line.key}-t`}>{t('checkout.line_cake', { name: product.name, weight: formatKg(line.weight_g ?? 0, lang) })}</dt>,
+                <dt key={`${line.key}-t`}>{t('checkout.line_cake', { name, weight: formatKg(line.weight_g ?? 0, lang) })}</dt>,
                 <dd key={`${line.key}-d`}>{est ? money(bani(est.estimate) - bani(est.extras)) : '— lei'}</dd>,
                 line.figurines && <dt key={`${line.key}-ft`}>{t('product.figurines')}</dt>,
                 line.figurines && <dd key={`${line.key}-fd`}>{est ? money(bani(est.extras)) : '— lei'}</dd>,
@@ -719,7 +878,9 @@ export default function Checkout() {
             <dd className="total">{total}</dd>
           </dl>
           <p className="note">{t('checkout.note')}</p>
-          {refusal?.text && (
+          {editing && !late && <p className="note">{t('edit.note', { day: formatDay(editing.change_until, lang) })}</p>}
+          {late && <TooLate text={late === 'unknown' ? 'edit.late_unknown_text' : 'edit.late_text'} />}
+          {!late && refusal?.text && (
             <div className="alert" role="alert">
               <span>
                 {refusal.title && <strong>{t(refusal.title)}</strong>}
@@ -728,9 +889,11 @@ export default function Checkout() {
             </div>
           )}
           {/* An order is sent only with its estimate on the screen; a product off sale is said on submit. */}
-          <button className="btn btn-primary" type="submit" disabled={sending || (!unanswered && !preview && gone.size === 0)}>
-            {t(sending ? 'checkout.sending' : unanswered ? 'checkout.send_again' : 'checkout.send')}
-          </button>
+          {!late && (
+            <button className="btn btn-primary" type="submit" disabled={sending || (!unanswered && !preview && gone.size === 0)}>
+              {t(say(sending ? 'checkout.sending' : unanswered ? 'checkout.send_again' : 'checkout.send'))}
+            </button>
+          )}
           {sending && (
             <p className="note" role="status">
               {t('checkout.send_wait')}
@@ -745,19 +908,20 @@ export default function Checkout() {
 /** "joi, 10 decembrie" → "Joi, 10 decembrie", at the start of a sentence. */
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** The order was placed: what the server saved, never what the form says. */
-function Placed({ order }: { order: PlacedOrder }) {
+/** The order was placed, or changed: what the server saved, never what the form says. */
+function Placed({ order, changed = false }: { order: PlacedOrder; changed?: boolean }) {
   const { t, lang } = useT()
+  useEffect(() => document.getElementById('placed-title')?.focus(), [])
   const delivery = order.fulfilment === 'delivery'
   const day = formatDay(order.fulfilment_date, lang)
   return (
     <Shell bare>
       <section className="placed">
         <span className="script write" aria-hidden="true">
-          {t('checkout.placed_script')}
+          {t(changed ? 'edit.saved_script' : 'checkout.placed_script')}
         </span>
         <h1 className="caps" id="placed-title" tabIndex={-1}>
-          {t('checkout.placed_title')}
+          {t(changed ? 'edit.saved_title' : 'checkout.placed_title')}
         </h1>
         <div className="diamond" aria-hidden="true">
           ◆
@@ -773,28 +937,33 @@ function Placed({ order }: { order: PlacedOrder }) {
           <dd className="sum">≈ {t('product.lei', { amount: formatBani(bani(order.estimate), lang) })}</dd>
         </dl>
         <p className="note">{t(delivery ? 'checkout.placed_note_delivery' : 'checkout.placed_note_pickup')}</p>
-        <Link className="arrow-link" to="/catalog">
-          {t('checkout.placed_back')}
+        <Link className="arrow-link" to={changed ? '/comenzile-mele' : '/catalog'}>
+          {t(changed ? 'nav.orders' : 'checkout.placed_back')}
         </Link>
       </section>
     </Shell>
   )
 }
 
-/** The page around every state: back to the catalog, the heading (not when `bare`), the footer. */
-function Shell({ children, pageRef, bare = false }: { children: ReactNode; pageRef?: Ref<HTMLDivElement>; bare?: boolean }) {
+/**
+ * The page around every state: the way back, the heading (not when `bare`), the footer. `order`: the placed order being
+ * opened; once open, it is the one being changed.
+ */
+function Shell({ children, pageRef, bare = false, order }: { children: ReactNode; pageRef?: Ref<HTMLDivElement>; bare?: boolean; order?: number }) {
   const { t } = useT()
+  const { editing } = useBasket()
+  const changing = order ?? editing?.id
   return (
     <div className="checkout-page" ref={pageRef}>
       <main className="wrap">
         {!bare && (
           <>
-            <Link className="back label" to="/catalog">
-              {t('nav.catalog')}
+            <Link className="back label" to={changing ? '/comenzile-mele' : '/catalog'}>
+              {t(changing ? 'nav.orders' : 'nav.catalog')}
             </Link>
             <div className="page-head">
-              <span className="label kicker rise">{t('checkout.kicker')}</span>
-              <h1 className="caps rise">{t('checkout.title')}</h1>
+              <span className="label kicker rise">{changing ? t('edit.kicker', { n: String(changing) }) : t('checkout.kicker')}</span>
+              <h1 className="caps rise">{t(changing ? 'edit.title' : 'checkout.title')}</h1>
               <div className="diamond grow" aria-hidden="true">
                 ◆
               </div>

@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react
 import { ApiError, me, type ApiErrorKind, type User } from './api'
 import { useBasket } from './basket'
 import AppHeader from './components/AppHeader'
+import EditingStrip from './components/EditingStrip'
 import { useT } from './i18n'
 import Catalog from './pages/Catalog'
 import Checkout from './pages/Checkout'
@@ -119,6 +120,7 @@ export default function App() {
         element={
           <>
             <AppHeader user={user} onLogout={handleLogout} />
+            {viewer === 'customer' && <EditingStrip />}
             {alert}
             <Outlet />
           </>

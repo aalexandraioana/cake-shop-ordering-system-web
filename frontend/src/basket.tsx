@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { Fulfilment, OrderToChange } from './api'
 import { clearPhotos, deletePhoto, savePhoto } from './photos'
 
 // The order being built, kept in this browser until it is sent (D-018): one line per "Adaugă în comandă".
@@ -13,12 +14,48 @@ export interface BasketItem {
   notes?: string
   /** The line's reference photo waits in IndexedDB under `key` (D-037). */
   photo?: boolean
+  /** The line of a placed order this is, while that order is being changed. */
+  saved?: SavedLine
 }
 
-type LineOptions = Omit<BasketItem, 'key' | 'photo'>
+interface SavedLine {
+  id: number
+  /** The product may no longer be in the catalog. */
+  name: string
+  /** Its photo stays on the server, until another is picked or it is taken off. */
+  photo: boolean
+  /** As it was ordered: a line left like this keeps its price (D-018). */
+  was: Pick<BasketItem, 'weight_g' | 'boxes' | 'message' | 'figurines' | 'notes' | 'photo'>
+}
+
+/** What the checkout's fields hold, kept while the customer looks for products to add. */
+export interface OrderForm {
+  fulfilment: Fulfilment
+  date: string | null
+  address: string
+  phone: string
+  recipient: string
+}
+
+/** A placed order being changed (D-018). */
+export interface OrderEdit {
+  id: number
+  change_until: string
+  /** The day it is still for, until the changes are saved. */
+  fulfilment_date: string
+  form: OrderForm
+}
+
+type LineOptions = Omit<BasketItem, 'key' | 'photo' | 'saved'>
 
 interface BasketState {
+  /** The lines of the order being changed, if there is one; otherwise the basket, which waits untouched meanwhile. */
   items: BasketItem[]
+  editing: OrderEdit | null
+  startEditing: (order: OrderToChange) => void
+  keepForm: (form: OrderForm) => void
+  /** Forgets the changes, saved or given up, with their new photos; the basket comes back. */
+  stopEditing: () => void
   count: number
   /**
    * The one-time id of this order (C-007): sending again after no answer reuses it, so the order is not placed twice;
@@ -29,13 +66,27 @@ interface BasketState {
   /** Changes a line in place. `photo`: a File replaces the line's photo, null takes it off, undefined keeps it. */
   update: (key: string, changes: Partial<LineOptions>, photo?: File | null) => Promise<void>
   remove: (key: string) => void
-  /** Empties the basket and deletes its photos: at logout (D-037) and once the order is placed. */
+  /** Empties the basket, forgets an order being changed and deletes their photos: at logout (D-037) and once the order is placed. */
   clear: () => void
 }
 
 const STORAGE_KEY = 'cake.basket.v1'
 const REQUEST_KEY = 'cake.basket.request.v1'
+const EDIT_KEY = 'cake.edit.v1'
 const BasketContext = createContext<BasketState | null>(null)
+
+interface Edit {
+  order: OrderEdit
+  items: BasketItem[]
+}
+
+function readEdit(): Edit | null {
+  try {
+    return JSON.parse(localStorage.getItem(EDIT_KEY) ?? 'null') as Edit | null
+  } catch {
+    return null
+  }
+}
 
 function read(): BasketItem[] {
   try {
@@ -67,7 +118,8 @@ function store(items: BasketItem[]): string {
 }
 
 export function BasketProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState(read)
+  const [basket, setItems] = useState(read)
+  const [edit, setEdit] = useState(readEdit)
   const [requestId, setRequestId] = useState(readRequestId)
 
   // Another tab changed the basket: follow it, so every header shows the same count.
@@ -75,14 +127,59 @@ export function BasketProvider({ children }: { children: ReactNode }) {
     function onStorage(event: StorageEvent) {
       if (event.key === STORAGE_KEY) setItems(read())
       if (event.key === REQUEST_KEY) setRequestId(readRequestId())
+      if (event.key === EDIT_KEY) setEdit(readEdit())
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
+  /** The lines now, of the order being changed or of the basket: from storage, as another tab may have changed them. */
+  const lines = () => readEdit()?.items ?? read()
+
   function save(next: BasketItem[]) {
+    const current = readEdit()
+    if (current) {
+      saveEdit({ ...current, items: next })
+      return
+    }
     setRequestId(store(next))
     setItems(next)
+  }
+
+  function saveEdit(next: Edit) {
+    localStorage.setItem(EDIT_KEY, JSON.stringify(next))
+    setEdit(next)
+  }
+
+  function startEditing(order: OrderToChange) {
+    stopEditing()
+    saveEdit({
+      order: {
+        id: order.id,
+        change_until: order.change_until,
+        fulfilment_date: order.fulfilment_date,
+        form: { fulfilment: order.fulfilment, date: order.fulfilment_date, address: order.address ?? '', phone: order.phone, recipient: order.recipient_name ?? '' },
+      },
+      items: order.items.map((item) => {
+        const options = {
+          ...(item.boxes === null ? { weight_g: item.weight_g ?? 0, message: item.message ?? '', figurines: item.figurines } : { boxes: item.boxes }),
+          notes: item.notes ?? '',
+        }
+        return { key: crypto.randomUUID(), product_id: item.product_id, ...options, saved: { id: item.id, name: item.name, photo: item.photo, was: { ...options, photo: item.photo } } }
+      }),
+    })
+  }
+
+  function keepForm(form: OrderForm) {
+    const current = readEdit()
+    if (current) saveEdit({ ...current, order: { ...current.order, form } })
+  }
+
+  function stopEditing() {
+    const photos = readEdit()?.items.filter((line) => line.photo) ?? []
+    localStorage.removeItem(EDIT_KEY)
+    setEdit(null)
+    for (const { key } of photos) deletePhoto(key).catch(() => {})
   }
 
   async function add(item: LineOptions, photo?: File) {
@@ -92,7 +189,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
       line.photo = true
     }
     try {
-      save([...read(), line])
+      save([...lines(), line])
     } catch (error) {
       // The line was not stored: its photo must not stay behind.
       if (photo) await deletePhoto(line.key).catch(() => {})
@@ -103,10 +200,12 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   async function update(key: string, changes: Partial<LineOptions>, photo?: File | null) {
     if (photo) await savePhoto(key, photo)
     save(
-      read().map((line) => {
+      lines().map((line) => {
         if (line.key !== key) return line
         const next: BasketItem = { ...line, ...changes }
         if (photo) next.photo = true
+        // Another photo, or none: the one on the server goes once the changes are saved.
+        if (photo !== undefined && next.saved) next.saved = { ...next.saved, photo: false }
         if (photo === null) delete next.photo
         return next
       }),
@@ -115,23 +214,25 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }
 
   function remove(key: string) {
-    const line = read().find((l) => l.key === key)
-    save(read().filter((l) => l.key !== key))
+    const line = lines().find((l) => l.key === key)
+    save(lines().filter((l) => l.key !== key))
     if (line?.photo) deletePhoto(key).catch(() => {})
   }
 
   function clear() {
     localStorage.removeItem(STORAGE_KEY)
     localStorage.removeItem(REQUEST_KEY)
+    localStorage.removeItem(EDIT_KEY)
     setItems([])
+    setEdit(null)
     setRequestId(crypto.randomUUID())
     // Logging out must not wait for this or fail with it.
     clearPhotos().catch(() => {})
   }
 
-  return (
-    <BasketContext.Provider value={{ items, count: items.length, requestId, add, update, remove, clear }}>{children}</BasketContext.Provider>
-  )
+  const items = edit?.items ?? basket
+  const value = { items, editing: edit?.order ?? null, count: items.length, requestId, startEditing, keepForm, stopEditing, add, update, remove, clear }
+  return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>
 }
 
 export function useBasket(): BasketState {
