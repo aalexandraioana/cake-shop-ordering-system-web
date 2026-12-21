@@ -407,6 +407,11 @@ async function production(browser, theme) {
       await p.getByRole('checkbox', { name: /La mulți ani!/ }).click()
       await p.getByRole('alert').waitFor()
     }),
+    state('-tick-changed', async (p) => {
+      await p.route('**/api/production/items/1', (r) => r.fulfill({ status: 409, json: { message: 'changed' } }))
+      await p.getByRole('checkbox', { name: /La mulți ani!/ }).click()
+      await p.getByRole('alert').waitFor()
+    }),
     state('-loading', (p) => p.getByRole('status').waitFor(), { board: () => {} }),
     state('-load-error', (p) => p.getByRole('alert').waitFor(), { board: (r) => r.fulfill({ status: 500, json: {} }) }),
     state('-stale', async (p) => {
