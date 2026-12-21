@@ -485,6 +485,60 @@ async function myOrders(browser, theme) {
   while (shots.length) await Promise.all(shots.splice(0, 4).map((shot) => shot()))
 }
 
+// DS-cake-checkout, the "edit" states, and DS-cake-catalog ?state=edit: a placed order being changed (D-018). The browser
+// answers every call about the order with samples in C-007's shapes (PATTERN-007): no order is changed.
+const TO_CHANGE = { ...MY_DELIVERY, fulfilment_date: '2026-12-30', change_until: '2026-12-28', items: [{ id: 41, product_id: 1, ...MY_CAKE }, { id: 42, product_id: 3, ...MY_BOX }] }
+async function changing(browser, theme) {
+  if (!passwords.customer) return
+  const customer = await sessionOf(browser, 'customer')
+  const state = (id, after, { save, products = SAMPLE } = {}) => () =>
+    shoot(browser, id, theme, async (p) => {
+      let filled = false
+      await sampleApi(p, products)
+      await p.route('**/api/orders/preview', (r) => {
+        const { fulfilment, items } = r.request().postDataJSON()
+        const priced = items.map((i) => (i.boxes ? { price_per_100g: '9.00', extras: '0.00', estimate: (54 * i.boxes).toFixed(2) } : { price_per_100g: '12.50', extras: '35.00', estimate: '285.00' }))
+        r.fulfill({ json: { items: priced, estimate: priced.reduce((sum, i) => sum + Number(i.estimate), 0).toFixed(2), days: checkoutDays(fulfilment, (d) => (filled && d === '2026-12-23' ? 'full' : null)) } })
+      })
+      await p.route('**/api/address-check', (r) => r.fulfill({ json: { in_zone: true, zone: 'Cisnădie', matched: 'Strada de probă, Cisnădie' } }))
+      await p.route('**/api/orders/128', (r) => {
+        if (r.request().method() === 'GET') return r.fulfill({ json: TO_CHANGE })
+        filled = true
+        if (save) return save(r)
+        const sent = JSON.parse(r.request().postData().match(/\{"fulfilment".*\}/)[0])
+        return r.fulfill({ json: { id: 128, status: 'confirmed', fulfilment: sent.fulfilment, fulfilment_date: sent.fulfilment_date, from: '12:00', to: '15:00', address: sent.address, estimate: '393.00' } })
+      })
+      await p.goto(`${base}/comanda?modifica=128`)
+      await p.getByText('≈ 393,00 lei').waitFor()
+      await after(p)
+      await scrollThrough(p)
+    }, customer)
+  const save = (p) => p.getByRole('button', { name: 'Salvează modificările' }).click()
+  const refused = async (p) => {
+    await save(p)
+    await p.getByRole('alert').waitFor()
+  }
+  const shots = [
+    state('DS-cake-checkout-edit', (p) => p.locator('#addr-ok').waitFor()),
+    state('DS-cake-checkout-edit-kept', (p) => p.getByText('Nu se mai vinde').waitFor(), { products: SAMPLE.filter((x) => x.id !== 1) }),
+    state('DS-cake-checkout-edit-filled', async (p) => {
+      await p.getByRole('button', { name: /^miercuri, 23 decembrie/ }).click()
+      await refused(p)
+    }, { save: (r) => r.fulfill({ status: 422, json: { message: 'not_feasible', errors: { fulfilment_date: ['full'] }, categories: ['cake'], alternatives: ['2026-12-29', '2026-12-30', '2027-01-02'] } }) }),
+    state('DS-cake-checkout-edit-late', refused, { save: (r) => r.fulfill({ status: 409, json: { message: 'too_late' } }) }),
+    state('DS-cake-checkout-edit-no-answer', refused, { save: (r) => r.abort() }),
+    state('DS-cake-checkout-edit-saved', async (p) => {
+      await save(p)
+      await p.getByRole('heading', { name: 'Modificările sunt salvate' }).waitFor()
+    }),
+    state('DS-cake-catalog-edit', async (p) => {
+      await p.getByRole('link', { name: 'Mai adaugă din catalog' }).click()
+      await p.getByRole('link', { name: 'Înapoi la comandă' }).waitFor()
+    }),
+  ]
+  while (shots.length) await Promise.all(shots.splice(0, 4).map((shot) => shot()))
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const theme of ['light', 'dark']) {
@@ -503,6 +557,7 @@ async function myOrders(browser, theme) {
     await checkout(browser, theme)
     await production(browser, theme)
     await myOrders(browser, theme)
+    await changing(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
 

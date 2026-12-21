@@ -127,9 +127,8 @@
 - **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) closed days and no-delivery days for any date or range of dates, each year. On a no-delivery day pickup stays open and deliveries are not offered; deliveries already booked for it get reschedule proposals (Q-020). Notice is checked when an order is placed or changed. The customer can change or cancel an order until midnight before the production day (made precise 2026-12-21): an order for Thursday, made on Wednesday, through Tuesday. On a change the date rules (notice, horizon, closed and no-delivery days, window, capacity) are checked again when the products, the date or delivery or pickup change, not for the phone, the recipient or the address alone; a new address must still be in a zone (2026-12-21). The server enforces all of it.
 - **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008); keep the "Fără livrări" days of the owner calendar mock. The user (2026-12-21, plan 11) accepted the last moment and which changes check the dates again: near a busy day a phone number could otherwise not be corrected.
 - **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
-- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; backend/app/Services/CancelOrder.php; changing: no code yet (plan 11b)
+- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; backend/app/Services/CancelOrder.php; backend/app/Services/ChangeOrder.php
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved
@@ -227,9 +226,8 @@
 - **Rule:** An order holds one or more products for one date and one fulfilment (delivery or pickup). The customer needs an account to order (sign-up with email and password) and follows, changes and cancels orders from "Comenzile mele", where reschedule proposals are answered too. Nothing is paid online: the customer pays at delivery or pickup. Pickup is chosen by day only, any time in shop hours, with no limit. Until midnight before the production day (D-008) the customer can change anything (products, options, date, delivery or pickup); the server checks the date and capacity again (D-008) and prices the changed and added products at today's price, while a product left as it was keeps the price it was ordered at, even if it is no longer on sale (2026-12-21).
 - **Why:** The user (2026-12-10) accepted each recommendation: several products per order, an account to order, "nothing online" for payment, pickup by day only, everything changeable until the day before. The user (2026-12-21, plan 11) accepted that untouched products keep their price.
 - **Rejected:** one product per order; ordering as a guest; online payment; pickup time slots.
-- **Evidence:** user decision 2026-12-10; D-008, D-010, Q-020; frontend/src/pages/Checkout.tsx; user decision 2026-12-21; changing: no code yet (plan 11b)
+- **Evidence:** user decision 2026-12-10; D-008, D-010, Q-020; frontend/src/pages/Checkout.tsx; user decision 2026-12-21; backend/app/Services/ChangeOrder.php
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
 - **Status:** approved

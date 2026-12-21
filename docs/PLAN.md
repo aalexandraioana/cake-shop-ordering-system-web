@@ -32,8 +32,8 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 9c | Mon 21 | **Checkout, choosing:** the lines with their estimate, changing the boxes, delivery or pickup, the calendar, the address check, phone and recipient; 13 of the mock's states | M | M-01, M-02 | 9b | merged |
 | 9d | Tue 22 | **Checkout, sending:** the photos shrunk and sent with the order, the one-time id, a day that filled up, field errors, no answer, the confirmation; the other 7 states | M | M-01, M-02 | 9c | merged |
 | 10 | Thu 17 | **Emails:** mail setup; the confirmation email from the queue | S | M-07 | 9a, question 2 | TODO |
-| 11a | ‖ with 10 | **"Comenzile mele":** mock first; the list and cancelling | M | M-02 | 9d | built, not merged |
-| 11b | after 11a | **Change an order:** in the checkout, checked again on the server | M | M-02 | 11a | mock approved, TODO |
+| 11a | ‖ with 10 | **"Comenzile mele":** mock first; the list and cancelling | M | M-02 | 9d | merged |
+| 11b | after 11a | **Change an order:** in the checkout, checked again on the server | M | M-02 | 11a | built, not merged |
 | 12 | Fri 18 | **Owner calendar:** notice, busy, closed and no-delivery days, capacity per day | M | M-03 | 2 | TODO |
 | 13 | ‖ with 12 | **Production board:** today and tomorrow, the checklist, pickups (mock change) | M | M-04 | 9a, question 4 | merged |
 | 14 | Sat 19 | **Scheduled statuses:** "în producție" in the morning, "gata de ridicare", with their emails | S | M-07 | 10, 13, question 5 | TODO |
