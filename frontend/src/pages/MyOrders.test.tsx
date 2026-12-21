@@ -1,0 +1,156 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { MyOrder, OrderStatus } from '../api'
+import { ro } from '../i18n/ro'
+import { json, mockFetch, renderAt } from '../test/helpers'
+import MyOrders from './MyOrders'
+
+const cake = { name: 'Tort de test', weight_g: 2000, boxes: null, message: 'La mulți ani!', figurines: true, notes: 'Fără nuci.', photo: true, estimate: '285.00' }
+const box = { name: 'Ecler de test', weight_g: null, boxes: 2, message: null, figurines: false, notes: null, photo: false, estimate: '108.00' }
+const order: MyOrder = {
+  id: 128, status: 'confirmed', fulfilment: 'delivery', fulfilment_date: '2026-12-24', from: '12:00', to: '15:00', pickup_until: '18:00',
+  address: 'Strada de probă 1, Sibiu', phone: '0722 000 000', recipient_name: 'Ana', estimate: '393.00',
+  finished: false, can_change: true, change_until: '2026-12-22', items: [cake, box],
+}
+const late: MyOrder = { ...order, id: 127, fulfilment: 'pickup', fulfilment_date: '2026-12-22', from: '10:00', to: '18:00', address: null, recipient_name: null, can_change: false, change_until: '2026-12-20', items: [box] }
+const old: MyOrder = { ...late, id: 112, status: 'picked_up', finished: true, fulfilment_date: '2026-11-21' }
+const cancelled: MyOrder = { ...order, status: 'cancelled', finished: true, can_change: false }
+
+type Answer = () => Response | Promise<Response>
+function render(orders: MyOrder[] | Answer = [late, order, old], cancel?: Answer) {
+  const fetchMock = mockFetch({
+    'GET /api/orders': typeof orders === 'function' ? orders : () => json(200, { orders }),
+    ...(cancel ? { 'POST /api/orders/128/cancel': cancel } : {}),
+  })
+  renderAt('/comenzile-mele', <MyOrders />)
+  return (key: string) => fetchMock.mock.calls.filter(([url, init]) => `${init?.method ?? 'GET'} ${String(url)}` === key)
+}
+const card = (n: number) => within(screen.getByText(`Nr. ${n}`).closest<HTMLElement>('li')!)
+async function openCancel() {
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Anulează comanda 128' }))
+  return { user, dialog: within(screen.getByRole('dialog', { name: ro['orders.cancel_title'] })) }
+}
+
+describe('MyOrders (DS-cake-my-orders)', () => {
+  beforeEach(() => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function () { this.open = true }
+    HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new Event('close')) }
+  })
+
+  it('shows an order to come in full, and until when it can be cancelled', async () => {
+    render()
+    expect(await screen.findByRole('heading', { level: 3, name: 'joi, 24 decembrie' })).toBeInTheDocument()
+    const c = card(128)
+    expect(c.getByText('Livrare, 12:00 – 15:00')).toBeInTheDocument()
+    expect(c.getByText(ro['status.confirmed'])).toBeInTheDocument()
+    expect(c.getByText('Tort de test, 2,0 kg')).toBeInTheDocument()
+    expect(c.getByText('mesaj: „La mulți ani!” · figurine sau design special · cu fotografie · observații: Fără nuci.')).toBeInTheDocument()
+    expect(c.getByText('Ecler de test, 2 cutii')).toBeInTheDocument()
+    expect(c.getByText('108,00 lei')).toBeInTheDocument()
+    for (const text of ['Strada de probă 1, Sibiu', '0722 000 000', 'Ana', '≈ 393,00 lei']) expect(c.getByText(text)).toBeInTheDocument()
+    expect(c.getByText('O poți anula până marți, 22 decembrie, inclusiv.')).toBeInTheDocument()
+  })
+
+  it('says when it is too late, and offers nothing', async () => {
+    render()
+    await screen.findByText('Nr. 127')
+    expect(card(127).getByText('Nu se mai poate anula: a fost posibil până duminică, 20 decembrie, inclusiv.')).toBeInTheDocument()
+    expect(card(127).queryByRole('button')).not.toBeInTheDocument()
+    expect(card(127).getByText(ro['checkout.shop'])).toBeInTheDocument()
+    expect(card(127).queryByText(ro['checkout.recipient'])).not.toBeInTheDocument()
+  })
+
+  it('keeps finished orders apart, one line each', async () => {
+    render()
+    const finished = within(await screen.findByRole('region', { name: ro['orders.finished'] }))
+    expect(finished.getByText('sâmbătă, 21 noiembrie')).toBeInTheDocument()
+    expect(finished.getByText(ro['status.picked_up'])).toBeInTheDocument()
+    expect(finished.queryByText('Nr. 128')).not.toBeInTheDocument()
+    expect(finished.queryByRole('button', { name: /Anulează/ })).not.toBeInTheDocument()
+  })
+
+  it.each<[OrderStatus, string]>([
+    ['in_production', 'O pregătim astăzi.'],
+    ['on_the_way', 'Curierul e pe drum spre tine.'],
+    ['ready_for_pickup', 'Te așteptăm la cofetărie până la 18:00.'],
+    ['unfulfilled', 'Livrarea nu a reușit. O poți ridica astăzi de la cofetărie, până la 18:00.'],
+    ['waiting_for_customer', 'Ziua aleasă nu mai e posibilă; ți-am propus alta.'],
+  ])('says in words what %s means (D-020)', async (status, text) => {
+    render([{ ...order, status, can_change: false }])
+    expect(await screen.findByText(ro[`status.${status}`])).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.queryByText(/Nu se mai poate anula/)).not.toBeInTheDocument()
+  })
+
+  it('invites to the catalog when there are no orders', async () => {
+    render([])
+    expect(await screen.findByText(ro['orders.empty'])).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: ro['checkout.empty_link'] })).toHaveAttribute('href', '/catalog')
+    expect(screen.queryByRole('region', { name: ro['orders.next'] })).not.toBeInTheDocument()
+  })
+
+  it('shows the loading state, then an error that can be tried again', async () => {
+    let tries = 0
+    render(() => (++tries === 1 ? json(500) : json(200, { orders: [order] })))
+    expect(screen.getByRole('status')).toHaveTextContent(ro['app.loading'])
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(ro['orders.load_error'])
+    await userEvent.setup().click(within(alert).getByRole('button', { name: ro['catalog.retry'] }))
+    expect(await screen.findByText('Nr. 128')).toBeInTheDocument()
+  })
+
+  it('asks before cancelling; keeping the order sends nothing', async () => {
+    const calls = render()
+    const { user, dialog } = await openCancel()
+    expect(dialog.getByText(/Comanda nr\. 128, pentru joi, 24 decembrie\./)).toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: ro['orders.keep'] }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(calls('POST /api/orders/128/cancel')).toHaveLength(0)
+  })
+
+  it('cancels once, says so, and moves the order to the finished ones', async () => {
+    let answer: (r: Response) => void = () => {}
+    const calls = render(undefined, () => new Promise<Response>((r) => (answer = r)))
+    const { user, dialog } = await openCancel()
+    await user.click(dialog.getByRole('button', { name: ro['orders.cancel'] }))
+    expect(dialog.getByRole('button', { name: ro['orders.cancelling'] })).toBeDisabled()
+    expect(dialog.getByRole('button', { name: ro['orders.keep'] })).toBeDisabled()
+    answer(json(200, cancelled))
+
+    const notice = await screen.findByRole('status')
+    expect(notice).toHaveTextContent('Comanda nr. 128 e anulată')
+    expect(notice).toHaveFocus()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const finished = within(screen.getByRole('region', { name: ro['orders.finished'] }))
+    expect(finished.getAllByText(/^Nr\. /).map((e) => e.textContent)).toEqual(['Nr. 128', 'Nr. 112'])
+    expect(calls('POST /api/orders/128/cancel')).toHaveLength(1)
+  })
+
+  it('says when it was not cancelled, and lets them try again', async () => {
+    let tries = 0
+    render(undefined, () => (++tries === 1 ? Promise.reject(new TypeError('network')) : json(200, cancelled)))
+    const { user, dialog } = await openCancel()
+    await user.click(dialog.getByRole('button', { name: ro['orders.cancel'] }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(ro['orders.cancel_error_title'])
+    await user.click(dialog.getByRole('button', { name: ro['orders.cancel'] }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Comanda nr. 128 e anulată')
+  })
+
+  it('says when the deadline passed meanwhile, and reloads the orders', async () => {
+    let tries = 0
+    render(
+      () => json(200, { orders: [++tries === 1 ? order : { ...order, can_change: false }] }),
+      () => json(409, { message: 'too_late' }),
+    )
+    const { user, dialog } = await openCancel()
+    await user.click(dialog.getByRole('button', { name: ro['orders.cancel'] }))
+    expect(await dialog.findByRole('alert')).toHaveTextContent(ro['orders.cancel_late_title'])
+    expect(dialog.queryByRole('button', { name: ro['orders.cancel'] })).not.toBeInTheDocument()
+    await user.click(dialog.getByRole('button', { name: ro['orders.close'] }))
+    await waitFor(() => expect(card(128).queryByRole('button')).not.toBeInTheDocument())
+    expect(card(128).getByText(/Nu se mai poate anula/)).toBeInTheDocument()
+  })
+})
