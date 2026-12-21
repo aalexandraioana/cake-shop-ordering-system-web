@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /** A customer's order: one or more products, one date, delivery or pickup (D-018). */
 // Only what the customer types. The server sets the owner, status, production date, address match,
@@ -34,6 +35,24 @@ class Order extends Model
             'picked_up_at' => 'datetime',
             'status_before_pickup' => OrderStatus::class,
         ];
+    }
+
+    /** The last day the customer can change or cancel it, until midnight: the one before the production day (D-008). */
+    public function changeUntil(): Carbon
+    {
+        return $this->production_date->copy()->subDay();
+    }
+
+    public function canChange(): bool
+    {
+        return $this->status === OrderStatus::Confirmed && today()->lte($this->changeUntil());
+    }
+
+    /** Nothing more happens with it: it reached its end, or its day has passed (D-017). */
+    public function isFinished(): bool
+    {
+        return in_array($this->status, [OrderStatus::Delivered, OrderStatus::PickedUp, OrderStatus::Cancelled], true)
+            || $this->fulfilment_date->lt(today());
     }
 
     public function user(): BelongsTo
