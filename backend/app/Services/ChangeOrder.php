@@ -19,13 +19,15 @@ use Throwable;
 
 /**
  * Changes a customer's order until midnight before its production day (D-008, D-018); it keeps its number and stays
- * confirmed. A line sent with the "id" it has in the order is that line: left as it was it keeps its price and its
- * ticks, changed it gets today's price and is made again. Everything is saved, or nothing.
+ * confirmed. A line sent with the "id" it has in the order is that line: left as it was it keeps its price and,
+ * on the same day, its ticks; changed it gets today's price and is made again. Everything is saved, or nothing.
  */
 class ChangeOrder
 {
     /** What the customer chooses for a line, apart from its photo. */
     private const OPTIONS = ['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes'];
+
+    private const NO_TICKS = ['produced_at' => null, 'message_done_at' => null, 'figurines_done_at' => null];
 
     public function __construct(private OrderPricing $pricing, private Feasibility $feasibility, private AddressLookup $addresses) {}
 
@@ -127,7 +129,8 @@ class ChangeOrder
     private function save(Order $order, array $data, array $items, Fulfilment $fulfilment, string $date, array $paths, ?int $geocode): Order
     {
         $quote = $this->quote($order, $items, array_keys($paths));
-        if ($quote['changed'] || $fulfilment !== $order->fulfilment || $date !== $order->fulfilment_date->toDateString()) {
+        $otherDay = $date !== $order->fulfilment_date->toDateString();
+        if ($quote['changed'] || $fulfilment !== $order->fulfilment || $otherDay) {
             $this->feasibility->check($date, $fulfilment, $quote['units'], $order->id);
         }
 
@@ -155,10 +158,12 @@ class ChangeOrder
             $line->forceFill($this->options($item) + [
                 'order_id' => $order->id,
                 'reference_photo_path' => $paths[$index] ?? ($keepsPhoto ? $line->reference_photo_path : null),
-                'produced_at' => null,
-                'message_done_at' => null,
-                'figurines_done_at' => null,
-            ] + $quote['items'][$index])->save();
+            ] + self::NO_TICKS + $quote['items'][$index])->save();
+        }
+
+        if ($otherDay) {
+            // Everything is made fresh for the new day.
+            $order->items()->update(self::NO_TICKS);
         }
 
         return $order->load('items');

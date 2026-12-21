@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
+  ApiError,
   pickups as fetchPickups,
   productionBoard,
   savePickup,
@@ -31,6 +32,9 @@ const shortDay = (date: string, lang: Lang) =>
 const weekday = (date: string, lang: Lang) => utc(date).toLocaleDateString(locale(lang), { weekday: 'long', timeZone: 'UTC' })
 /** The time in Romania (D-029), whatever the device's own time zone. */
 const clock = (at: Date, lang: Lang) => at.toLocaleTimeString(locale(lang), { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Bucharest' })
+
+/** `changed`: the customer changed the product after the board was loaded. */
+type NotSaved = { part: MessageKey; changed: boolean }
 
 /** What of a product gets made, each ticked on its own; its notes and photo are only read. */
 const partsOf = (item: BoardItem): ProductionPart[] => [
@@ -64,7 +68,7 @@ export default function Production({ owner }: { owner: boolean }) {
   const [selected, setSelected] = useState(0)
   const [photo, setPhoto] = useState<{ order: number; url: string } | null>(null)
   // The part whose tick was not saved, by order.
-  const [notSaved, setNotSaved] = useState<Record<number, MessageKey | undefined>>({})
+  const [notSaved, setNotSaved] = useState<Record<number, NotSaved | undefined>>({})
   // Goes up at each load and at each save, so an answer asked for before a change never undoes it.
   const version = useRef(0)
   // The last save of each part: the next one waits for it, so the server gets them in the order they were made.
@@ -110,11 +114,11 @@ export default function Production({ owner }: { owner: boolean }) {
     setNotSaved((all) => ({ ...all, [order.id]: undefined }))
     const save = async () => {
       try {
-        await saveTick(item.id, part, done)
+        await saveTick(item.id, part, done, item.version)
         version.current += 1
-      } catch {
+      } catch (e) {
         change((data) => withTick(data, item.id, part, !done))
-        setNotSaved((all) => ({ ...all, [order.id]: partLabel(item, part) }))
+        setNotSaved((all) => ({ ...all, [order.id]: { part: partLabel(item, part), changed: e instanceof ApiError && e.status === 409 } }))
         // The order may have changed or left the board meanwhile.
         refresh()
       }
@@ -306,7 +310,7 @@ interface OrderCardProps {
   order: BoardOrder
   /** The day it is delivered or picked up. */
   date: string
-  notSaved: MessageKey | undefined
+  notSaved: NotSaved | undefined
   onTick: (item: BoardItem, part: ProductionPart, done: boolean) => void
   onPhoto: (url: string) => void
 }
@@ -333,7 +337,7 @@ function OrderCard({ order, date, notSaved, onTick, onPhoto }: OrderCardProps) {
       {notSaved && (
         <p className="field-error" role="alert">
           <strong>{t('production.not_saved')}</strong>
-          {t('production.tick_error', { part: t(notSaved) })}
+          {notSaved.changed ? t('production.tick_changed') : t('production.tick_error', { part: t(notSaved.part) })}
         </p>
       )}
       {items.map((item) => (

@@ -341,6 +341,8 @@ export interface BoardItem {
   notes: string | null
   /** The customer's reference photo, for the staff only (D-037). */
   photo_url: string | null
+  /** Another one once the customer changes the product; its ticks do not count. */
+  version: string
   done: Record<ProductionPart, boolean>
 }
 
@@ -370,8 +372,9 @@ export async function productionBoard(): Promise<BoardDay[]> {
 const put = (path: string, body: object) =>
   request(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
-export async function saveTick(itemId: number, part: ProductionPart, done: boolean): Promise<void> {
-  await put(`/api/production/items/${itemId}`, { part, done })
+/** A 409: the product is no longer the `version` shown, so nothing was ticked. */
+export async function saveTick(itemId: number, part: ProductionPart, done: boolean, version: string): Promise<void> {
+  await put(`/api/production/items/${itemId}`, { part, done, version })
 }
 
 /** An order someone comes for today, with how to reach them: the owner only (D-025, C-008). */
