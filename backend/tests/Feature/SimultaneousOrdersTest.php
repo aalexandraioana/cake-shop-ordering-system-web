@@ -258,6 +258,12 @@ class SimultaneousOrdersTest extends TestCase
         DB::beginTransaction();
         DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$early->production_date->toDateString()]);
         $this->startScript('change-order.php', (string) $early->id, $second);
+        // First in the queue, so that the wrong order of locks would always end in a deadlock.
+        $deadline = microtime(true) + self::TIMEOUT;
+        while ($this->waitingOnALock() < 1) {
+            $this->assertLessThan($deadline, microtime(true), 'the first change never waited on the lock');
+            usleep(20_000);
+        }
         $this->startScript('change-order.php', (string) $late->id, $first);
 
         [$placed, , $results] = $this->releaseTogether();
