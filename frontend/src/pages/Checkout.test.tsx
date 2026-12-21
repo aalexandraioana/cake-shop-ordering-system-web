@@ -2,8 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { OrderDay } from '../api'
+import type { NewOrder, OrderDay } from '../api'
 import { ro } from '../i18n/ro'
+import { readPhoto } from '../photos'
+import { resizePhoto } from '../resizePhoto'
 import { cakeProduct, catalogBody, json, mockFetch, renderAt, sampleDays } from '../test/helpers'
 import Checkout from './Checkout'
 
@@ -13,6 +15,8 @@ vi.mock('../photos', () => ({
   clearPhotos: vi.fn(async () => {}),
   readPhoto: vi.fn(async () => undefined),
 }))
+
+vi.mock('../resizePhoto', () => ({ resizePhoto: vi.fn() }))
 
 const KEY = 'cake.basket.v1'
 const cakeLine = { key: 'cake-1', product_id: 7, weight_g: 2000, message: 'La mulți ani!', figurines: true, notes: '', photo: true }
@@ -33,15 +37,33 @@ function priced(body: Sent, days?: OrderDay[]) {
   return { items, estimate: total.toFixed(2), days: days ?? sampleDays(body.fulfilment) }
 }
 
-function renderCheckout(lines: unknown[], routes: { preview?: Answer; catalog?: () => Response | Promise<Response>; address?: () => Response | Promise<Response> } = {}) {
+/** The server's answer to a placed order (C-007). */
+const placedAnswer = (order: NewOrder) => ({
+  id: 128,
+  status: 'confirmed',
+  fulfilment: order.fulfilment,
+  fulfilment_date: order.fulfilment_date,
+  ...(order.fulfilment === 'delivery' ? { from: '12:00', to: '15:00' } : { from: '10:00', to: '18:00' }),
+  address: order.address,
+  estimate: '108.00',
+})
+
+function renderCheckout(lines: unknown[], routes: { preview?: Answer; catalog?: () => Response | Promise<Response>; address?: () => Response | Promise<Response>; order?: (order: NewOrder) => Response | Promise<Response> } = {}) {
   localStorage.setItem(KEY, JSON.stringify(lines))
   const sent: Sent[] = []
+  const orders: { order: NewOrder; photos: string[] }[] = []
   const fetchMock = mockFetch({
     'GET /api/catalog': routes.catalog ?? (() => json(200, catalogBody())),
     'POST /api/orders/preview': () => {
       const body = JSON.parse(String(fetchMock.mock.lastCall![1]!.body)) as Sent
       sent.push(body)
       return routes.preview ? routes.preview(body) : json(200, priced(body))
+    },
+    'POST /api/orders': () => {
+      const form = fetchMock.mock.lastCall![1]!.body as FormData
+      const order = JSON.parse(String(form.get('order'))) as NewOrder
+      orders.push({ order, photos: [...form.keys()].filter((k) => k.startsWith('photos')) })
+      return routes.order ? routes.order(order) : json(201, placedAnswer(order))
     },
     'POST /api/address-check': routes.address ?? (() => json(200, { in_zone: true, zone: 'Cisnădie', matched: 'Strada Cetății, Cisnădie' })),
   })
@@ -52,7 +74,7 @@ function renderCheckout(lines: unknown[], routes: { preview?: Answer; catalog?: 
     </Routes>,
   )
   const calls = (path: string) => fetchMock.mock.calls.filter(([url]) => url === path).length
-  return { sent, calls }
+  return { sent, calls, orders }
 }
 
 const summary = () => within(screen.getByRole('region', { name: ro['checkout.estimate'] }))
@@ -300,5 +322,309 @@ describe('Checkout, choosing (DS-cake-checkout)', () => {
       expect(screen.queryByRole('heading', { level: 3, name: 'Eclere de test' })).not.toBeInTheDocument()
       expect(screen.queryByText(ro['checkout.load_error'])).not.toBeInTheDocument()
     })
+  })
+})
+
+describe('Checkout, sending (DS-cake-checkout)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.mocked(readPhoto).mockReset().mockResolvedValue(new Blob(['photo'], { type: 'image/png' }))
+    vi.mocked(resizePhoto).mockReset().mockResolvedValue(new Blob(['small'], { type: 'image/jpeg' }))
+  })
+
+  const ADDRESS = 'Str. Cetății 10, Cisnădie'
+  const send = () => screen.getByRole('button', { name: ro['checkout.send'] })
+  const day = (name: RegExp) => screen.getByRole('button', { name })
+  const notSent = async (text: string) => {
+    const title = await screen.findByText(ro['checkout.not_sent'])
+    expect(title.closest('[role=alert]')).toHaveTextContent(text)
+  }
+
+  /** Everything the customer has to fill in, for a delivery on Wednesday 23 December. */
+  async function fill(how: 'delivery' | 'pickup' = 'delivery') {
+    const user = userEvent.setup()
+    await waitFor(() => expect(send()).toBeEnabled())
+    if (how === 'pickup') await user.click(screen.getByLabelText(new RegExp(ro['checkout.pickup'])))
+    else {
+      await user.type(screen.getByLabelText(ro['checkout.address']), ADDRESS)
+      await user.tab()
+      await screen.findByText(ro['checkout.address_ok'])
+    }
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0722 000 000')
+    await waitFor(() => expect(send()).toBeEnabled())
+    await user.click(day(/^miercuri, 23 decembrie/))
+    return user
+  }
+
+  it('sends a delivery: the lines, each shrunk photo at the position of its cake, and the one-time id', async () => {
+    const { orders } = renderCheckout([boxLine, cakeLine])
+    const user = await fill()
+    const id = localStorage.getItem('cake.basket.request.v1')
+    await user.type(screen.getByLabelText(new RegExp(ro['checkout.recipient'])), ' Ana ')
+    await user.click(send())
+
+    await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(orders).toEqual([
+      {
+        order: {
+          request_id: id,
+          fulfilment: 'delivery',
+          fulfilment_date: '2026-12-23',
+          address: ADDRESS,
+          phone: '0722 000 000',
+          recipient_name: 'Ana',
+          items: [
+            { product_id: 9, boxes: 2, notes: null },
+            { product_id: 7, weight_g: 2000, figurines: true, message: 'La mulți ani!', notes: null },
+          ],
+        },
+        photos: ['photos[1]'],
+      },
+    ])
+    expect(readPhoto).toHaveBeenCalledWith('cake-1')
+    expect(resizePhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it("confirms a delivery with the server's answer and empties the basket", async () => {
+    // The server's date wins over the picked one: the first try was saved and its answer lost (C-007).
+    renderCheckout([boxLine], { order: (order) => json(200, { ...placedAnswer(order), fulfilment_date: '2026-12-25' }) })
+    const user = await fill()
+    expect(basket()).toHaveLength(1)
+    await user.click(send())
+
+    const title = await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(title).toHaveFocus()
+    expect(screen.getByText('128')).toBeInTheDocument()
+    expect(screen.getByText('vineri, 25 decembrie, 12:00 – 15:00')).toBeInTheDocument()
+    expect(screen.getByText(ADDRESS)).toBeInTheDocument()
+    expect(screen.getByText('≈ 108,00 lei')).toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.placed_note_delivery'])).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: ro['checkout.placed_back'] })).toHaveAttribute('href', '/catalog')
+    expect(basket()).toEqual([])
+  })
+
+  it('sends a pickup without an address and says where to come', async () => {
+    const { orders } = renderCheckout([boxLine])
+    const user = await fill('pickup')
+    await user.click(send())
+
+    expect(await screen.findByText(ro['checkout.shop'])).toBeInTheDocument()
+    expect(screen.getByText('miercuri, 23 decembrie, 10:00 – 18:00')).toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.placed_note_pickup'])).toBeInTheDocument()
+    expect(orders[0].order).toMatchObject({ fulfilment: 'pickup', address: null, recipient_name: null })
+  })
+
+  it('says at each field what is missing, sends nothing and goes to the first one', async () => {
+    const { calls } = renderCheckout([boxLine])
+    const user = userEvent.setup()
+    await waitFor(() => expect(send()).toBeEnabled())
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0722')
+    await user.click(send())
+
+    await notSent('Verifică adresa, telefonul și data.')
+    const address = screen.getByLabelText(ro['checkout.address'])
+    expect(address).toHaveFocus()
+    expect(address).toHaveAccessibleDescription(new RegExp(ro['checkout.address_missing']))
+    expect(address).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(ro['checkout.phone'])).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText(ro['checkout.phone'])).toHaveAccessibleDescription(new RegExp(ro['checkout.phone_error']))
+    expect(screen.getByText(ro['checkout.date_missing'])).toBeInTheDocument()
+    expect(calls('/api/orders')).toBe(0)
+
+    await user.type(address, 'S')
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0')
+    await user.click(day(/^miercuri, 23 decembrie/))
+    expect(address).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByLabelText(ro['checkout.phone'])).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText(ro['checkout.date_missing'])).not.toBeInTheDocument()
+  })
+
+  it('does not send to an address already found to be outside the zones', async () => {
+    const { calls } = renderCheckout([boxLine], { address: () => json(200, { in_zone: false, zone: null, matched: 'Strada Principală, Avrig' }) })
+    const user = userEvent.setup()
+    await waitFor(() => expect(send()).toBeEnabled())
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0722000000')
+    await user.click(day(/^miercuri, 23 decembrie/))
+    await user.type(screen.getByLabelText(ro['checkout.address']), 'Str. Principală 12, Avrig')
+    await user.click(send())
+
+    await notSent('Verifică adresa.')
+    expect(screen.getByText(ro['checkout.outside_title'])).toBeInTheDocument()
+    expect(calls('/api/orders')).toBe(0)
+  })
+
+  it('waits for the address check under way before sending, and sends once', async () => {
+    let answer: (r: Response) => void = () => {}
+    const { calls } = renderCheckout([boxLine], { address: () => new Promise<Response>((r) => (answer = r)) })
+    const user = userEvent.setup()
+    await waitFor(() => expect(send()).toBeEnabled())
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0722000000')
+    await user.click(day(/^miercuri, 23 decembrie/))
+    await user.type(screen.getByLabelText(ro['checkout.address']), ADDRESS)
+    await user.dblClick(send())
+
+    expect(screen.getByRole('button', { name: ro['checkout.sending'] })).toBeDisabled()
+    expect(screen.getByText(ro['checkout.send_wait'])).toBeInTheDocument()
+    expect(screen.getByLabelText(ro['checkout.phone'])).toBeDisabled()
+    expect(calls('/api/orders')).toBe(0)
+    answer(json(200, { in_zone: true, zone: 'Cisnădie', matched: 'Strada Cetății, Cisnădie' }))
+
+    await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(calls('/api/address-check')).toBe(1)
+    expect(calls('/api/orders')).toBe(1)
+  })
+
+  it.each([
+    ['outside_zone', 'checkout.outside_title'],
+    ['not_found', 'checkout.not_found_title'],
+  ] as const)('shows the address refused by the server (%s) at its field', async (code, title) => {
+    renderCheckout([boxLine], { order: () => json(422, { message: code, errors: { address: [code] } }) })
+    const user = await fill()
+    await user.click(send())
+
+    await notSent('Verifică adresa.')
+    expect(screen.getByLabelText(ro['checkout.address'])).toHaveAccessibleDescription(new RegExp(ro[title]))
+    expect(screen.getByLabelText(ro['checkout.address'])).toHaveFocus()
+    expect(basket()).toHaveLength(1)
+  })
+
+  it('shows the phone refused by the server at its field', async () => {
+    renderCheckout([boxLine], { order: () => json(422, { message: 'phone', errors: { phone: ['phone'] } }) })
+    const user = await fill()
+    await user.click(send())
+
+    await notSent('Verifică telefonul.')
+    expect(screen.getByLabelText(ro['checkout.phone'])).toHaveFocus()
+    expect(screen.getByLabelText(ro['checkout.phone'])).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('offers to check the address again when it could not be checked (503): the order was not sent', async () => {
+    renderCheckout([boxLine], { order: () => json(503, { message: 'unavailable' }) })
+    const user = await fill()
+    await user.click(send())
+
+    await notSent('Verifică adresa.')
+    expect(screen.getByText(ro['checkout.down_title'])).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: ro['checkout.check_again'] })).toBeEnabled()
+    expect(send()).toBeEnabled()
+  })
+
+  it.each([
+    ['is no longer in the browser', () => vi.mocked(readPhoto).mockResolvedValue(undefined), 0],
+    ['cannot be read back', () => vi.mocked(readPhoto).mockRejectedValue(new Error('storage')), 0],
+    ['is not an image', () => vi.mocked(resizePhoto).mockRejectedValue(new Error('decode')), 0],
+    ['is refused by the server', () => {}, 1],
+  ])('marks the cake whose photo %s', async (_, breakIt, sent) => {
+    breakIt()
+    const { calls } = renderCheckout([boxLine, cakeLine], { order: () => json(422, { message: 'photo', errors: { 'photos.1': ['photo_size'] } }) })
+    const user = await fill()
+    await user.click(send())
+
+    await notSent(ro['checkout.check_photo'])
+    const cake = screen.getByRole('heading', { level: 3, name: 'Tort de test' }).closest('li')!
+    expect(cake).toHaveTextContent(ro['checkout.photo_title'])
+    expect(within(cake).getByRole('link', { name: ro['checkout.edit'] })).toHaveFocus()
+    expect(calls('/api/orders')).toBe(sent)
+  })
+
+  it('marks a product that went off sale meanwhile', async () => {
+    renderCheckout([cakeLine, boxLine], { order: () => json(422, { message: 'unavailable', errors: { 'items.1.product_id': ['unavailable'] } }) })
+    const user = await fill()
+    await user.click(send())
+
+    await notSent(ro['checkout.check_product'])
+    expect(screen.getByRole('heading', { level: 3, name: ro['checkout.gone_title'] })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Tort de test' })).toBeInTheDocument()
+  })
+
+  it.each(['full', 'window_full'])('offers the nearest free days when the day has just filled up (%s), and sends for the one picked', async (reason) => {
+    let filled = false
+    const { orders, calls } = renderCheckout([boxLine], {
+      preview: (body) => json(200, priced(body, sampleDays(body.fulfilment, (d) => (filled && d === '2026-12-23' ? 'full' : null)))),
+      order: (order) => {
+        if (filled) return json(201, placedAnswer(order))
+        filled = true
+        const alternatives = ['2026-12-25', '2026-12-29', '2026-12-30', '2027-01-02']
+        return json(422, { message: 'not_feasible', errors: { fulfilment_date: [reason] }, categories: ['eclere'], alternatives })
+      },
+    })
+    const user = await fill()
+    const previews = calls('/api/orders/preview')
+    await user.click(send())
+
+    const alert = (await screen.findByText(ro['checkout.filled_title'])).closest<HTMLElement>('[role=alert]')!
+    expect(alert).toHaveTextContent('Miercuri, 23 decembrie nu mai are loc.')
+    expect(alert).toHaveFocus()
+    expect(within(alert).getAllByRole('button').map((b) => b.textContent)).toEqual(['vineri, 25 decembrie', 'marți, 29 decembrie', 'miercuri, 30 decembrie'])
+    await user.click(within(alert).getByRole('button', { name: 'marți, 29 decembrie' }))
+    expect(screen.queryByText(ro['checkout.filled_title'])).not.toBeInTheDocument()
+    await waitFor(() => expect(day(/^miercuri, 23 decembrie/)).toHaveAccessibleName(/complet/))
+    expect(calls('/api/orders/preview')).toBe(previews + 1)
+    await user.click(send())
+
+    await screen.findByText('marți, 29 decembrie, 12:00 – 15:00')
+    expect(orders.map((o) => o.order.fulfilment_date)).toEqual(['2026-12-23', '2026-12-29'])
+  })
+
+  it('asks for another day when the chosen one is refused for another reason', async () => {
+    renderCheckout([boxLine], {
+      order: () => json(422, { message: 'not_feasible', errors: { fulfilment_date: ['closed'] }, categories: [], alternatives: [] }),
+    })
+    const user = await fill()
+    await user.click(send())
+
+    expect(await screen.findByText(ro['checkout.day_gone_title'])).toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.day_gone_text'])).toBeInTheDocument()
+    expect(screen.queryByText(ro['checkout.filled_title'])).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['no network', () => Promise.reject(new TypeError('network'))],
+    ['a server error', () => json(500)],
+    ['a gateway error', () => json(504)],
+    ['an answer cut short', () => new Response('{"id": 1', { status: 201 })],
+  ])('keeps the order locked after %s and sends exactly the same one again', async (_, first) => {
+    let tries = 0
+    const { orders } = renderCheckout([cakeLine], { order: (order) => (++tries === 1 ? first() : json(200, placedAnswer(order))) })
+    const user = await fill()
+    await user.click(send())
+
+    expect((await screen.findByText(ro['checkout.no_answer_title'])).closest('[role=alert]')).toHaveTextContent(ro['checkout.no_answer_text'])
+    expect(screen.getByLabelText(ro['checkout.phone'])).toBeDisabled()
+    expect(basket()).toHaveLength(1)
+    await user.click(screen.getByRole('button', { name: ro['checkout.send_again'] }))
+
+    await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(orders).toHaveLength(2)
+    expect(orders[1]).toEqual(orders[0])
+  })
+
+  it('stays locked when the second try is stopped before it reaches the order: the first may have been saved', async () => {
+    let tries = 0
+    renderCheckout([boxLine], { order: () => (++tries === 1 ? json(500) : json(429)) })
+    const user = await fill()
+    await user.click(send())
+    await user.click(await screen.findByRole('button', { name: ro['checkout.send_again'] }))
+
+    expect(await screen.findByText(ro['error.too_many_attempts'])).toBeInTheDocument()
+    expect(screen.queryByText(ro['checkout.not_sent'])).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: ro['checkout.send_again'] })).toBeEnabled()
+    expect(screen.getByLabelText(ro['checkout.phone'])).toBeDisabled()
+  })
+
+  it.each([
+    [401, 'error.unauthenticated'],
+    [413, 'error.too_large'],
+    [419, 'error.session_expired'],
+    [429, 'error.too_many_attempts'],
+  ] as const)('says the order was not sent on a %i, and keeps it', async (status, text) => {
+    renderCheckout([boxLine], { order: () => json(status, {}) })
+    const user = await fill()
+    await user.click(send())
+
+    await notSent(ro[text])
+    expect(send()).toBeEnabled()
+    expect(screen.getByLabelText(ro['checkout.phone'])).toBeEnabled()
+    expect(basket()).toHaveLength(1)
   })
 })
