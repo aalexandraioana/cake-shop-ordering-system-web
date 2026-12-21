@@ -89,10 +89,11 @@ Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design
 - Sign-up, the catalog and product pages, the owner's menu with prices and photos
+- The checkout: the estimate, the possible days, the address check, sending the order and its confirmation
 - Approved mocks: catalog, cake order, box order, checkout, sign-up, production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
-- The checkout screen (the server already takes orders and checks capacity), owner calendar, courier route and the 8 March simulation
+- "Comenzile mele", emails, production board, owner calendar, courier route and the 8 March simulation
 - The shop's product list with prices (Q-017) and a real week of orders for `ORDERS.md` (Q-018)
 
 ## Repo map

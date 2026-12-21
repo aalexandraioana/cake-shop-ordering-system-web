@@ -505,7 +505,7 @@ export default function Checkout() {
                     )}
                     <div className="acts">
                       {product && line.boxes === undefined && (
-                        <Link className="label" id={`edit-${line.key}`} to={`/catalog/${line.product_id}?linie=${line.key}`}>
+                        <Link className="label" inert={locked} id={`edit-${line.key}`} to={`/catalog/${line.product_id}?linie=${line.key}`}>
                           {t('checkout.edit')}
                         </Link>
                       )}
@@ -528,7 +528,7 @@ export default function Checkout() {
                 )
               })}
             </ul>
-            <Link className="arrow-link" to="/catalog">
+            <Link className="arrow-link" inert={locked} to="/catalog">
               {t('checkout.more')}
             </Link>
           </fieldset>

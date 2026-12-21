@@ -609,6 +609,9 @@ describe('Checkout, sending (DS-cake-checkout)', () => {
 
     expect((await screen.findByText(ro['checkout.no_answer_title'])).closest('[role=alert]')).toHaveTextContent(ro['checkout.no_answer_text'])
     expect(screen.getByLabelText(ro['checkout.phone'])).toBeDisabled()
+    // A changed basket would be a new order (C-007), next to the one that may have been saved.
+    expect(screen.getByRole('link', { name: ro['checkout.edit'] })).toHaveAttribute('inert')
+    expect(screen.getByRole('link', { name: ro['checkout.more'] })).toHaveAttribute('inert')
     expect(basket()).toHaveLength(1)
     await user.click(screen.getByRole('button', { name: ro['checkout.send_again'] }))
 
