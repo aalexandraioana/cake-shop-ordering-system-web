@@ -49,15 +49,14 @@
 - **Interview detail (2026-12-06, relayed by the user 2026-12-07):** "only standard products, for candy bars and cakes for big events -> in-person/by phone ordering"; options: "cannot be chosen, maybe only a text box for observations, the recipes are standard".
 - **Interview detail 2 (2026-12-06, relayed by the user 2026-12-07):** a customer may upload a reference photo: "yes".
 - **The menu (MENU.md, added by the user 2026-12-21, from the shop's printed menu):** 18 products with ingredients, weights and prices. Ten fit the site as it is and are on sale since 2026-12-21, on the user's request: the eight cakes (14.90 lei/100 g), Prăjituri de casă (13.90 lei/100 g, box of 1000 g) and Platou minitarte cu fructe (13.90 lei/100 g, box of 500 g, in tarts). The menu gives both box weights as approximate.
-- **Still needed:** photos of the products, and for the other eight:
-  - Mini pavlova, Choux à la crème, Mini amandine, Cannoli sicilian and Cake pops have a price per piece: how they are sold online, and how they count towards the day's capacity (D-012 and D-032 price everything per 100 g).
-  - Cannoli sicilian has four fillings (D-010: no flavour choices). Cake pops has "(W)" after its price: its meaning.
-  - Platou eclere: "12 lei/bucată" for a box of about 750 g: per 100 g, per eclair or per box.
-  - Platou asortat mixes eclairs, amandine and mini tarts: which category's capacity it uses.
-  - Sărățele are savoury: which category, or not on the site.
+- **Answers on the other eight (the user, 2026-12-21):**
+  - Platou eclere: 12 lei is for 100 g (box of 750 g). Platou asortat: in prăjituri, counted in its capacity (box of 1000 g). Both fit the site as it is.
+  - Mini pavlova, Choux à la crème, Mini amandine, Cannoli sicilian and Cake pops: "single pieces, they do not come in a box".
+  - Sărățele: "their own category, also rectifying the price: 16 lei/100g" (MENU.md has 17.2 lei/100 g).
+- **Still needed:** photos of the products; how single pieces count towards the day's capacity, and whether there is a smallest number to order (D-009, D-012 and D-032 know only cakes and boxes); the capacity of the sărățele category; how the filling of Cannoli sicilian is chosen (D-010: no flavour choices); what "(W)" after the price of Cake pops means.
 - **Partial answer (the user, 2026-12-13):** "for the boxes, the price is per 100 grams": a box of prăjituri, tarts or eclairs is priced per 100 g, like a cake. Recorded as D-032.
 - **Answer:** the site sells standard products only; no flavour or sponge options; every product has a notes field; a cake adds weight, message, figurines and an optional reference photo.
-- **Recorded as:** D-010 (scope), D-032 (boxes); eight products of the menu are still to be settled
+- **Recorded as:** D-010 (scope), D-032 (boxes); single pieces and the sărățele category need a decision and a plan
 
 ## Q-018 · Can the shop give a real week of orders from its notebook, anonymized, for ORDERS.md?
 - **Status:** open
