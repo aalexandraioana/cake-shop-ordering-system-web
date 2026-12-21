@@ -29,6 +29,7 @@ export default function MyOrders() {
   const [asking, setAsking] = useState<MyOrder | null>(null)
   const [cancelled, setCancelled] = useState<number | null>(null)
   const notice = useRef<HTMLParagraphElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     let live = true
@@ -63,7 +64,7 @@ export default function MyOrders() {
           <span className="script write" aria-hidden="true">
             {t('orders.script')}
           </span>
-          <h1 className="caps rise">{t('nav.orders')}</h1>
+          <h1 className="caps rise" ref={title} tabIndex={-1}>{t('nav.orders')}</h1>
           <div className="diamond grow" aria-hidden="true">
             ◆
           </div>
@@ -150,7 +151,16 @@ export default function MyOrders() {
       </footer>
 
       {asking && (
-        <CancelDialog order={asking} onDone={done} onLate={() => setAttempt((a) => a + 1)} onClose={() => setAsking(null)} />
+        <CancelDialog
+          order={asking}
+          onDone={done}
+          onLate={() => setAttempt((a) => a + 1)}
+          onClose={(late) => {
+            setAsking(null)
+            // Its cancel button is gone, so the dialog has nowhere to give the focus back.
+            if (late) title.current?.focus()
+          }}
+        />
       )}
     </div>
   )
@@ -176,7 +186,9 @@ function Products({ items }: { items: MyOrder['items'] }) {
         ].filter(Boolean)
         return (
           <li key={i}>
-            <span className="name">{t('product.line_box', { name: item.name, boxes: amount })}</span>
+            <span className="name">
+              <span lang="ro">{item.name}</span>, {amount}
+            </span>
             <span className="sum">{t('product.lei', { amount: formatLei(item.estimate, lang) })}</span>
             {options.length > 0 && <span className="opts">{options.join(' · ')}</span>}
           </li>
@@ -266,19 +278,27 @@ function FinishedOrder({ order }: { order: MyOrder }) {
   )
 }
 
+/** Why it was not cancelled, as far as is known; `late`: it cannot be any more. */
+interface Refusal {
+  late: boolean
+  title: MessageKey
+  text: MessageKey
+}
+
 interface CancelDialogProps {
   order: MyOrder
   onDone: (order: MyOrder) => void
   onLate: () => void
-  onClose: () => void
+  onClose: (late: boolean) => void
 }
 
 /** Asks once; a cancelled order cannot be put back (D-020). */
 function CancelDialog({ order, onDone, onLate, onClose }: CancelDialogProps) {
   const { t, lang } = useT()
   const dialog = useRef<HTMLDialogElement>(null)
-  const [state, setState] = useState<'asking' | 'sending' | 'failed' | 'late'>('asking')
+  const [state, setState] = useState<'asking' | 'sending' | Refusal>('asking')
   const sending = state === 'sending'
+  const refusal = typeof state === 'object' ? state : null
 
   useEffect(() => {
     const el = dialog.current
@@ -290,30 +310,38 @@ function CancelDialog({ order, onDone, onLate, onClose }: CancelDialogProps) {
     try {
       onDone(await cancelOrder(order.id))
     } catch (e) {
-      const late = e instanceof ApiError && e.status === 409
-      setState(late ? 'late' : 'failed')
-      if (late) onLate()
+      // Anything else thrown is an answer cut short: no answer.
+      const { status, kind } = e instanceof ApiError ? e : new ApiError('network', 0)
+      if (status === 409) {
+        setState({ late: true, title: 'orders.cancel_late_title', text: 'orders.cancel_late_text' })
+        onLate()
+      } else if (status === 0 || status === 502 || status === 504) {
+        // It may have been cancelled all the same; asking again changes nothing more (C-007).
+        setState({ late: false, title: 'orders.cancel_no_answer_title', text: 'orders.cancel_no_answer_text' })
+      } else {
+        setState({ late: false, title: 'orders.cancel_error_title', text: `error.${kind}` })
+      }
     }
   }
 
   return (
     // Escape does not close it while the answer is on its way.
-    <dialog ref={dialog} aria-labelledby="cancel-title" onCancel={(e) => sending && e.preventDefault()} onClose={onClose}>
+    <dialog ref={dialog} aria-labelledby="cancel-title" onCancel={(e) => sending && e.preventDefault()} onClose={() => onClose(refusal?.late ?? false)}>
       <h2 className="caps" id="cancel-title">
         {t('orders.cancel_title')}
       </h2>
       <p>{t('orders.cancel_text', { n: String(order.id), day: formatDay(order.fulfilment_date, lang) })}</p>
-      {(state === 'failed' || state === 'late') && (
+      {refusal && (
         <p className="field-error" role="alert">
-          <strong>{t(state === 'late' ? 'orders.cancel_late_title' : 'orders.cancel_error_title')}</strong>
-          {t(state === 'late' ? 'orders.cancel_late_text' : 'orders.cancel_error_text')}
+          <strong>{t(refusal.title)}</strong>
+          {t(refusal.text)}
         </p>
       )}
       <div className="two">
         <button className="btn btn-outline" type="button" disabled={sending} onClick={() => dialog.current?.close()}>
-          {t(state === 'late' ? 'orders.close' : 'orders.keep')}
+          {t(refusal?.late ? 'orders.close' : 'orders.keep')}
         </button>
-        {state !== 'late' && (
+        {!refusal?.late && (
           <button className="btn btn-primary" type="button" disabled={sending} onClick={() => void send()}>
             {t(sending ? 'orders.cancelling' : 'orders.cancel')}
           </button>

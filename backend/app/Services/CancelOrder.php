@@ -30,7 +30,8 @@ class CancelOrder
             if (! $order->canChange()) {
                 return null;
             }
-            $order->forceFill(['status' => OrderStatus::Cancelled, 'cancelled_at' => $now])->save();
+            // Without its one-time id, the same basket sent again is a new order, not this one (C-007).
+            $order->forceFill(['status' => OrderStatus::Cancelled, 'cancelled_at' => $now, 'request_id' => null])->save();
 
             return $order;
         });

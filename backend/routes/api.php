@@ -30,8 +30,8 @@ Route::post('/address-check', [AddressController::class, 'check'])->middleware([
 
 // A customer's orders: "Comenzile mele", the preview and placing one (C-007).
 Route::middleware(['auth:sanctum', 'role:customer'])->prefix('orders')->group(function () {
-    Route::get('/', [MyOrdersController::class, 'index']);
-    Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}');
+    Route::get('/', [MyOrdersController::class, 'index'])->middleware('throttle:my-orders');
+    Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
     Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
     Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');
 });

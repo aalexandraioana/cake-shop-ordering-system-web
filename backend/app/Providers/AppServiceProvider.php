@@ -46,6 +46,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('order-preview', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()->id);
         });
+        // Each its own count, so that reading the list never blocks a cancellation.
+        RateLimiter::for('my-orders', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()->id);
+        });
+        RateLimiter::for('order-cancel', function (Request $request) {
+            return Limit::perMinute(60)->by($request->user()->id);
+        });
         RateLimiter::for('order', function (Request $request) {
             return Limit::perMinute(5)->by($request->user()->id);
         });

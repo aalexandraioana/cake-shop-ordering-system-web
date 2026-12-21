@@ -13,17 +13,20 @@ use Illuminate\Http\Request;
 /** "Comenzile mele": the logged-in customer's own orders (D-018, contract C-007). */
 class MyOrdersController extends Controller
 {
+    /** Addresses and phone numbers: never kept by a shared computer's browser. */
+    private const NOT_STORED = ['Cache-Control' => 'private, no-store'];
+
     public function index(Request $request, Feasibility $feasibility): JsonResponse
     {
         [$finished, $next] = $request->user()->orders()
-            ->with(['items' => fn ($items) => $items->orderBy('id'), 'items.product'])
+            ->with($this->items())
             ->orderBy('fulfilment_date')->orderBy('id')->get()
             ->partition(fn (Order $order) => $order->isFinished());
 
         // The nearest order first, then the finished ones from the newest.
         return response()->json([
             'orders' => $next->concat($finished->reverse())->map(fn (Order $order) => $this->present($order, $feasibility))->values(),
-        ]);
+        ], 200, self::NOT_STORED);
     }
 
     public function cancel(Request $request, int $id, CancelOrder $orders, Feasibility $feasibility): JsonResponse
@@ -32,7 +35,13 @@ class MyOrdersController extends Controller
 
         return $order === null
             ? response()->json(['message' => 'too_late'], 409)
-            : response()->json($this->present($order, $feasibility));
+            : response()->json($this->present($order->load($this->items()), $feasibility), 200, self::NOT_STORED);
+    }
+
+    /** The products of an order, as they were added. */
+    private function items(): array
+    {
+        return ['items' => fn ($items) => $items->orderBy('id'), 'items.product'];
     }
 
     private function present(Order $order, Feasibility $feasibility): array

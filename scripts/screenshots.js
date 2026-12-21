@@ -475,7 +475,7 @@ async function myOrders(browser, theme) {
     state('-load-error', (p) => p.getByRole('alert').waitFor(), { list: (r) => r.fulfill({ status: 500, json: {} }) }),
     state('-cancel', ask),
     state('-cancelling', send, { cancel: () => {} }),
-    state('-cancel-error', refused, { cancel: (r) => r.fulfill({ status: 500, json: {} }) }),
+    state('-cancel-error', refused, { cancel: (r) => r.abort() }),
     state('-cancel-late', refused, { cancel: (r) => r.fulfill({ status: 409, json: { message: 'too_late' } }) }),
     state('-cancelled', async (p) => {
       await send(p)
