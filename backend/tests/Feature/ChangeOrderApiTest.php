@@ -181,6 +181,22 @@ class ChangeOrderApiTest extends TestCase
         $this->assertSame(number_format(700 + (float) $box->estimate, 2, '.', ''), $order->fresh()->estimate);
     }
 
+    public function test_an_order_moved_to_another_day_is_made_again_at_the_same_price(): void
+    {
+        $order = $this->order();
+        $ticks = ['produced_at', 'message_done_at', 'figurines_done_at'];
+        $order->items()->update(array_fill_keys($ticks, now()));
+        $this->cake->forceFill(['price_per_100g' => '20.00'])->save();
+        $ticked = fn () => $order->items()->get($ticks)->flatMap(fn (OrderItem $i) => array_values($i->only($ticks)))->filter()->count();
+
+        $this->change($order, $this->body($order, ['phone' => '0711111111']))->assertOk();
+        $this->assertSame(6, $ticked());
+
+        $this->change($order, $this->body($order, ['fulfilment_date' => '2027-01-15']))->assertOk();
+        $this->assertSame(0, $ticked());
+        $this->assertSame($order->estimate, $order->fresh()->estimate);
+    }
+
     public function test_a_hidden_product_cannot_be_changed_or_added(): void
     {
         $order = $this->order();
