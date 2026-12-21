@@ -3,11 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ro } from '../i18n/ro'
-import { savePhoto } from '../photos'
+import { deletePhoto, readPhoto, savePhoto } from '../photos'
 import { catalogBody, json, mockFetch, renderAt } from '../test/helpers'
 import Product from './Product'
 
-vi.mock('../photos', () => ({ savePhoto: vi.fn(async () => {}), deletePhoto: vi.fn(async () => {}), clearPhotos: vi.fn(async () => {}) }))
+vi.mock('../photos', () => ({
+  savePhoto: vi.fn(async () => {}),
+  deletePhoto: vi.fn(async () => {}),
+  clearPhotos: vi.fn(async () => {}),
+  readPhoto: vi.fn(async () => undefined),
+}))
 
 const CAKE = '/api/catalog/7/estimate'
 const BOX = '/api/catalog/9/estimate'
@@ -189,5 +194,111 @@ describe('Product page: a box (DS-cake-box)', () => {
 
     await user.click(screen.getByRole('button', { name: ro['product.add'] }))
     await waitFor(() => expect(basket()).toEqual([expect.objectContaining({ product_id: 9, boxes: 1, notes: '' })]))
+  })
+})
+
+describe('Product page: changing a cake already in the order (DS-cake-order ?state=edit)', () => {
+  const line = { key: 'cake-1', product_id: 7, weight_g: 2500, message: 'La mulți ani, Ana!', figurines: true, notes: 'Figurina să fie un iepuraș.', photo: true }
+  const box = { key: 'box-1', product_id: 9, boxes: 2, notes: '' }
+
+  function renderEdit(path: string) {
+    localStorage.setItem('cake.basket.v1', JSON.stringify([line, box]))
+    mockFetch({
+      'GET /api/catalog': () => json(200, catalogBody()),
+      [`GET ${CAKE}?weight_g=2500&figurines=1`]: est('347.50', '35.00'),
+      [`GET ${CAKE}?weight_g=2600&figurines=1`]: est('360.00', '35.00'),
+      [`GET ${CAKE}?weight_g=2000&figurines=0`]: est('250.00'),
+    })
+    renderAt(
+      path,
+      <Routes>
+        <Route path="/catalog/:id" element={<Product />} />
+        <Route path="/comanda" element={<p>the order</p>} />
+      </Routes>,
+    )
+  }
+
+  beforeEach(() => {
+    localStorage.clear()
+    vi.clearAllMocks()
+    vi.mocked(readPhoto).mockResolvedValue(new File(['jpg'], 'tort.jpg', { type: 'image/jpeg' }))
+  })
+
+  it('fills in the cake as it is in the order, with its photo, and leads back to the order', async () => {
+    renderEdit('/catalog/7?linie=cake-1')
+
+    expect(await screen.findByText('2,5 kg', { selector: 'output' })).toBeInTheDocument()
+    expect(screen.getByLabelText(new RegExp(ro['product.message']))).toHaveValue('La mulți ani, Ana!')
+    expect(screen.getByLabelText(new RegExp(ro['product.figurines']))).toBeChecked()
+    expect(screen.getByLabelText(new RegExp(ro['product.notes']))).toHaveValue('Figurina să fie un iepuraș.')
+    expect(await screen.findByText('Aleasă: tort.jpg')).toBeInTheDocument()
+    expect(readPhoto).toHaveBeenCalledWith('cake-1')
+    expect(screen.getByLabelText(ro['product.photo_pick_other'])).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: ro['product.photo_remove'] })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: ro['product.back_order'] })).toHaveAttribute('href', '/comanda')
+    expect(screen.getByRole('link', { name: ro['product.cancel'] })).toHaveAttribute('href', '/comanda')
+    expect(screen.queryByRole('button', { name: ro['product.add'] })).not.toBeInTheDocument()
+  })
+
+  it('saves the changes in the same line and goes back to the order', async () => {
+    renderEdit('/catalog/7?linie=cake-1')
+    const user = userEvent.setup()
+    await screen.findByText('2,5 kg', { selector: 'output' })
+
+    await user.click(screen.getByRole('button', { name: ro['product.more'] }))
+    const message = screen.getByLabelText(new RegExp(ro['product.message']))
+    await user.clear(message)
+    await user.type(message, 'Pentru Ioana')
+    await user.click(screen.getByRole('button', { name: ro['product.save'] }))
+
+    expect(await screen.findByText('the order')).toBeInTheDocument()
+    expect(basket()).toEqual([{ ...line, weight_g: 2600, message: 'Pentru Ioana' }, box])
+    expect(savePhoto).not.toHaveBeenCalled()
+    expect(deletePhoto).not.toHaveBeenCalled()
+  })
+
+  it('takes the photo off the cake when it is removed', async () => {
+    renderEdit('/catalog/7?linie=cake-1')
+    const user = userEvent.setup()
+    await screen.findByText('Aleasă: tort.jpg')
+
+    await user.click(screen.getByRole('button', { name: ro['product.photo_remove'] }))
+    expect(screen.queryByText('Aleasă: tort.jpg')).not.toBeInTheDocument()
+    expect(screen.getByLabelText(ro['product.photo_pick'])).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: ro['product.save'] }))
+
+    expect(await screen.findByText('the order')).toBeInTheDocument()
+    expect(basket()[0]).not.toHaveProperty('photo')
+    expect(deletePhoto).toHaveBeenCalledWith('cake-1')
+  })
+
+  it('replaces the photo with a new one', async () => {
+    renderEdit('/catalog/7?linie=cake-1')
+    const user = userEvent.setup({ applyAccept: false })
+    await screen.findByText('Aleasă: tort.jpg')
+
+    await user.upload(screen.getByLabelText(ro['product.photo_pick_other']), new File(['png'], 'alta.png', { type: 'image/png' }))
+    expect(screen.getByText('Aleasă: alta.png')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: ro['product.save'] }))
+
+    expect(await screen.findByText('the order')).toBeInTheDocument()
+    expect(savePhoto).toHaveBeenCalledWith('cake-1', expect.objectContaining({ name: 'alta.png' }))
+  })
+
+  it.each([
+    ['a line that is no longer in the order', '/catalog/7?linie=gone'],
+    ['a line of another product', '/catalog/7?linie=box-1'],
+  ])('shows the normal page for %s', async (_, path) => {
+    renderEdit(path)
+
+    expect(await screen.findByRole('button', { name: ro['product.add'] })).toBeInTheDocument()
+    expect(screen.getByText('2,0 kg', { selector: 'output' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: ro['nav.catalog'] })).toHaveAttribute('href', '/catalog')
+  })
+
+  it('keeps the message within 100 characters (Q-027)', async () => {
+    renderEdit('/catalog/7?linie=cake-1')
+
+    expect(await screen.findByLabelText(new RegExp(ro['product.message']))).toHaveAttribute('maxlength', '100')
   })
 })

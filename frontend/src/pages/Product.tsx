@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError, PHOTO_TYPES, catalog, estimate as fetchEstimate, type Estimate, type ItemOptions, type Product as ProductData } from '../api'
 import { useBasket } from '../basket'
+import { readPhoto } from '../photos'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
 import { bani, formatBani, formatKg, formatLei } from '../money'
@@ -17,6 +18,8 @@ const MAX_G = 4000
 const STEP_G = 100
 // Reference photo (D-037): checked again by the server when the order is sent.
 const PHOTO_MAX_BYTES = 10 * 1024 * 1024
+// The message written on the cake: a technical limit, as on the server (Q-027).
+const MESSAGE_MAX = 100
 // The estimate is asked once the customer stops clicking (60 a minute per IP, C-003).
 const ESTIMATE_DELAY_MS = 600
 
@@ -32,10 +35,13 @@ function boxesKey(n: number): MessageKey {
 
 // Screens DS-cake-order (a cake) and DS-cake-box (a box), built from their approved mocks. The page adds one line to
 // the order kept in the browser (D-018); the date, delivery or pickup and the whole estimate are at checkout (plan 9).
+// With ?linie=<key> (DS-cake-order ?state=edit) it changes that cake of the order instead, then goes back to the order.
 export default function Product() {
   const { id } = useParams()
+  const [search] = useSearchParams()
+  const navigate = useNavigate()
   const { t, lang } = useT()
-  const { add } = useBasket()
+  const { items, add, update } = useBasket()
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [weight, setWeight] = useState(2000)
@@ -45,6 +51,8 @@ export default function Product() {
   const [notes, setNotes] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoError, setPhotoError] = useState(false)
+  // Changing a cake: its photo stays until another is picked or it is taken off; its name is read back from the browser.
+  const [keptPhoto, setKeptPhoto] = useState<{ key: string; name: string } | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [added, setAdded] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -68,6 +76,35 @@ export default function Product() {
   const product = load.status === 'ok' ? load.product : null
   const cake = product?.unit === 'cake'
   useReveal(page, load.status)
+
+  // The cake of the order being changed; a line that is gone, or of another product, shows the normal page.
+  const editing = cake ? items.find((line) => line.key === search.get('linie') && line.product_id === product.id) : undefined
+  const editKey = editing?.key
+  const editPhoto = editing?.photo
+  // Filled in once per line opened, while rendering (not in an effect): typing afterwards is never undone.
+  const [filledFor, setFilledFor] = useState<string | null>(null)
+  if (editing && filledFor !== editing.key) {
+    setFilledFor(editing.key)
+    setWeight(editing.weight_g ?? 2000)
+    setMessage(editing.message ?? '')
+    setFigurines(editing.figurines ?? false)
+    setNotes(editing.notes ?? '')
+    setKeptPhoto(editing.photo ? { key: editing.key, name: '' } : null)
+  }
+  useEffect(() => {
+    if (!editKey || !editPhoto) return
+    let live = true
+    readPhoto(editKey)
+      .then((blob) => {
+        if (!live) return
+        // A photo no longer in the browser is taken off the line when it is saved.
+        setKeptPhoto((kept) => (kept?.key !== editKey ? kept : blob ? { key: editKey, name: blob instanceof File ? blob.name : '' } : null))
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [editKey, editPhoto])
 
   // The server's estimate for the current options; a newer change cancels the older request.
   const asked = `${product?.id} ${weight} ${figurines} ${boxes}`
@@ -128,7 +165,14 @@ export default function Product() {
     const ok = PHOTO_TYPES.includes(file.type) && file.size <= PHOTO_MAX_BYTES
     setPhotoError(!ok)
     setPhoto(ok ? file : null)
+    if (ok) setKeptPhoto(null)
     setAdded(false)
+  }
+
+  function removePhoto() {
+    setPhoto(null)
+    setKeptPhoto(null)
+    setPhotoError(false)
   }
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
@@ -137,6 +181,13 @@ export default function Product() {
     setAdding(true)
     setAddError(false)
     try {
+      if (editing) {
+        // A new photo replaces the old one; one taken off is deleted; otherwise it stays.
+        const photoChange = photo ?? (editing.photo && !keptPhoto ? null : undefined)
+        await update(editing.key, { weight_g: weight, message, figurines, notes }, photoChange)
+        navigate(BASKET_PATH)
+        return
+      }
       if (product.unit === 'cake') {
         await add({ product_id: product.id, weight_g: weight, message, figurines, notes }, photo ?? undefined)
       } else {
@@ -160,8 +211,8 @@ export default function Product() {
   return (
     <div className="product-page" ref={page}>
       <main className="wrap">
-        <Link className="back label" to="/catalog">
-          {t('nav.catalog')}
+        <Link className="back label" to={editing ? BASKET_PATH : '/catalog'}>
+          {t(editing ? 'product.back_order' : 'nav.catalog')}
         </Link>
         <div className="layout">
           <div className="photo rise">
@@ -204,7 +255,7 @@ export default function Product() {
                       <label htmlFor="msg">
                         {t('product.message')} <span className="opt">{t('product.message_opt')}</span>
                       </label>
-                      <input id="msg" type="text" placeholder={t('product.message_placeholder')} value={message} onChange={(e) => changed(setMessage)(e.target.value)} />
+                      <input id="msg" type="text" maxLength={MESSAGE_MAX} placeholder={t('product.message_placeholder')} value={message} onChange={(e) => changed(setMessage)(e.target.value)} />
                     </div>
                     <div className="check-field">
                       <label className="check">
@@ -234,9 +285,18 @@ export default function Product() {
                           onChange={pickPhoto}
                         />
                         <label htmlFor="photo" className="arrow-link">
-                          {t('product.photo_pick')}
+                          {t(editing && (photo || keptPhoto) ? 'product.photo_pick_other' : 'product.photo_pick')}
                         </label>
-                        {photo ? <span className="hint">{t('product.photo_chosen', { name: photo.name })}</span> : <span className="hint">{t('product.photo_hint')}</span>}
+                        {photo || keptPhoto?.name ? (
+                          <span className="hint">{t('product.photo_chosen', { name: photo?.name ?? keptPhoto?.name ?? '' })}</span>
+                        ) : (
+                          <span className="hint">{t('product.photo_hint')}</span>
+                        )}
+                        {editing && (photo || keptPhoto) && (
+                          <button type="button" className="label photo-remove" onClick={removePhoto}>
+                            {t('product.photo_remove')}
+                          </button>
+                        )}
                         {photoError && (
                           <p className="field-error" id="photo-error">
                             {t('product.photo_error')}
@@ -305,6 +365,15 @@ export default function Product() {
                       </Link>
                     </span>
                   </div>
+                ) : editing ? (
+                  <>
+                    <button className="btn btn-primary" type="submit" disabled={adding}>
+                      {t('product.save')}
+                    </button>
+                    <Link className="label cancel" to={BASKET_PATH}>
+                      {t('product.cancel')}
+                    </Link>
+                  </>
                 ) : (
                   <button className="btn btn-primary" type="submit" disabled={adding}>
                     {t('product.add')}

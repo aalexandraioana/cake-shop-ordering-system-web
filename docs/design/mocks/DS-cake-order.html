@@ -152,9 +152,10 @@
      reference photo with the warning that the cake may not look exactly like it (D-010), notes.
      An order holds one or more products (D-018): this page adds the cake to the order; delivery or pickup, the date and
      the estimate for the whole order are on DS-cake-checkout, because the date must fit every product.
-     Name, photo, description and price are placeholders (Q-017). ?state=added shows the page after adding. -->
+     Name, photo, description and price are placeholders (Q-017). ?state=added shows the page after adding.
+     ?state=edit (approved 2026-12-20): opened with "Modifică" from the order; the cake's choices are filled in and saving goes back to the order. -->
 <main class="wrap">
-  <a class="back label" href="DS-cake-catalog.html">Catalog</a>
+  <a class="back label" id="back" href="DS-cake-catalog.html">Catalog</a>
   <div class="layout">
     <div class="photo rise"><div class="ph ambient" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div></div>
 
@@ -181,7 +182,7 @@
           </div>
           <div class="field">
             <label for="msg">Mesaj pe tort <span class="opt">· gratuit, opțional</span></label>
-            <input id="msg" type="text" placeholder="La mulți ani, Ana!">
+            <input id="msg" type="text" maxlength="100" placeholder="La mulți ani, Ana!">
           </div>
           <div class="check-field">
             <label class="check"><input type="checkbox" id="fig" aria-describedby="fig-hint"> Figurine sau design special <span class="extra">+35 lei</span></label>
@@ -192,7 +193,8 @@
             <div class="upload">
               <svg class="art" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="30" height="24" rx="1"/><circle cx="14" cy="17" r="3"/><path d="M5 29 L15 21 L22 27 L27 23 L35 30"/></svg>
               <input id="photo" type="file" accept="image/*"><label for="photo" class="arrow-link">Alege o fotografie</label>
-              <span class="hint">Ne arată ce figurine sau ce decor îți dorești.</span>
+              <span class="hint" id="photo-hint">Ne arată ce figurine sau ce decor îți dorești.</span>
+              <button type="button" class="label" id="photo-remove" hidden style="min-height: var(--hit-target); border: 0; background: none; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer">Scoate fotografia</button>
             </div>
             <p class="hint">Nu putem promite că tortul va arăta exact ca în fotografie. Pentru un design cât mai apropiat de ea, preferăm să vorbim față în față.</p>
           </div>
@@ -247,6 +249,12 @@
   $('fig').onchange = e => { $('sum-fig').hidden = $('sum-fig-t').hidden = !e.target.checked; };
 
   // adding: the order already holds one product (a box of eclairs) in the mock
+  if (q.get('state') === 'edit') {
+    $('back').textContent = 'Comanda ta'; $('back').href = 'DS-cake-checkout.html'; $('msg').value = 'La mulți ani, Ana!';
+    $('fig').checked = true; $('sum-fig').hidden = $('sum-fig-t').hidden = false; $('notes').value = 'Figurina să fie un iepuraș.';
+    document.querySelector('label[for=photo]').textContent = 'Alege altă fotografie'; $('photo-hint').textContent = 'Aleasă: tort.jpg'; $('photo-remove').hidden = false;
+    $('add').textContent = 'Salvează modificările'; $('add').insertAdjacentHTML('afterend', '<a class="label" href="DS-cake-checkout.html" style="color: var(--color-text-muted); min-height: var(--hit-target); display: inline-flex; align-items: center">Renunță</a>');
+  }
   const add = () => { $('added').hidden = false; $('add').hidden = true; $('count').textContent = '(2)'; };
   $('add').onclick = add;
   if (q.get('state') === 'added') add();

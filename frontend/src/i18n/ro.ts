@@ -112,6 +112,11 @@ export const ro = {
   'product.see_order': 'Vezi comanda',
   'product.choose_more': 'Mai alege din catalog',
   'product.add_error': 'Nu am putut păstra fotografia în acest browser. Încearcă din nou sau adaugă tortul fără fotografie.',
+  'product.back_order': 'Comanda ta',
+  'product.save': 'Salvează modificările',
+  'product.cancel': 'Renunță',
+  'product.photo_pick_other': 'Alege altă fotografie',
+  'product.photo_remove': 'Scoate fotografia',
   'nav.products': 'Produse',
   'products.script': 'din vitrină',
   'products.lead': 'Meniul de pe site, cu prețul pentru 100 g. Ce salvezi aici apare imediat în catalog.',
@@ -179,6 +184,8 @@ export const ro = {
   'error.unauthenticated': 'Nu mai ești autentificat. Intră din nou în cont.',
   'error.server': 'A apărut o eroare pe server. Încearcă din nou peste câteva minute.',
   'error.network': 'Nu ne putem conecta. Verifică internetul și încearcă din nou.',
+  'error.unavailable': 'Nu putem verifica acum. Încearcă din nou peste câteva secunde.',
+  'error.too_large': 'Fotografiile sunt prea mari împreună. Încearcă cu mai puține fotografii.',
 } as const
 
 export type MessageKey = keyof typeof ro

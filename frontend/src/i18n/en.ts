@@ -114,6 +114,11 @@ export const en: Record<MessageKey, string> = {
   'product.see_order': 'See the order',
   'product.choose_more': 'Choose more from the catalogue',
   'product.add_error': 'We could not keep the photo in this browser. Try again, or add the cake without the photo.',
+  'product.back_order': 'Your order',
+  'product.save': 'Save the changes',
+  'product.cancel': 'Cancel',
+  'product.photo_pick_other': 'Choose another photo',
+  'product.photo_remove': 'Remove the photo',
   'nav.products': 'Products',
   'products.script': 'din vitrină',
   'products.lead': 'The menu on the site, with the price per 100 g. What you save here shows in the catalogue at once.',
@@ -181,4 +186,6 @@ export const en: Record<MessageKey, string> = {
   'error.unauthenticated': 'You are no longer logged in. Log in again.',
   'error.server': 'Something went wrong on the server. Try again in a few minutes.',
   'error.network': 'We cannot connect. Check your internet connection and try again.',
+  'error.unavailable': "We can't check this right now. Try again in a few seconds.",
+  'error.too_large': 'The photos are too large together. Try with fewer photos.',
 }

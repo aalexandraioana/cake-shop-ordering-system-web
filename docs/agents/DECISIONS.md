@@ -47,6 +47,7 @@
 - D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - D-039 · Product photos are public files in a Docker volume, served by Caddy
 - D-040 · Address lookup: only the street and town are sent; a known street in a zone is enough
+- D-041 · How the checkout calendar shows why a day cannot be picked
 
 ---
 
@@ -395,7 +396,7 @@
 - **Rejected:** paths per language; the login form as the first screen for a guest; links shown only once a screen is built.
 - **Evidence:** user decision 2026-12-14; docs/PLAN.md plans 4, 6 and 7; DS-cake-shell; frontend/src/routes.ts
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-20
 
 ## D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 - **Status:** approved
@@ -415,7 +416,7 @@
 - **Rejected:** larger upload limits in PHP (a 1 GB server); uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
 - **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES); backend/app/Services/PlaceOrder.php, docker-compose.prod.yml (volume customer_photos), scripts/test-photo-storage.sh; shrinking before sending is plan 9b, no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-20
 
 ## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - **Status:** approved
@@ -445,4 +446,14 @@
 - **Rejected:** sending the house number; Geoapify or OpenCage (an account and a secret key); our own Nominatim server (needs at least 2 GB of memory); a street list kept in the project.
 - **Evidence:** user decision 2026-12-16 (plan 8); backend/app/Services/AddressLookup.php; backend/tests/Unit/AddressCleanupTest.php; backend/tests/Feature/AddressCheckTest.php; the screen part is plan 9, no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-20
+
+## D-041 · How the checkout calendar shows why a day cannot be picked
+- **Status:** approved
+- **Date:** 2026-12-20
+- **Rule:** The checkout calendar (DS-cake-checkout) words each reason of C-007's preview: `monday` and `closed` → "închis"; `full` → "complet"; `no_delivery` and `window_full` → "fără livrare", with the legend "încearcă ridicarea"; `too_soon` and `too_far` → the day is only struck through, without a word. Only a day without a reason can be picked.
+- **Why:** The user approved the plan 9b assumption on 2026-12-20. A full delivery window can still leave room for pickup that day, so `window_full` gets the same advice as a no-delivery day.
+- **Rejected:** `window_full` shown as "complet" (it would hide that pickup may still be possible).
+- **Evidence:** user decision 2026-12-20 (plan 9b); C-007; DS-cake-checkout (legend); the calendar is plan 9c, no code yet
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-20

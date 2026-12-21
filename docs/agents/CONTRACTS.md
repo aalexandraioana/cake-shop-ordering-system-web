@@ -83,7 +83,7 @@
 - **Rules:** POST, so that addresses stay out of URLs and access logs. An answer can take up to about 10 seconds. Never called while the customer types (C-006). A screen that shows `matched` also shows the OpenStreetMap credit (C-006). The house number is not checked.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/AddressController.php, backend/app/Services/AddressLookup.php, backend/tests/Feature/AddressCheckTest.php
 - **Source:** user (plan 8 approved 2026-12-16) · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-20
 
 ### C-007 · Orders API — the preview and placing an order
 - **Status:** approved
@@ -98,7 +98,7 @@
 - **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, no URL serves them.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Services/PlaceOrder.php, backend/tests/Feature/OrdersApiTest.php
 - **Source:** user (plan 9 approved 2026-12-16) · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-20
 
 ## Consumed
 
