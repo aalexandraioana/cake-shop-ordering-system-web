@@ -535,6 +535,15 @@ async function changing(browser, theme) {
       await p.getByRole('link', { name: 'Mai adaugă din catalog' }).click()
       await p.getByRole('link', { name: 'Înapoi la comandă' }).waitFor()
     }),
+    // Another order opened before these changes are saved.
+    state('DS-cake-checkout-edit-other', async (p) => {
+      await p.goto(`${base}/comanda?modifica=7`)
+      await p.getByRole('button', { name: 'Deschide comanda nr. 7' }).waitFor()
+    }),
+    state('DS-cake-order-edit-placed', async (p) => {
+      await p.getByRole('link', { name: 'Modifică', exact: true }).click()
+      await p.getByRole('button', { name: 'Păstrează și revino la comandă' }).waitFor()
+    }),
   ]
   while (shots.length) await Promise.all(shots.splice(0, 4).map((shot) => shot()))
 }
