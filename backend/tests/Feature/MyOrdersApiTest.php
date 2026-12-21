@@ -11,6 +11,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\Feasibility;
+use App\Services\PlaceOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -177,6 +178,64 @@ class MyOrdersApiTest extends TestCase
 
         $this->assertSame(1, app(Feasibility::class)->remaining('2027-01-12')['cake']);
         $this->assertSame('confirmed', $this->place('2027-01-13', [$this->cakeItem($cake)])->status->value);
+    }
+
+    public function test_the_same_request_sent_after_cancelling_places_a_new_order(): void
+    {
+        $cake = Product::factory()->create();
+        $send = fn () => app(PlaceOrder::class)->place($this->me, [
+            'fulfilment' => 'pickup', 'fulfilment_date' => '2027-01-13', 'address' => null, 'phone' => '0700000000',
+            'request_id' => '0b8f6a52-6a0e-4c53-9a55-0d6c1f6f3a10',
+        ], [$this->cakeItem($cake)]);
+        $first = $send();
+        $this->assertSame($first->id, $send()->id);
+
+        $this->actingAs($this->me)->cancel($first->id)->assertOk();
+        $second = $send();
+
+        $this->assertNotSame($first->id, $second->id);
+        $this->assertSame('confirmed', $second->fresh()->status->value);
+        $this->assertSame('cancelled', $first->fresh()->status->value);
+    }
+
+    public function test_the_answers_are_not_stored_by_the_browser(): void
+    {
+        $order = $this->order('2027-01-13');
+        $this->actingAs($this->me);
+
+        foreach ([$this->getJson('/api/orders'), $this->cancel($order->id)] as $response) {
+            $this->assertStringContainsString('no-store', $response->assertOk()->headers->get('Cache-Control'));
+        }
+    }
+
+    public function test_the_list_and_cancelling_are_each_limited_to_60_a_minute_per_customer(): void
+    {
+        $order = $this->order('2027-01-13');
+        $this->actingAs($this->me);
+        for ($i = 0; $i < 60; $i++) {
+            $this->getJson('/api/orders')->assertOk();
+        }
+        $this->getJson('/api/orders')->assertTooManyRequests();
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->cancel($order->id)->assertOk();
+        }
+        $this->cancel($order->id)->assertTooManyRequests();
+
+        $this->actingAs($this->customer()->fresh())->getJson('/api/orders')->assertOk();
+    }
+
+    public function test_cancelling_loads_the_products_together(): void
+    {
+        $order = $this->order('2027-01-13', [], [[], [], []]);
+        $queries = 0;
+        DB::listen(function ($query) use (&$queries) {
+            $queries += preg_match('/^select .* from "(order_items|products)"/', $query->sql);
+        });
+
+        $this->actingAs($this->me)->cancel($order->id)->assertOk()->assertJsonCount(3, 'items');
+
+        $this->assertSame(2, $queries);
     }
 
     public function test_cancelling_holds_the_production_day_before_the_order(): void

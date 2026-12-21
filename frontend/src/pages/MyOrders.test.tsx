@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { MyOrder, OrderStatus } from '../api'
+import { en } from '../i18n/en'
 import { ro } from '../i18n/ro'
 import { json, mockFetch, renderAt } from '../test/helpers'
 import MyOrders from './MyOrders'
@@ -46,9 +47,9 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     const c = card(128)
     expect(c.getByText('Livrare, 12:00 – 15:00')).toBeInTheDocument()
     expect(c.getByText(ro['status.confirmed'])).toBeInTheDocument()
-    expect(c.getByText('Tort de test, 2,0 kg')).toBeInTheDocument()
+    expect(c.getByText('Tort de test').parentElement).toHaveTextContent('Tort de test, 2,0 kg')
     expect(c.getByText('mesaj: „La mulți ani!” · figurine sau design special · cu fotografie · observații: Fără nuci.')).toBeInTheDocument()
-    expect(c.getByText('Ecler de test, 2 cutii')).toBeInTheDocument()
+    expect(c.getByText('Ecler de test').parentElement).toHaveTextContent('Ecler de test, 2 cutii')
     expect(c.getByText('108,00 lei')).toBeInTheDocument()
     for (const text of ['Strada de probă 1, Sibiu', '0722 000 000', 'Ana', '≈ 393,00 lei']) expect(c.getByText(text)).toBeInTheDocument()
     expect(c.getByText('O poți anula până marți, 22 decembrie, inclusiv.')).toBeInTheDocument()
@@ -129,12 +130,19 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     expect(calls('POST /api/orders/128/cancel')).toHaveLength(1)
   })
 
-  it('says when it was not cancelled, and lets them try again', async () => {
+  it.each<[string, Answer, string, string]>([
+    ['the answer was lost', () => Promise.reject(new TypeError('network')), ro['orders.cancel_no_answer_title'], ro['orders.cancel_no_answer_text']],
+    ['the server gave the proxy no answer', () => json(502), ro['orders.cancel_no_answer_title'], ro['orders.cancel_no_answer_text']],
+    ['the server failed', () => json(500), ro['orders.cancel_error_title'], ro['error.server']],
+    ['the session expired', () => json(419), ro['orders.cancel_error_title'], ro['error.session_expired']],
+  ])('says what is known when %s, and lets them try again', async (_, first, title, text) => {
     let tries = 0
-    render(undefined, () => (++tries === 1 ? Promise.reject(new TypeError('network')) : json(200, cancelled)))
+    render(undefined, () => (++tries === 1 ? first() : json(200, cancelled)))
     const { user, dialog } = await openCancel()
     await user.click(dialog.getByRole('button', { name: ro['orders.cancel'] }))
-    expect(await dialog.findByRole('alert')).toHaveTextContent(ro['orders.cancel_error_title'])
+    const alert = await dialog.findByRole('alert')
+    expect(alert).toHaveTextContent(title)
+    expect(alert).toHaveTextContent(text)
     await user.click(dialog.getByRole('button', { name: ro['orders.cancel'] }))
     expect(await screen.findByRole('status')).toHaveTextContent('Comanda nr. 128 e anulată')
   })
@@ -152,5 +160,17 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     await user.click(dialog.getByRole('button', { name: ro['orders.close'] }))
     await waitFor(() => expect(card(128).queryByRole('button')).not.toBeInTheDocument())
     expect(card(128).getByText(/Nu se mai poate anula/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  it('marks product names as Romanian, not the amounts (D-030)', async () => {
+    render()
+    await screen.findByText('Nr. 128')
+    expect(card(128).getByText('Tort de test')).toHaveAttribute('lang', 'ro')
+    expect(card(128).getByText('Tort de test').parentElement).toHaveTextContent('Tort de test, 2,0 kg')
+  })
+
+  it('names the cancel button with the words it shows, in both languages', () => {
+    for (const texts of [ro, en]) expect(texts['orders.cancel_label'].startsWith(texts['orders.cancel'])).toBe(true)
   })
 })
