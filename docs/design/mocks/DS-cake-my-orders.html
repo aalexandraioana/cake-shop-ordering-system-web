@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-my-orders · Comenzile mele (mock)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-5); }
+  @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+  /* header: same as DS-cake-catalog */
+  header { border-bottom: var(--rule) solid var(--color-hairline); }
+  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 88px; }
+  .bar nav { display: none; gap: var(--space-6); }
+  .bar nav a { text-decoration: none; padding: var(--space-3) 0; color: var(--color-text-muted); }
+  .bar nav a[aria-current="page"] { color: var(--color-text); border-bottom: var(--rule) solid var(--color-gold-strong); }
+  .bar .logo-slot { width: 148px; height: 56px; }
+  .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
+  .bar .account { display: none; color: var(--color-text-muted); }
+  .basket { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--hit-target); text-decoration: none; color: var(--color-text); }
+  @media (max-width: 599px) { .basket .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } .bar .right { gap: var(--space-3); } }
+  .basket .count { color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
+  .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
+  @media (min-width: 900px) { .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } }
+  @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } .bar .logo-slot { width: 116px; height: 48px; justify-self: center; } }
+
+
+  .hero { padding: var(--space-7) 0 var(--space-6); text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
+  .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); position: relative; z-index: 1; }
+  .hero h1 { font-size: var(--text-2xl); }
+  @media (min-width: 600px) { .hero .script { font-size: 3.25rem; } .hero h1 { font-size: 3.25rem; } }
+
+  /* one column: an order is read from top to bottom, on a phone and on a computer */
+  .list { max-width: 760px; margin: 0 auto; padding-bottom: var(--space-8); display: grid; gap: var(--space-7); }
+  .group { display: grid; gap: var(--space-4); }
+  .group h2 { font-size: var(--text-xl); padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); }
+  .orders { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+  .order { border: var(--rule) solid var(--color-hairline); background: var(--color-surface); padding: var(--space-5); display: grid; gap: var(--space-4); }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); }
+  .order h3 { font: 500 var(--text-xl) var(--font-display); }
+  .how { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+  .no { color: var(--color-text-muted); }
+  /* the status is always a word; the colour only repeats it */
+  .status { font: italic var(--text-lg) var(--font-display); }
+  .status strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); margin-right: var(--space-3); }
+  .order.bad .status strong { color: var(--color-error); }
+  .what { list-style: none; margin: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); background: var(--color-surface-soft); font-size: var(--text-lg); }
+  .what li { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--space-4); }
+  .what .name, .what .opts { overflow-wrap: anywhere; }
+  .what .opts { grid-column: 1 / -1; font: italic var(--text-md) var(--font-display); }
+  .what .sum { font-style: italic; }
+  .list dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-5); align-items: baseline; font-size: var(--text-lg); }
+  .list dt { color: var(--color-text-muted); }
+  .list dd { margin: 0; overflow-wrap: anywhere; }
+  .list dd.total { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); padding: var(--space-4) 3px 3px; border-top: var(--rule) solid var(--color-hairline); }
+  .until { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .acts .until { flex-basis: 100%; }
+  .linkish { min-height: var(--hit-target); border: 0; padding: 0; background: none; cursor: pointer; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* finished orders: one line each, opened for the details */
+  .past { border-bottom: var(--rule) solid var(--color-hairline); }
+  .past summary { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); align-items: baseline; min-height: var(--hit-target); padding: var(--space-3) 0; cursor: pointer; list-style: none; font: var(--text-lg) var(--font-display); }
+  .past summary::-webkit-details-marker { display: none; }
+  .past summary .st { font-style: italic; color: var(--color-text-muted); }
+  .past summary .st::after { content: " +"; color: var(--color-gold-strong); font-style: normal; }
+  .past details[open] summary .st::after { content: " −"; }
+  .past summary .no { grid-column: 1 / -1; }
+  @media (min-width: 600px) { .past summary { grid-template-columns: 1fr auto 9ch; } .past summary .no { grid-column: auto; text-align: right; } }
+  .past .in { display: grid; gap: var(--space-3); padding-bottom: var(--space-5); }
+
+  .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+  .empty { padding: var(--space-7) var(--space-5); border: var(--rule) dashed var(--color-gold); text-align: center; display: grid; gap: var(--space-3); justify-items: center; }
+  .empty p { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+  .notice { padding: var(--space-4); background: var(--color-surface-soft); font: italic var(--text-lg) var(--font-display); }
+  .notice strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; margin-right: var(--space-3); }
+  .alert.load { justify-content: space-between; align-items: center; flex-wrap: wrap; }
+  .arrow-link:is(button) { border: 0; padding: 0; background: none; cursor: pointer; }
+  .skeleton span { display: block; height: var(--space-4); background: var(--color-hairline); width: 60%; }
+  .skeleton span + span { width: 30%; }
+  .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+  .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+  dialog { width: min(560px, calc(100% - 2 * var(--space-4))); border: var(--rule) solid var(--color-gold-strong); padding: var(--space-5); background: var(--color-bg); color: var(--color-text); }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  dialog form { display: grid; gap: var(--space-4); }
+  dialog h2 { font-size: var(--text-xl); }
+  dialog p { font-size: var(--text-lg); }
+  dialog .two { display: flex; flex-wrap: wrap; gap: var(--space-4); padding: 3px; }
+  dialog .btn { flex: 1 1 200px; }
+  .btn:disabled { opacity: 0.6; cursor: progress; }
+  [hidden] { display: none !important; }
+
+  footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
+  footer .diamond { margin-bottom: var(--space-3); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <nav class="label" aria-label="Principal">
+      <a href="DS-cake-catalog.html">Catalog</a>
+      <a href="DS-cake-my-orders.html" aria-current="page">Comenzile mele</a>
+    </nav>
+    <button class="menu-btn label" type="button" aria-label="Meniu">☰ Meniu</button>
+    <span class="logo-slot">Logo</span>
+    <div class="right">
+      <span class="account label">Contul meu</span>
+      <a class="basket label" href="DS-cake-checkout.html" id="basket"><span class="word">Comanda</span> <span class="count" id="count">(0)</span></a>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- "Comenzile mele" (D-018), the customer's own orders. Plan 11 (approved by the user, 2026-12-21).
+     Changing and cancelling: until midnight before the production day (D-008, D-020; the user, 2026-12-21), so an order for Thursday, made on
+     Wednesday, through Tuesday. Cancelling asks once, wants no reason and cannot be undone (the user, 2026-12-21). Statuses: D-020.
+     "Modifică" opens the order in the checkout (DS-cake-checkout ?state=edit); it is built in part 11b, so until then the sentence says
+     only "O poți anula până…". A reschedule proposal is answered here in plan 17, which draws it.
+     EXAMPLE DATA: numbers, names, products, address and phone are placeholders; prices are "—" (Q-017). Today is Monday 7 December 2026. -->
+<main class="wrap">
+  <section class="hero">
+    <span class="script write" aria-hidden="true">cu drag</span>
+    <h1 class="caps rise">Comenzile mele</h1>
+    <div class="diamond grow" aria-hidden="true">◆</div>
+  </section>
+
+  <div class="list" id="list">
+    <p class="notice" id="notice" role="status" hidden><strong>Comanda nr. 128 e anulată</strong>Nu mai ai nimic de făcut.</p>
+    <div class="alert load" id="load-error" role="alert" hidden><span>Nu am putut încărca comenzile tale.</span><button class="arrow-link" type="button">Încearcă din nou</button></div>
+    <div id="loading" class="group" hidden><p role="status" class="state">Se încarcă…</p><div class="order skeleton" aria-hidden="true"><span></span><span></span></div><div class="order skeleton" aria-hidden="true"><span></span><span></span></div></div>
+    <div class="empty" id="empty" hidden><div class="diamond" aria-hidden="true">◆</div><p>Încă nu ai nicio comandă. Comenzile trimise apar aici.</p><a class="arrow-link" href="DS-cake-catalog.html">Alege din catalog</a></div>
+
+    <section class="group" id="next" aria-labelledby="next-title"><h2 class="caps" id="next-title">Urmează</h2>
+    <ul class="orders" id="upcoming">
+      <li class="order " id="o127">
+        <div class="top"><div><h3>marți, 8 decembrie</h3><p class="how">Ridicare, 10:00 – 18:00</p></div><span class="no label">Nr. 127</span></div>
+        <p class="status"><strong>Confirmată</strong>O pregătim cu o zi înainte.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">De unde</dt><dd>Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie</dd><dt class="label">Telefon</dt><dd>0722 000 000</dd><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+        <p class="until">Nu se mai poate modifica sau anula: a fost posibil până duminică, 6 decembrie, inclusiv.</p>
+      </li>
+      <li class="order " id="o128">
+        <div class="top"><div><h3>joi, 10 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 128</span></div>
+        <p class="status"><strong>Confirmată</strong>O pregătim cu o zi înainte.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</span></li><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Adresa</dt><dd>Str. Cetatii 10, Cisnadie</dd><dt class="label">Telefon</dt><dd>0722 000 000</dd><dt class="label">Destinatar</dt><dd>Nume Destinatar</dd><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+        <div class="acts" data-acts>
+          <p class="until">O poți modifica sau anula până marți, 8 decembrie, inclusiv.</p>
+          <a class="btn btn-outline" href="DS-cake-checkout.html?state=edit" aria-label="Modifică comanda 128">Modifică</a>
+          <button class="linkish label" type="button" data-cancel aria-label="Anulează comanda 128">Anulează comanda</button>
+        </div>
+      </li>
+    </ul>
+    <ul class="orders" id="statuses" hidden>
+      <li class="order ">
+        <div class="top"><div><h3>marți, 8 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 130</span></div>
+        <p class="status"><strong>În producție</strong>O pregătim astăzi.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
+      <li class="order ">
+        <div class="top"><div><h3>luni, 7 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 131</span></div>
+        <p class="status"><strong>Pe drum</strong>Curierul e pe drum spre tine.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
+      <li class="order ">
+        <div class="top"><div><h3>luni, 7 decembrie</h3><p class="how">Ridicare, 10:00 – 18:00</p></div><span class="no label">Nr. 132</span></div>
+        <p class="status"><strong>Gata de ridicare</strong>Te așteptăm la cofetărie până la 18:00.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
+      <li class="order bad">
+        <div class="top"><div><h3>luni, 7 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 133</span></div>
+        <p class="status"><strong>Nelivrată</strong>Livrarea nu a reușit. O poți ridica astăzi de la cofetărie, până la 18:00.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
+      <li class="order bad">
+        <div class="top"><div><h3>joi, 10 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 134</span></div>
+        <p class="status"><strong>Așteaptă răspunsul tău</strong>Ziua aleasă nu mai e posibilă; ți-am propus alta.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
+    </ul></section>
+    <section class="group" id="done" aria-labelledby="done-title"><h2 class="caps" id="done-title">Încheiate</h2>
+    <ul class="orders" style="gap: 0">
+      <li class="past" id="p128" tabindex="-1" hidden>
+        <details><summary><span class="d">joi, 10 decembrie</span><span class="st">Anulată</span><span class="no label">Nr. 128</span></summary>
+          <div class="in"><p class="how">Livrare, 12:00 – 15:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</span></li><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
+      </li>
+      <li class="past">
+        <details><summary><span class="d">vineri, 4 decembrie</span><span class="st">Livrată</span><span class="no label">Nr. 119</span></summary>
+          <div class="in"><p class="how">Livrare, 12:00 – 15:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
+      </li>
+      <li class="past">
+        <details><summary><span class="d">sâmbătă, 21 noiembrie</span><span class="st">Ridicată</span><span class="no label">Nr. 112</span></summary>
+          <div class="in"><p class="how">Ridicare, 10:00 – 18:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
+      </li>
+      <li class="past">
+        <details><summary><span class="d">joi, 12 noiembrie</span><span class="st">Anulată</span><span class="no label">Nr. 108</span></summary>
+          <div class="in"><p class="how">Livrare, 12:00 – 15:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
+      </li>
+    </ul></section>
+  </div>
+</main>
+
+<footer>
+  <div class="diamond" aria-hidden="true">◆</div>
+  <p class="label">Comenzi cofetărie</p>
+</footer>
+
+<dialog id="cancel" aria-labelledby="cancel-title">
+  <form method="dialog">
+    <h2 class="caps" id="cancel-title">Sigur anulezi comanda?</h2>
+    <p>Comanda nr. 128, pentru joi, 10 decembrie. Anularea nu se poate retrage: locul se eliberează pentru alți clienți.</p>
+    <p class="field-error" id="cancel-error" role="alert" hidden><strong>Nu am primit răspuns</strong>S-ar putea ca anularea să fi reușit. Verifică internetul și apasă din nou: nu se întâmplă nimic în plus.</p>
+    <p class="field-error" id="cancel-late" role="alert" hidden><strong>Nu se mai poate anula</strong>Termenul a trecut între timp. Comanda a rămas cum era.</p>
+    <div class="two"><button class="btn btn-outline" type="submit" id="keep">Păstrează comanda</button><button class="btn btn-primary" type="button" id="yes">Anulează comanda</button></div>
+  </form>
+</dialog>
+
+<div class="mock-bar">
+  <select id="state" aria-label="Stare (mock)">
+    <option value="filled">Comenzi</option>
+    <option value="open">Încheiată, deschisă</option>
+    <option value="statuses">Celelalte stări ale comenzii</option>
+    <option value="empty">Nicio comandă</option>
+    <option value="loading">Se încarcă</option>
+    <option value="load-error">Nu se încarcă</option>
+    <option value="cancel">Confirmarea anulării</option>
+    <option value="cancelling">Se anulează</option>
+    <option value="cancel-error">Nu s-a anulat</option>
+    <option value="cancel-late">Prea târziu între timp</option>
+    <option value="cancelled">Anulată</option>
+  </select>
+  <button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only: ?theme=dark; ?state=<option of the list>.
+  const q = new URLSearchParams(location.search), root = document.documentElement, $ = id => document.getElementById(id), state = q.get('state') || 'filled';
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  $('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  $('state').value = state;
+  $('state').onchange = () => { q.set('state', $('state').value); location.search = q; };
+  const hide = (...ids) => ids.forEach(i => $(i).hidden = true), show = (...ids) => ids.forEach(i => $(i).hidden = false);
+  document.querySelector('[data-cancel]').onclick = () => $('cancel').showModal();
+  ({
+    open() { document.querySelectorAll('.past details')[1].open = true; },
+    statuses() { hide('upcoming', 'done'); show('statuses'); },
+    empty() { hide('next', 'done'); show('empty'); },
+    loading() { hide('next', 'done'); show('loading'); },
+    'load-error'() { hide('next', 'done'); show('load-error'); },
+    cancel() { $('cancel').showModal(); },
+    cancelling() { $('cancel').showModal(); $('keep').disabled = $('yes').disabled = true; $('yes').textContent = 'Se anulează…'; },
+    'cancel-error'() { $('cancel').showModal(); show('cancel-error'); },
+    'cancel-late'() { $('cancel').showModal(); show('cancel-late'); $('yes').remove(); $('keep').textContent = 'Închide'; },
+    cancelled() { hide('o128'); show('notice', 'p128'); },
+  }[state] || (() => {}))();
+</script>
+</body>
+</html>

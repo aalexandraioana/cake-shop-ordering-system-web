@@ -13,7 +13,7 @@ const sizes = [
 ]
 const problems = []
 
-async function shoot(browser, id, theme, open, storageState) {
+async function shoot(browser, id, theme, open, storageState, fullPage = true) {
   for (const [tag, width, height] of sizes) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme, storageState })
     const page = await context.newPage()
@@ -23,7 +23,7 @@ async function shoot(browser, id, theme, open, storageState) {
     const sx = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (sx > 0) problems.push(`${id} ${theme} ${tag}: horizontal scroll ${sx}px`)
     const file = tag === 'desktop' ? `${id}.${theme}.png` : `${id}.${theme}.${tag}.png`
-    await page.screenshot({ path: `${out}/${file}`, fullPage: true })
+    await page.screenshot({ path: `${out}/${file}`, fullPage })
     await context.close()
   }
 }
@@ -426,6 +426,65 @@ async function production(browser, theme) {
   while (shots.length) await Promise.all(shots.splice(0, 5).map((shot) => shot()))
 }
 
+// DS-cake-my-orders: a customer's own orders, every state of the mock but "open", which is a line of the first one opened.
+// The browser answers the list and the cancelling with samples in C-007's shapes (PATTERN-007): no order is cancelled.
+const MY_CAKE = { name: 'Tort de probă', weight_g: 2000, boxes: null, message: 'La mulți ani!', figurines: true, notes: null, photo: true, estimate: '285.00' }
+const MY_BOX = { name: 'Prăjituri de probă', weight_g: null, boxes: 2, message: null, figurines: false, notes: null, photo: false, estimate: '108.00' }
+const MY_PICKUP = { id: 127, status: 'confirmed', fulfilment: 'pickup', fulfilment_date: '2026-12-22', from: '10:00', to: '18:00', pickup_until: '18:00', address: null, phone: '0722 000 000', recipient_name: null, estimate: '108.00', finished: false, can_change: false, change_until: '2026-12-20', items: [MY_BOX] }
+const MY_DELIVERY = { ...MY_PICKUP, id: 128, fulfilment: 'delivery', fulfilment_date: '2026-12-24', from: '12:00', to: '15:00', address: 'Strada de probă 10, Cisnădie', recipient_name: 'Destinatar de probă', estimate: '393.00', can_change: true, change_until: '2026-12-22', items: [MY_CAKE, MY_BOX] }
+const MY_FINISHED = [
+  { ...MY_DELIVERY, id: 119, status: 'delivered', fulfilment_date: '2026-12-18', estimate: '285.00', finished: true, can_change: false, items: [MY_CAKE] },
+  { ...MY_PICKUP, id: 112, status: 'picked_up', fulfilment_date: '2026-11-21', finished: true },
+  { ...MY_PICKUP, id: 108, status: 'cancelled', fulfilment_date: '2026-11-12', finished: true },
+]
+const MY_ORDERS = [MY_PICKUP, MY_DELIVERY, ...MY_FINISHED]
+const MY_STATUSES = [
+  { ...MY_DELIVERY, id: 131, status: 'on_the_way', fulfilment_date: '2026-12-21' },
+  { ...MY_PICKUP, id: 132, status: 'ready_for_pickup', fulfilment_date: '2026-12-21' },
+  { ...MY_DELIVERY, id: 133, status: 'unfulfilled', fulfilment_date: '2026-12-21' },
+  { ...MY_DELIVERY, id: 130, status: 'in_production', fulfilment_date: '2026-12-22' },
+  { ...MY_DELIVERY, id: 134, status: 'waiting_for_customer', fulfilment_date: '2026-12-24' },
+].map((o) => ({ ...o, can_change: false }))
+async function myOrders(browser, theme) {
+  if (!passwords.customer) return
+  const customer = await sessionOf(browser, 'customer')
+  const shown = (p) => p.getByRole('heading', { level: 3 }).first().waitFor()
+  const state = (id, after = shown, { list, cancel } = {}) => () =>
+    shoot(browser, `DS-cake-my-orders${id}`, theme, async (p) => {
+      await p.route('**/api/orders', list ?? ((r) => r.fulfill({ json: { orders: MY_ORDERS } })))
+      await p.route('**/api/orders/*/cancel', cancel ?? ((r) => r.fulfill({ json: { ...MY_DELIVERY, status: 'cancelled', finished: true, can_change: false } })))
+      await p.goto(`${base}/comenzile-mele`)
+      await after(p)
+    }, customer, !/^-cancel(ling|-|$)/.test(id)) // an open dialog covers the window, not the whole page
+  const ask = (p) => p.getByRole('button', { name: 'Anulează comanda 128' }).click()
+  const send = async (p) => {
+    await ask(p)
+    await p.getByRole('dialog').getByRole('button', { name: 'Anulează comanda' }).click()
+  }
+  const refused = async (p) => {
+    await send(p)
+    await p.getByRole('alert').waitFor()
+  }
+  const orders = (list) => ({ list: (r) => r.fulfill({ json: { orders: list } }) })
+  const shots = [
+    state(''),
+    state('-open', (p) => p.locator('summary').first().click()),
+    state('-statuses', shown, orders(MY_STATUSES)),
+    state('-empty', (p) => p.getByText('Încă nu ai nicio comandă.').waitFor(), orders([])),
+    state('-loading', (p) => p.getByRole('status').waitFor(), { list: () => {} }),
+    state('-load-error', (p) => p.getByRole('alert').waitFor(), { list: (r) => r.fulfill({ status: 500, json: {} }) }),
+    state('-cancel', ask),
+    state('-cancelling', send, { cancel: () => {} }),
+    state('-cancel-error', refused, { cancel: (r) => r.abort() }),
+    state('-cancel-late', refused, { cancel: (r) => r.fulfill({ status: 409, json: { message: 'too_late' } }) }),
+    state('-cancelled', async (p) => {
+      await send(p)
+      await p.getByRole('status').waitFor()
+    }),
+  ]
+  while (shots.length) await Promise.all(shots.splice(0, 4).map((shot) => shot()))
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const theme of ['light', 'dark']) {
@@ -443,6 +502,7 @@ async function production(browser, theme) {
     await products(browser, theme)
     await checkout(browser, theme)
     await production(browser, theme)
+    await myOrders(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
 

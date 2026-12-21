@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Fulfilment;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Services\CancelOrder;
+use App\Services\Feasibility;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/** "Comenzile mele": the logged-in customer's own orders (D-018, contract C-007). */
+class MyOrdersController extends Controller
+{
+    /** Addresses and phone numbers: never kept by a shared computer's browser. */
+    private const NOT_STORED = ['Cache-Control' => 'private, no-store'];
+
+    public function index(Request $request, Feasibility $feasibility): JsonResponse
+    {
+        [$finished, $next] = $request->user()->orders()
+            ->with($this->items())
+            ->orderBy('fulfilment_date')->orderBy('id')->get()
+            ->partition(fn (Order $order) => $order->isFinished());
+
+        // The nearest order first, then the finished ones from the newest.
+        return response()->json([
+            'orders' => $next->concat($finished->reverse())->map(fn (Order $order) => $this->present($order, $feasibility))->values(),
+        ], 200, self::NOT_STORED);
+    }
+
+    public function cancel(Request $request, int $id, CancelOrder $orders, Feasibility $feasibility): JsonResponse
+    {
+        $order = $orders->cancel($request->user(), $id);
+
+        return $order === null
+            ? response()->json(['message' => 'too_late'], 409)
+            : response()->json($this->present($order->load($this->items()), $feasibility), 200, self::NOT_STORED);
+    }
+
+    /** The products of an order, as they were added. */
+    private function items(): array
+    {
+        return ['items' => fn ($items) => $items->orderBy('id'), 'items.product'];
+    }
+
+    private function present(Order $order, Feasibility $feasibility): array
+    {
+        $date = $order->fulfilment_date->toDateString();
+
+        return [
+            'id' => $order->id,
+            'status' => $order->status->value,
+            'fulfilment' => $order->fulfilment->value,
+            'fulfilment_date' => $date,
+            ...$feasibility->hours($date, $order->fulfilment),
+            // A failed delivery can be picked up that day, in shop hours (D-017).
+            'pickup_until' => $feasibility->hours($date, Fulfilment::Pickup)['to'],
+            'address' => $order->address,
+            'phone' => $order->phone,
+            'recipient_name' => $order->recipient_name,
+            'estimate' => $order->estimate,
+            'finished' => $order->isFinished(),
+            'can_change' => $order->canChange(),
+            'change_until' => $order->changeUntil()->toDateString(),
+            'items' => $order->items->map(fn (OrderItem $item) => [
+                'name' => $item->product->name,
+                'weight_g' => $item->weight_g,
+                'boxes' => $item->boxes,
+                'message' => $item->message,
+                'figurines' => $item->figurines,
+                'notes' => $item->notes,
+                'photo' => $item->reference_photo_path !== null,
+                'estimate' => $item->estimate,
+            ]),
+        ];
+    }
+}

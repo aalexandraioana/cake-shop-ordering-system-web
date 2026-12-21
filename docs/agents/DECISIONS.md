@@ -124,12 +124,12 @@
 ## D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) closed days and no-delivery days for any date or range of dates, each year. On a no-delivery day pickup stays open and deliveries are not offered; deliveries already booked for it get reschedule proposals (Q-020). Notice is checked when an order is placed or changed. The customer can change or cancel an order until the day before delivery, when production starts. The server enforces all of it.
-- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008); keep the "Fără livrări" days of the owner calendar mock.
+- **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) closed days and no-delivery days for any date or range of dates, each year. On a no-delivery day pickup stays open and deliveries are not offered; deliveries already booked for it get reschedule proposals (Q-020). Notice is checked when an order is placed or changed. The customer can change or cancel an order until midnight before the production day (made precise 2026-12-21): an order for Thursday, made on Wednesday, through Tuesday. On a change the date rules (notice, horizon, closed and no-delivery days, window, capacity) are checked again when the products, the date or delivery or pickup change, not for the phone, the recipient or the address alone; a new address must still be in a zone (2026-12-21). The server enforces all of it.
+- **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008); keep the "Fără livrări" days of the owner calendar mock. The user (2026-12-21, plan 11) accepted the last moment and which changes check the dates again: near a busy day a phone number could otherwise not be corrected.
 - **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
-- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decision 2026-12-10; no code yet
+- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; backend/app/Services/CancelOrder.php; changing: no code yet (plan 11b)
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-21
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved
@@ -224,12 +224,12 @@
 ## D-018 · Orders: several products, a customer account, no online payment
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** An order holds one or more products for one date and one fulfilment (delivery or pickup). The customer needs an account to order (sign-up with email and password) and follows, changes and cancels orders from "Comenzile mele", where reschedule proposals are answered too. Nothing is paid online: the customer pays at delivery or pickup. Pickup is chosen by day only, any time in shop hours, with no limit. Until the day before delivery the customer can change anything (products, options, date, delivery or pickup); the server checks the notice, capacity and price again.
-- **Why:** The user (2026-12-10) accepted each recommendation: several products per order, an account to order, "nothing online" for payment, pickup by day only, everything changeable until the day before.
+- **Rule:** An order holds one or more products for one date and one fulfilment (delivery or pickup). The customer needs an account to order (sign-up with email and password) and follows, changes and cancels orders from "Comenzile mele", where reschedule proposals are answered too. Nothing is paid online: the customer pays at delivery or pickup. Pickup is chosen by day only, any time in shop hours, with no limit. Until midnight before the production day (D-008) the customer can change anything (products, options, date, delivery or pickup); the server checks the date and capacity again (D-008) and prices the changed and added products at today's price, while a product left as it was keeps the price it was ordered at, even if it is no longer on sale (2026-12-21).
+- **Why:** The user (2026-12-10) accepted each recommendation: several products per order, an account to order, "nothing online" for payment, pickup by day only, everything changeable until the day before. The user (2026-12-21, plan 11) accepted that untouched products keep their price.
 - **Rejected:** one product per order; ordering as a guest; online payment; pickup time slots.
-- **Evidence:** user decision 2026-12-10; D-008, D-010, Q-020; no code yet
+- **Evidence:** user decision 2026-12-10; D-008, D-010, Q-020; frontend/src/pages/Checkout.tsx; user decision 2026-12-21; changing: no code yet (plan 11b)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-21
 
 ## D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
 - **Status:** approved
@@ -244,12 +244,12 @@
 ## D-020 · Order statuses; confirmation is automatic
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** An order is "confirmed" as soon as the server accepts its date and capacity (no owner approval), with the D-013 email. Then: "in production" on the morning of the production day; "on the way" → "delivered", or "ready for pickup" → "picked up"; "unfulfilled" (D-017); "waiting for the customer" while a reschedule proposal is open (Q-020); "cancelled" when the customer cancels before the day before (D-008) or declines a reschedule proposal.
-- **Why:** The user (2026-12-10) accepted the proposed statuses, automatic confirmation, and cancelling when a customer declines a reschedule proposal.
+- **Rule:** An order is "confirmed" as soon as the server accepts its date and capacity (no owner approval), with the D-013 email. Then: "in production" on the morning of the production day; "on the way" → "delivered", or "ready for pickup" → "picked up"; "unfulfilled" (D-017); "waiting for the customer" while a reschedule proposal is open (Q-020); "cancelled" when the customer cancels in time (D-008), after one confirmation, without giving a reason and with no way back (2026-12-21), or declines a reschedule proposal.
+- **Why:** The user (2026-12-10) accepted the proposed statuses, automatic confirmation, and cancelling when a customer declines a reschedule proposal. The user (2026-12-21, plan 11): no undo, because the place may already be taken.
 - **Rejected:** the owner approving each order before it is confirmed.
-- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; no code yet
+- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decision 2026-12-21; backend/app/Services/CancelOrder.php; frontend/src/pages/MyOrders.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-21
 
 ## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 - **Status:** approved
@@ -411,7 +411,7 @@
 ## D-037 · A reference photo stays in the browser until the order is sent, then is shrunk and kept private
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked, then shrinks it to at most 1600 px on the long side before sending it; the server checks the content again when the order is placed and takes at most 2 MB a photo (changed 2026-12-16: before, 10 MB). On the server the photos are private files in their own Docker volume, never in the public one (D-039); only staff can open them, through the API after a role check (added 2026-12-21, plan 13; D-028). Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
+- **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked, then shrinks it to at most 1600 px on the long side before sending it; the server checks the content again when the order is placed and takes at most 2 MB a photo (changed 2026-12-16: before, 10 MB). On the server the photos are private files in their own Docker volume, never in the public one (D-039); only the staff and the order's own customer can open them (D-028), through the API after a role check (added 2026-12-21, plans 13 and 11; the customer has no screen for it). Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
 - **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14. Emptying at logout (the user, 2026-12-15, after the security review of PR #26): on a shared computer the next person would find the previous customer's lines and photos. Shrinking and the private volume (the user, 2026-12-16, plan 9): PHP takes 2 MB a file, shrinking also drops the photo's location data, and without a volume each deploy would delete the photos.
 - **Rejected:** larger upload limits in PHP (a 1 GB server); uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
 - **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES); backend/app/Services/PlaceOrder.php, docker-compose.prod.yml (volume customer_photos), scripts/test-photo-storage.sh; frontend/src/resizePhoto.ts, frontend/src/pages/Checkout.tsx (shrunk before sending); backend/app/Http/Controllers/ProductionController.php (opening them, C-008)

@@ -7,6 +7,7 @@ import { useT } from './i18n'
 import Catalog from './pages/Catalog'
 import Checkout from './pages/Checkout'
 import Login from './pages/Login'
+import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
 import Production from './pages/Production'
@@ -20,6 +21,7 @@ const screensFor = (viewer: Viewer): Record<string, ReactNode> => ({
   '/catalog': <Catalog />,
   '/catalog/:id': <Product />,
   [BASKET_PATH]: <Checkout />,
+  '/comenzile-mele': <MyOrders />,
   '/produse': <Products />,
   '/productie': <Production owner={viewer === 'owner'} />,
 })
