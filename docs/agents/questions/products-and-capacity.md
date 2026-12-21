@@ -53,7 +53,8 @@
   - Platou eclere: 12 lei is for 100 g (box of 750 g). Platou asortat: in prăjituri, counted in its capacity (box of 1000 g). Both fit the site as it is.
   - Mini pavlova, Choux à la crème, Mini amandine, Cannoli sicilian and Cake pops: "single pieces, they do not come in a box".
   - Sărățele: "their own category, also rectifying the price: 16 lei/100g" (MENU.md has 17.2 lei/100 g).
-- **Still needed:** photos of the products; how single pieces count towards the day's capacity, and whether there is a smallest number to order (D-009, D-012 and D-032 know only cakes and boxes); the capacity of the sărățele category; how the filling of Cannoli sicilian is chosen (D-010: no flavour choices); what "(W)" after the price of Cake pops means.
+- **More answers (the user, 2026-12-21):** single pieces have their own daily limit, counted in pieces for all of them together, and no smallest number to order; Cannoli sicilian is four products, one per filling; sărățele: 50 boxes a day, like the other box categories.
+- **Still needed:** photos of the products; the number of single pieces the shop makes in a day; what "(W)" after the price of Cake pops means.
 - **Partial answer (the user, 2026-12-13):** "for the boxes, the price is per 100 grams": a box of prăjituri, tarts or eclairs is priced per 100 g, like a cake. Recorded as D-032.
 - **Answer:** the site sells standard products only; no flavour or sponge options; every product has a notes field; a cake adds weight, message, figurines and an optional reference photo.
 - **Recorded as:** D-010 (scope), D-032 (boxes); single pieces and the sărățele category need a decision and a plan
