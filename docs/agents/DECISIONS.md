@@ -296,9 +296,8 @@
 - **Rule:** The production board has a section "Comenzi ridicate astăzi", visible to the owner only, listing the day's pickup orders and the day's unfulfilled deliveries (D-017); the owner marks each one picked up. Each shows the order number, the customer's name, the recipient's name when one was given, the account's email, the phone and the products (added 2026-12-21). "Anulează" puts a picked-up order back as it was, for the rest of that day (added 2026-12-21). A confectioner does not see any of it.
 - **Why:** The user (2026-12-10): "the owner from a 'Comenzi ridicate astazi' on the production board". The user (2026-12-21, plan 13) listed what the owner needs for each pickup and approved "Anulează", for a mistaken tap.
 - **Rejected:** the confectioner marking pickups.
-- **Evidence:** user decisions 2026-12-10 and 2026-12-21; D-014, D-017; DS-cake-production; no code yet (plan 13)
+- **Evidence:** user decisions 2026-12-10 and 2026-12-21; D-014, D-017; DS-cake-production; C-008, backend/app/Http/Controllers/PickupController.php, frontend/src/pages/Production.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-026 · Shop location, ordering horizon and route timings
 - **Status:** approved
@@ -414,9 +413,8 @@
 - **Rule:** The reference photo picked on a cake page is kept in the browser with its basket item (IndexedDB) and uploaded with the order when it is placed. Only JPEG, PNG or WebP files up to 10 MB are accepted; the browser checks when the photo is picked, then shrinks it to at most 1600 px on the long side before sending it; the server checks the content again when the order is placed and takes at most 2 MB a photo (changed 2026-12-16: before, 10 MB). On the server the photos are private files in their own Docker volume, never in the public one (D-039); only staff can open them, through the API after a role check (added 2026-12-21, plan 13; D-028). Logging out empties the basket and deletes its photos from the browser (changed 2026-12-15: before, they stayed).
 - **Why:** The order does not exist yet when the photo is picked (D-018: the basket is kept in the browser); the user approved plan 6 with these answers on 2026-12-14. Emptying at logout (the user, 2026-12-15, after the security review of PR #26): on a shared computer the next person would find the previous customer's lines and photos. Shrinking and the private volume (the user, 2026-12-16, plan 9): PHP takes 2 MB a file, shrinking also drops the photo's location data, and without a volume each deploy would delete the photos.
 - **Rejected:** larger upload limits in PHP (a 1 GB server); uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
-- **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES); backend/app/Services/PlaceOrder.php, docker-compose.prod.yml (volume customer_photos), scripts/test-photo-storage.sh; frontend/src/resizePhoto.ts, frontend/src/pages/Checkout.tsx (shrunk before sending); opening them is plan 13, no code yet
+- **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES); backend/app/Services/PlaceOrder.php, docker-compose.prod.yml (volume customer_photos), scripts/test-photo-storage.sh; frontend/src/resizePhoto.ts, frontend/src/pages/Checkout.tsx (shrunk before sending); backend/app/Http/Controllers/ProductionController.php (opening them, C-008)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - **Status:** approved
