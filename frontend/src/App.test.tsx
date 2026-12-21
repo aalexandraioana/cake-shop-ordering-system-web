@@ -242,7 +242,7 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/autentificare')
     await logIn('customer@cake.test')
 
-    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.basket'] })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: ro['checkout.title'] })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/comanda')
   })
 
