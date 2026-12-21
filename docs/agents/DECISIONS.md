@@ -129,6 +129,7 @@
 - **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
 - **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; backend/app/Services/CancelOrder.php; backend/app/Services/ChangeOrder.php
 - **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-21
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved
@@ -228,6 +229,7 @@
 - **Rejected:** one product per order; ordering as a guest; online payment; pickup time slots.
 - **Evidence:** user decision 2026-12-10; D-008, D-010, Q-020; frontend/src/pages/Checkout.tsx; user decision 2026-12-21; backend/app/Services/ChangeOrder.php
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-21
 
 ## D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
 - **Status:** approved

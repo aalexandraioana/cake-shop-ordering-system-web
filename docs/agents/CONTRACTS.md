@@ -104,6 +104,7 @@
 - **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, opened only by the staff through C-008.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Http/Controllers/MyOrdersController.php, backend/app/Services/PlaceOrder.php, backend/app/Services/ChangeOrder.php, backend/app/Services/CancelOrder.php, backend/tests/Feature/OrdersApiTest.php, backend/tests/Feature/MyOrdersApiTest.php, backend/tests/Feature/ChangeOrderApiTest.php
 - **Source:** user (plan 9 approved 2026-12-16; who opens the photos with plan 13, the list, changing and cancelling with plan 11, 2026-12-21) · confidence high
+- **Confirmed:** 2026-12-21
 
 ### C-008 · Production API — the board and the day's pickups
 - **Status:** approved
