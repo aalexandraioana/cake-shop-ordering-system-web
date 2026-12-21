@@ -129,6 +129,7 @@
 - **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
 - **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; backend/app/Services/CancelOrder.php; changing: no code yet (plan 11b)
 - **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-21
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved
@@ -248,6 +249,7 @@
 - **Rejected:** the owner approving each order before it is confirmed.
 - **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decision 2026-12-21; backend/app/Services/CancelOrder.php; frontend/src/pages/MyOrders.tsx
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-21
 
 ## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 - **Status:** approved
