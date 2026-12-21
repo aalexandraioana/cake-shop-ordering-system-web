@@ -228,6 +228,7 @@
 <div class="mock-bar">
   <select id="state" aria-label="Stare (mock)">
     <option value="filled">Comenzi</option>
+    <option value="pieces">Cu un produs la bucată (20b)</option>
     <option value="open">Încheiată, deschisă</option>
     <option value="statuses">Celelalte stări ale comenzii</option>
     <option value="empty">Nicio comandă</option>
@@ -250,6 +251,7 @@
   const hide = (...ids) => ids.forEach(i => $(i).hidden = true), show = (...ids) => ids.forEach(i => $(i).hidden = false);
   document.querySelector('[data-cancel]').onclick = () => $('cancel').showModal();
   ({
+    pieces() { document.querySelector('#o128 .what').insertAdjacentHTML('beforeend', '<li><span class="name">Cannoli cu fistic, 6 bucăți</span><span class="sum">41,40 lei</span></li>'); },
     open() { document.querySelectorAll('.past details')[1].open = true; },
     statuses() { hide('upcoming', 'done'); show('statuses'); },
     empty() { hide('next', 'done'); show('empty'); },

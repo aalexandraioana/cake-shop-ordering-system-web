@@ -45,6 +45,12 @@ designs:
     screenshots: [docs/design/screens/DS-cake-box.light.png, docs/design/screens/DS-cake-box.light.mobile.png, docs/design/screens/DS-cake-box.dark.png, docs/design/screens/DS-cake-box.dark.mobile.png, docs/design/screens/DS-cake-box-added.light.png, docs/design/screens/DS-cake-box-added.light.mobile.png, docs/design/screens/DS-cake-box-added.dark.png, docs/design/screens/DS-cake-box-added.dark.mobile.png]
     design_ref: docs/design/mocks/DS-cake-box.html
     status: implemented
+  - id: DS-cake-piece
+    kind: screen
+    source: frontend/src/pages/Product.tsx
+    screenshots: []
+    design_ref: docs/design/mocks/DS-cake-piece.html
+    status: draft # plan 20b; with ?state=pieces in catalog, checkout and my-orders, piece and piece-new in products, and the fourth limit in production
   - id: DS-cake-checkout
     kind: screen
     source: frontend/src/pages/Checkout.tsx, frontend/src/pages/Calendar.tsx

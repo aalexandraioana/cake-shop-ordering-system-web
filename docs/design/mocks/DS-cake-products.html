@@ -145,7 +145,7 @@
     <span class="script write" aria-hidden="true">din vitrină</span>
     <h1 class="caps rise">Produse</h1>
     <div class="diamond grow" aria-hidden="true">◆</div>
-    <p class="italic rise">Meniul de pe site, cu prețul pentru 100 g. Ce salvezi aici apare imediat în catalog.</p>
+    <p class="italic rise">Meniul de pe site, cu prețurile. Ce salvezi aici apare imediat în catalog.</p>
     <button class="btn btn-primary" type="button" id="add">Adaugă un produs</button>
   </section>
   <div class="layout" id="layout">
@@ -168,6 +168,8 @@
     <option value="new">Produs nou</option>
     <option value="edit">Modifică un tort</option>
     <option value="box">Modifică o cutie</option>
+    <option value="piece">Modifică o bucată (20b)</option>
+    <option value="piece-new">Produs nou, la bucată (20b)</option>
     <option value="errors">Câmpuri greșite</option>
     <option value="saving">Se salvează</option>
     <option value="saved">Salvat</option>
@@ -179,13 +181,15 @@
 
 <script>
   // Mock only: ?state=<option above>&theme=dark for review and screenshots. The app computes nothing here: the server checks every field.
-  const CATS = { cake: 'Torturi', prajituri: 'Prăjituri', tarte: 'Tarte', eclere: 'Eclere' };
+  const CATS = { cake: 'Torturi', prajituri: 'Prăjituri', tarte: 'Tarte', eclere: 'Eclere', saratele: 'Sărățele', bucata: 'La bucată' };
   const SAMPLE = [
     { id: 1, cat: 'cake', name: 'Tort de probă', desc: 'Text de probă pentru descriere: blatul, crema și decorul.', price: '12,50', photo: true, on: true },
     { id: 2, cat: 'cake', name: 'Tort de probă cu un nume mai lung, pe două rânduri', desc: '', price: '14,00', photo: false, on: true },
     { id: 3, cat: 'prajituri', name: 'Prăjituri de probă', desc: 'Text de probă: ce conține o cutie.', price: '9,00', box: 600, photo: true, on: true },
     { id: 4, cat: 'tarte', name: 'Tarte de probă', desc: '', price: '10,00', box: 500, photo: true, on: false },
     { id: 5, cat: 'eclere', name: 'Eclere de probă', desc: '', price: '11,00', box: 500, photo: true, on: true },
+    { id: 6, cat: 'saratele', name: 'Sărățele de probă', desc: '', price: '12,00', box: 250, photo: true, on: true },
+    { id: 7, cat: 'bucata', name: 'Cannoli cu fistic', desc: 'Coji de cannoli sicilian, umplutură de fistic. 40 g bucata.', price: '6,90', photo: true, on: true },
   ];
   const $ = (id) => document.getElementById(id), root = document.documentElement, q = new URLSearchParams(location.search);
   const FRAME = '<svg class="art" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="30" height="24" rx="1"/><circle cx="14" cy="17" r="3"/><path d="M5 29 L15 21 L22 27 L27 23 L35 30"/></svg>';
@@ -194,7 +198,7 @@
   function row(p, current) {
     return `<li class="row${p.on ? '' : ' hidden-product'}${current ? ' current' : ''}">${photo(p.photo)}
       <div class="about"><h3>${p.name}</h3>
-        <p class="price">${p.price} lei / 100 g${p.box ? ` · cutie de ${p.box} g` : ''}</p>
+        <p class="price">${p.price} lei / ${p.cat === 'bucata' ? 'bucată' : '100 g'}${p.box ? ` · cutie de ${p.box} g` : ''}</p>
         ${p.on ? '' : '<p class="off"><b>Ascuns</b> · clienții nu îl văd</p>'}
         ${p.photo ? '' : '<p class="off">Fără fotografie</p>'}</div>
       <button class="arrow-link" type="button" data-edit="${p.id}" aria-label="Modifică: ${p.name}"${current ? ' aria-current="true"' : ''}>${current ? 'Deschis' : 'Modifică'}</button></li>`;
@@ -215,7 +219,7 @@
   }
 
   function form(p, state) {
-    const bad = state === 'errors', saving = state === 'saving', isNew = !p.id, box = p.cat && p.cat !== 'cake';
+    const bad = state === 'errors', saving = state === 'saving', isNew = !p.id, piece = p.cat === 'bucata', box = p.cat && p.cat !== 'cake' && !piece;
     const attr = (id, hint, error) => error ? ` aria-invalid="true" aria-describedby="${id}-e"` : hint ? ` aria-describedby="${id}-h"` : '';
     const e = bad ? { name: 'Scrie numele produsului.', price: 'Scrie un preț mai mare decât 0, cu cel mult două zecimale, de exemplu 12,50.', box: 'Scrie cât cântărește o cutie, în grame.', photo: 'Alege o fotografie JPEG, PNG sau WebP.' } : {};
     return `<button class="back label" type="button" data-close>Produse</button>
@@ -225,9 +229,9 @@
           ? field('cat', 'Categorie', `<select id="cat" aria-describedby="cat-h">${Object.entries(CATS).map(([k, t]) => `<option value="${k}"${k === p.cat ? ' selected' : ''}>${t}</option>`).join('')}</select>`, 'O alegi acum; mai târziu nu se mai poate schimba.')
           : `<div class="field"><span class="label-text">Categorie</span><span class="fixed">${CATS[p.cat]}</span><p class="hint">Nu se poate schimba. Dacă e greșită, ascunde produsul și adaugă-l din nou.</p></div>`}
         ${field('name', 'Nume', `<input id="name" type="text" maxlength="120" value="${bad ? '' : p.name || ''}"${attr('name', '', e.name)}>`, '', e.name)}
-        ${field('desc', 'Descriere <span class="opt">· opțional</span>', `<textarea id="desc" maxlength="1000" aria-describedby="desc-h">${p.desc || ''}</textarea>`, 'În română, așa cum o citesc clienții.')}
+        ${field('desc', 'Descriere <span class="opt">· opțional</span>', `<textarea id="desc" maxlength="1000" aria-describedby="desc-h">${p.desc || ''}</textarea>`, piece ? 'În română, așa cum o citesc clienții. Scrie aici și cât cântărește o bucată.' : 'În română, așa cum o citesc clienții.')}
         <div class="pair${box ? ' two' : ''}">
-          ${field('price', 'Preț', `<div class="unit"><input id="price" type="text" inputmode="decimal" value="${bad ? '0' : p.price || ''}"${attr('price', 'h', e.price)}><span class="u">lei / 100 g</span></div>`, 'Se aplică la comenzile noi.', e.price)}
+          ${field('price', 'Preț', `<div class="unit"><input id="price" type="text" inputmode="decimal" value="${bad ? '0' : p.price || ''}"${attr('price', 'h', e.price)}><span class="u">${piece ? 'lei / bucată' : 'lei / 100 g'}</span></div>`, 'Se aplică la comenzile noi.', e.price)}
           ${box ? field('box', 'Greutatea unei cutii', `<div class="unit"><input id="box" type="text" inputmode="numeric" value="${bad ? '' : p.box || ''}"${attr('box', 'h', e.box)}><span class="u">g</span></div>`, 'Din ea se calculează prețul cutiei.', e.box) : ''}
         </div>
         <div class="field"><span class="label-text">Fotografie <span class="opt">· opțional</span></span>
@@ -246,7 +250,7 @@
   }
 
   function show(state, product) {
-    const p = product || { new: { cat: 'cake', on: true }, edit: SAMPLE[0], box: SAMPLE[2], errors: { cat: 'prajituri', on: true }, saving: SAMPLE[0], saved: SAMPLE[0], 'photo-error': SAMPLE[1], unsaved: SAMPLE[0] }[state];
+    const p = product || { new: { cat: 'cake', on: true }, edit: SAMPLE[0], box: SAMPLE[2], piece: SAMPLE[6], 'piece-new': { cat: 'bucata', on: true }, errors: { cat: 'prajituri', on: true }, saving: SAMPLE[0], saved: SAMPLE[0], 'photo-error': SAMPLE[1], unsaved: SAMPLE[0] }[state];
     $('list').innerHTML = list(state, p && p.id);
     $('panel').hidden = !p;
     $('panel').innerHTML = p ? form(p, state) : '';

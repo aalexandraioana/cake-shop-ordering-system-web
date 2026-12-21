@@ -113,6 +113,8 @@
     <button type="button" aria-pressed="false">Prăjituri</button>
     <button type="button" aria-pressed="false">Tarte</button>
     <button type="button" aria-pressed="false">Eclere</button>
+    <button type="button" aria-pressed="false" data-pieces hidden>Sărățele</button>
+    <button type="button" aria-pressed="false" data-pieces hidden>La bucată</button>
   </div>
 
   <!-- Categories, price per 100 g and the notice (2 days, 4 before busy days, set by the owner, D-008) come from the interview (Q-015, Q-017). Names, photos and prices are placeholders until the shop sends its menu (Q-017). -->
@@ -129,6 +131,12 @@
       <p class="meta italic">Eclere · la cutie</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="DS-cake-box.html">Comandă</a></li>
     <li class="product on-scroll"><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Nume tort</h2>
       <p class="meta italic">Tort · de la 1,5 kg</p><p class="price italic">— lei / 100 g</p><a class="arrow-link" href="DS-cake-order.html">Comandă</a></li>
+    <li class="product on-scroll" data-pieces hidden><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Mini pavlova</h2>
+      <p class="meta italic">La bucată</p><p class="price italic">18,00 lei / bucată</p><a class="arrow-link" href="DS-cake-piece.html">Comandă</a></li>
+    <li class="product on-scroll" data-pieces hidden><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Cannoli cu fistic</h2>
+      <p class="meta italic">La bucată</p><p class="price italic">6,90 lei / bucată</p><a class="arrow-link" href="DS-cake-piece.html">Comandă</a></li>
+    <li class="product on-scroll" data-pieces hidden><div class="ph" data-label="fotografie produs" aria-hidden="true"><div class="img"></div></div><h2>Cake pops</h2>
+      <p class="meta italic">La bucată</p><p class="price italic">13,00 lei / bucată</p><a class="arrow-link" href="DS-cake-piece.html">Comandă</a></li>
   </ul>
 </main>
 
@@ -154,6 +162,8 @@
   // Mock only: ?theme=dark for review and screenshots.
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  // Plan 20b: single pieces, last in the catalogue.
+  if (q.get('state') === 'pieces') document.querySelectorAll('[data-pieces]').forEach(e => e.hidden = false);
   if (q.get('state') === 'edit') document.getElementById('editing').hidden = false;
   // Entrance on scroll, staggered by column.
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.15 });
