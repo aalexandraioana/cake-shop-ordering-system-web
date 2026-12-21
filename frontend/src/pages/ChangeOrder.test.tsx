@@ -33,9 +33,10 @@ type Routes = {
   preview?: () => Response
   products?: unknown[]
   days?: OrderDay[]
+  more?: Record<string, () => Response | Promise<Response>>
 }
 
-function open({ open: opened, save, preview, products, days }: Routes = {}, path = '/comanda?modifica=128') {
+function open({ open: opened, save, preview, products, days, more }: Routes = {}, path = '/comanda?modifica=128') {
   const previews: { order_id?: number; fulfilment: string; items: Record<string, unknown>[] }[] = []
   const saves: { order: ChangedOrder; photos: string[] }[] = []
   const body = () => fetchMock.mock.lastCall![1]!.body
@@ -60,6 +61,7 @@ function open({ open: opened, save, preview, products, days }: Routes = {}, path
       saves.push({ order: sent, photos: [...form.keys()].filter((k) => k.startsWith('photos')) })
       return save ? save(sent) : json(200, { id: 128, status: 'confirmed', fulfilment: sent.fulfilment, fulfilment_date: sent.fulfilment_date, from: '12:00', to: '15:00', address: sent.address, estimate: '393.00' })
     },
+    ...more,
   })
   renderAt(path, <App />)
   return { previews, saves, user: userEvent.setup(), calls: (key: string) => fetchMock.mock.calls.filter(([url, init]) => `${init?.method ?? 'GET'} ${String(url)}` === key).length }
@@ -161,7 +163,7 @@ describe('Changing an order (DS-cake-checkout, the "edit" states)', () => {
     await user.click(screen.getByRole('link', { name: ro['checkout.edit'] }))
     const input = await screen.findByLabelText(ro['product.photo_pick_other'])
     await user.upload(input, new File(['x'], 'nou.png', { type: 'image/png' }))
-    await user.click(screen.getByRole('button', { name: ro['product.save'] }))
+    await user.click(screen.getByRole('button', { name: ro['edit.keep_line'] }))
     await user.click(await button())
     await screen.findByRole('heading', { level: 1, name: ro['edit.saved_title'] })
     expect(saves[0].order.items[0]).toMatchObject({ id: 41, photo: 'new' })
@@ -174,7 +176,7 @@ describe('Changing an order (DS-cake-checkout, the "edit" states)', () => {
     await button()
     await user.click(screen.getByRole('link', { name: ro['checkout.edit'] }))
     await user.click(await screen.findByRole('button', { name: ro['product.photo_remove'] }))
-    await user.click(screen.getByRole('button', { name: ro['product.save'] }))
+    await user.click(screen.getByRole('button', { name: ro['edit.keep_line'] }))
     await button()
     expect(screen.queryByText(/cu fotografie/)).not.toBeInTheDocument()
   })
@@ -244,12 +246,163 @@ describe('Changing an order (DS-cake-checkout, the "edit" states)', () => {
     open({}, '/catalog')
     await screen.findByRole('heading', { level: 1, name: ro['nav.catalog'] })
     expect(screen.queryByRole('region', { name: ro['edit.strip_label'] })).not.toBeInTheDocument()
-    const edit = { order: { id: 128, change_until: '2026-12-23', fulfilment_date: '2026-12-25', form: {} }, items: [] }
+    const edit = { user: customer.id, order: { id: 128, change_until: '2026-12-23', fulfilment_date: '2026-12-25', form: {} }, items: [] }
     localStorage.setItem(EDIT, JSON.stringify(edit))
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: EDIT })))
     expect(await screen.findByRole('region', { name: ro['edit.strip_label'] })).toBeInTheDocument()
     localStorage.removeItem(EDIT)
     act(() => void window.dispatchEvent(new StorageEvent('storage', { key: EDIT })))
     await waitFor(() => expect(screen.queryByRole('region', { name: ro['edit.strip_label'] })).not.toBeInTheDocument())
+  })
+
+  // From the review of #36.
+  const begun = (over: object = {}) => ({
+    user: customer.id,
+    order: { id: 128, change_until: '2026-12-23', fulfilment_date: '2026-12-25', address: 'Str. Cetatii 10, Cisnadie', form: { fulfilment: 'delivery', date: '2026-12-25', address: 'Str. Cetatii 10, Cisnadie', phone: '0799 999 999', recipient: '' } },
+    items: [{ key: 'l-1', product_id: 9, boxes: 2, notes: '', saved: { id: 42, name: 'Eclere de test', photo: false, was: { boxes: 2, notes: '', photo: false } } }],
+    ...over,
+  })
+  const strip = () => screen.queryByRole('region', { name: ro['edit.strip_label'] })
+
+  it('another customer at the same browser never sees the order someone else was changing', async () => {
+    localStorage.setItem(EDIT, JSON.stringify(begun({ items: [{ ...begun().items[0], photo: true }] })))
+    const { calls } = open({ more: { 'GET /api/me': () => json(200, { ...customer, id: 77 }) } }, '/comanda')
+    expect(await screen.findByRole('heading', { level: 3, name: 'Eclere de test' })).toBeInTheDocument()
+    expect(screen.getByLabelText(ro['checkout.phone'])).toHaveValue('')
+    expect(strip()).not.toBeInTheDocument()
+    expect(localStorage.getItem(EDIT)).toBeNull()
+    expect(deletePhoto).toHaveBeenCalledWith('l-1')
+    expect(calls('POST /api/address-check')).toBe(0)
+  })
+
+  it('a guest sees the basket; the changes wait for their customer', async () => {
+    localStorage.setItem(EDIT, JSON.stringify(begun({ items: [begun().items[0], { ...begun().items[0], key: 'l-2' }] })))
+    const guest = { 'GET /api/me': () => json(401) }
+    open({ more: guest }, '/catalog')
+    await screen.findByRole('heading', { level: 1, name: ro['nav.catalog'] })
+    expect(strip()).not.toBeInTheDocument()
+    expect(screen.getAllByRole('link').find((link) => link.getAttribute('href') === '/comanda')).toHaveTextContent('(1)')
+    expect(stored(EDIT).order.id).toBe(128)
+  })
+
+  it('logging out after the session expired forgets the order too', async () => {
+    const { user } = open({ more: { 'POST /api/logout': () => json(401) } })
+    await button()
+    await user.click(screen.getByRole('button', { name: ro['account.label'] }))
+    await user.click(screen.getByRole('button', { name: ro['account.logout'] }))
+    await waitFor(() => expect(localStorage.getItem(EDIT)).toBeNull())
+  })
+
+  it('goes on to the waiting basket from the header once the changes are saved', async () => {
+    const { user } = open()
+    await user.click(await button())
+    await screen.findByRole('heading', { level: 1, name: ro['edit.saved_title'] })
+    await user.click(screen.getAllByRole('link').find((link) => link.getAttribute('href') === '/comanda')!)
+    expect(await screen.findByRole('heading', { level: 1, name: ro['checkout.title'] })).toBeInTheDocument()
+    expect(screen.queryByText(ro['edit.saved_title'])).not.toBeInTheDocument()
+  })
+
+  it('looks up the address of a pickup turned into a delivery only when the field is left', async () => {
+    const pickup = { ...order, fulfilment: 'pickup', address: null }
+    const { user, calls } = open({ open: () => json(200, pickup) })
+    await button()
+    await user.click(screen.getByRole('radio', { name: new RegExp(ro['checkout.delivery']) }))
+    await user.type(screen.getByLabelText(ro['checkout.address']), 'Str. Noua 1')
+    expect(calls('POST /api/address-check')).toBe(0)
+    await user.tab()
+    await waitFor(() => expect(calls('POST /api/address-check')).toBe(1))
+  })
+
+  it("the order's own address never stops the changes from being saved", async () => {
+    const { user, saves } = open({ more: { 'POST /api/address-check': () => json(200, { in_zone: false, zone: null, matched: null }) } })
+    await user.click(await button())
+    await screen.findByRole('heading', { level: 1, name: ro['edit.saved_title'] })
+    expect(saves[0].order.address).toBe('Str. Cetatii 10, Cisnadie')
+  })
+
+  it('cannot give up while the changes are being saved', async () => {
+    let answer = (_: Response) => {}
+    const { user } = open({ save: () => new Promise<Response>((resolve) => (answer = resolve)) })
+    await user.click(await button())
+    await waitFor(() => expect(screen.getByRole('button', { name: ro['edit.stop'] })).toBeDisabled())
+    act(() => answer(json(500)))
+    await waitFor(() => expect(screen.getByRole('button', { name: ro['edit.stop'] })).toBeEnabled())
+  })
+
+  it('says that the order changed elsewhere as soon as its price is asked', async () => {
+    open({ preview: () => json(422, { message: 'item_id', errors: { 'items.0.id': ['item_id'] } }) })
+    expect(await screen.findByText(ro['edit.stale_text'], {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: ro['catalog.retry'] })).not.toBeInTheDocument()
+  })
+
+  it('a refusal after no answer does not say that nothing was saved', async () => {
+    let tries = 0
+    const refusal = { message: 'not_feasible', errors: { fulfilment_date: ['too_soon'] }, categories: [], alternatives: [] }
+    const { user } = open({ save: () => (++tries === 1 ? Promise.reject(new TypeError('network')) : json(422, refusal)) })
+    await user.click(await button())
+    await user.click(await screen.findByRole('button', { name: ro['edit.save_again'] }))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(ro['edit.unknown_text']))
+    expect(screen.queryByText(ro['edit.not_saved'])).not.toBeInTheDocument()
+  })
+
+  it("shows a box's kept price, not today's", async () => {
+    open({ preview: () => json(200, { items: [{ price_per_100g: '12.50', extras: '35.00', estimate: '285.00' }, { price_per_100g: '8.00', extras: '0.00', estimate: '96.00' }], estimate: '381.00', days: sampleDays('delivery') }) })
+    await button()
+    expect(screen.getByText(/^8,00 lei \/ 100 g · /)).toBeInTheDocument()
+  })
+
+  it('after login goes back to the order that was to be changed', async () => {
+    const { user } = open({ more: { 'GET /api/me': () => json(401), 'POST /api/login': () => json(200, customer) } })
+    await user.type(await screen.findByLabelText(ro['login.email']), 'customer@cake.test')
+    await user.type(screen.getByLabelText(ro['login.password']), 'x')
+    await user.click(screen.getByRole('button', { name: ro['login.submit'] }))
+    expect(await screen.findByRole('heading', { level: 1, name: ro['edit.title'] })).toBeInTheDocument()
+    await button()
+  })
+
+  it('an order that is not there leads to the orders, with nothing to retry', async () => {
+    open({ open: () => json(404) })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent(ro['edit.missing_text'])
+    expect(within(alert).getByRole('link', { name: ro['nav.orders'] })).toHaveAttribute('href', '/comenzile-mele')
+    expect(within(alert).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('opened too late, it says nothing about changes that were never made', async () => {
+    open({ open: () => json(200, { ...order, can_change: false }) })
+    expect(await screen.findByRole('alert')).toHaveTextContent(ro['edit.closed_text'])
+  })
+
+  it('asks before the changes to another order are lost', async () => {
+    const other = { ...order, id: 7 }
+    localStorage.setItem(EDIT, JSON.stringify(begun()))
+    const { user, calls } = open({ more: { 'GET /api/orders/7': () => json(200, other) } }, '/comanda?modifica=7')
+    expect(await screen.findByText(ro['edit.other_text'].replace('{old}', '128').replace('{n}', '7'))).toBeInTheDocument()
+    expect(strip()).not.toBeInTheDocument()
+    expect(calls('GET /api/orders/7')).toBe(0)
+    expect(screen.getByRole('link', { name: ro['edit.other_back'].replace('{n}', '128') })).toHaveAttribute('href', '/comanda')
+    await user.click(screen.getByRole('button', { name: ro['edit.other_open'].replace('{n}', '7') }))
+    await button()
+    expect(stored(EDIT).order.id).toBe(7)
+  })
+
+  it("opens the calendar on the month of the order's day", async () => {
+    open({ open: () => json(200, { ...order, fulfilment_date: '2027-01-08' }) })
+    await button()
+    expect(screen.getByText('Ianuarie 2027')).toBeInTheDocument()
+  })
+
+  it('moves the focus to what happened: too late, and after giving up', async () => {
+    const { user } = open({ save: () => json(409, { message: 'too_late' }) })
+    await user.click(await button())
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus())
+    await user.click(screen.getByRole('button', { name: ro['edit.stop'] }))
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: ro['nav.orders'] })).toHaveFocus())
+  })
+
+  it('without products says that the placed order is still there', async () => {
+    localStorage.setItem(EDIT, JSON.stringify(begun({ items: [] })))
+    open({}, '/comanda')
+    expect(await screen.findByText(ro['edit.empty_text'])).toBeInTheDocument()
   })
 })

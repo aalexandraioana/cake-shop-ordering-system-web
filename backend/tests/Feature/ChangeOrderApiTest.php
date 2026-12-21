@@ -333,6 +333,32 @@ class ChangeOrderApiTest extends TestCase
         $this->assertSame([$kept], Storage::disk('local')->allFiles('reference-photos'));
     }
 
+    public function test_a_new_photo_that_did_not_arrive_is_refused_and_the_old_one_stays(): void
+    {
+        $order = $this->order();
+        $cake = $order->items->sortBy('id')->first();
+        $body = $this->body($order, ['items' => [$this->line($cake, ['photo' => 'new'])]]);
+        $this->change($order, $body, [0 => $this->photo()])->assertOk();
+        $kept = $cake->fresh()->reference_photo_path;
+
+        $this->change($order, $body)->assertUnprocessable()->assertJsonPath('errors', ['photos.0' => ['required']]);
+
+        $this->assertSame($kept, $cake->fresh()->reference_photo_path);
+        Storage::disk('local')->assertExists($kept);
+    }
+
+    public function test_a_cake_changed_into_a_box_loses_its_photo(): void
+    {
+        $order = $this->order();
+        $cake = $order->items->sortBy('id')->first();
+        $this->change($order, $this->body($order, ['items' => [$this->line($cake, ['photo' => 'new'])]]), [0 => $this->photo()])->assertOk();
+
+        $this->change($order, $this->body($order, ['items' => [$this->boxItem($this->box, 2, ['id' => $cake->id, 'photo' => 'keep'])]]))->assertOk();
+
+        $this->assertNull($cake->fresh()->reference_photo_path);
+        $this->assertSame([], Storage::disk('local')->allFiles('reference-photos'));
+    }
+
     public function test_the_same_change_sent_twice_gives_the_same_order(): void
     {
         $order = $this->order();
@@ -385,5 +411,20 @@ class ChangeOrderApiTest extends TestCase
         $this->change($order, $this->body($order, ['fulfilment_date' => '2027-01-13']))->assertOk();
 
         $this->assertSame(['2027-01-12', '2027-01-13', 'order'], array_slice($locks, 0, 3));
+    }
+
+    public function test_its_products_are_held_too_so_a_tick_meanwhile_is_not_missed(): void
+    {
+        $order = $this->order();
+        $locked = [];
+        DB::listen(function ($query) use (&$locked) {
+            if (str_contains($query->sql, 'for update')) {
+                $locked[] = $query->sql;
+            }
+        });
+
+        $this->change($order, $this->body($order))->assertOk();
+
+        $this->assertStringContainsString('from "order_items"', end($locked));
     }
 }
