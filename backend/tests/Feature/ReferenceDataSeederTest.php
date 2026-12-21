@@ -19,14 +19,19 @@ class ReferenceDataSeederTest extends TestCase
         $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
     }
 
-    public function test_it_creates_the_four_categories_with_the_d009_capacities(): void
+    public function test_it_creates_the_categories_with_the_d009_limits(): void
     {
         $this->seedReferenceData();
 
         $this->assertSame(
-            ['cake' => ['cake', 20], 'prajituri' => ['box', 50], 'tarte' => ['box', 50], 'eclere' => ['box', 50]],
+            ['cake' => ['cake', 20], 'prajituri' => ['box', 50], 'tarte' => ['box', 50], 'eclere' => ['box', 50], 'saratele' => ['box', 50]],
             Category::query()->orderBy('position')->get()
                 ->mapWithKeys(fn (Category $c) => [$c->key => [$c->unit->value, $c->default_capacity]])->all(),
+        );
+        $boxes = Category::query()->where('key', 'prajituri')->value('id');
+        $this->assertSame(
+            ['cake' => null, 'prajituri' => null, 'tarte' => $boxes, 'eclere' => $boxes, 'saratele' => null],
+            Category::query()->orderBy('position')->pluck('capacity_category_id', 'key')->all(),
         );
     }
 
@@ -46,7 +51,7 @@ class ReferenceDataSeederTest extends TestCase
 
         $this->seedReferenceData();
 
-        $this->assertSame(4, Category::query()->count());
+        $this->assertSame(5, Category::query()->count());
         $this->assertSame(1, ShopSetting::query()->count());
         $this->assertSame(25, Category::query()->where('key', 'cake')->value('default_capacity'));
         $this->assertSame(3, ShopSetting::query()->value('notice_days'));

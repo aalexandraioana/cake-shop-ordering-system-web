@@ -58,7 +58,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 | sessions | table `sessions` | Laravel session (database driver) | |
 | the order being built | the browser: `localStorage` key `cake.basket.v1` (lines, no prices); reference photos in IndexedDB `cake-basket`/`photos` under each line's key | frontend `basket.tsx`, `photos.ts` | per browser, emptied at logout (D-037); sent and cleared at checkout |
 | customers' reference photos | Laravel's `local` disk: `backend/storage/app/private/reference-photos/` locally, volume `customer_photos` in production, mounted by `app` only | `PlaceOrder` | private, the path in `order_items.reference_photo_path`; opened only by the confectioner and the owner, through `GET /api/production/items/{id}/photo`, never cached (D-037, C-008); deleted 30 days after the order ends (D-028, not built yet); no backup |
-| catalog | `categories` (4, seeded), `products` (the owner's menu, Q-017) | backend | prices in lei, `numeric(10,2)`; texts in Romanian (D-030) |
+| catalog | `categories` (5, seeded), `products` (the owner's menu, Q-017) | backend | prices in lei, `numeric(10,2)`; texts in Romanian (D-030) |
 | product photos | Laravel's `public` disk: `backend/storage/app/public/products/` locally, volume `product_photos` in production | `MenuController` | public files, the path in `products.photo_path`; never customers' photos (D-039); no backup |
 | shop settings and calendar | `shop_settings` (one row, seeded), `calendar_days`, `day_capacities` | backend | plain dates in Romanian time (D-029) |
 | orders | `orders`, `order_items`, `reschedule_proposals` | backend | statuses D-020; production date = fulfilment date − 1 (D-009) |
@@ -76,6 +76,7 @@ erDiagram
     users ||--o{ routes : "drives (courier)"
     categories ||--o{ products : groups
     categories ||--o{ day_capacities : "capacity per day"
+    categories |o--o{ categories : "shares its limit"
     calendar_days ||--o{ day_capacities : has
     delivery_zones ||--o{ geocodes : contains
     geocodes ||--o{ orders : "address of"
@@ -86,9 +87,10 @@ erDiagram
     orders ||--o| route_stops : "delivered at"
 
     categories {
-        string key "cake, prajituri, tarte, eclere"
+        string key "cake, prajituri, tarte, eclere, saratele"
         string unit "cake or box"
         int default_capacity ">= 0"
+        int capacity_category_id FK "shares that category's limit; null: its own (D-009)"
     }
     products {
         string name "Romanian"

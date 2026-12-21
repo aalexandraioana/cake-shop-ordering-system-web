@@ -65,6 +65,52 @@ class CapacityLimitTest extends TestCase
         $this->assertSame(0, app(Feasibility::class)->remaining('2027-01-12')['cake']);
     }
 
+    /** A box product of $category. */
+    private function box(string $category): Product
+    {
+        return Product::factory()->box()->create(['category_id' => Category::query()->where('key', $category)->value('id')]);
+    }
+
+    public function test_the_boxes_of_prajituri_tarts_and_eclairs_share_one_limit(): void
+    {
+        [$cakes, $tarts, $eclairs, $savoury] = array_map($this->box(...), ['prajituri', 'tarte', 'eclere', 'saratele']);
+        $this->place('2027-01-13', [$this->boxItem($cakes, 30), $this->boxItem($eclairs, 20)]);
+
+        try {
+            $this->place('2027-01-13', [$this->boxItem($tarts)]);
+            $this->fail('the 51st box was accepted');
+        } catch (OrderNotFeasible $e) {
+            $this->assertSame(['full', ['tarte']], [$e->reason, $e->categories]);
+            $this->assertSame('2027-01-14', $e->alternatives[0] ?? null);
+        }
+
+        $this->place('2027-01-13', [$this->boxItem($savoury, 50), $this->cakeItem(Product::factory()->create())]);
+        $this->assertSame(
+            ['cake' => ['used' => 1, 'capacity' => 20], 'prajituri' => ['used' => 50, 'capacity' => 50], 'saratele' => ['used' => 50, 'capacity' => 50]],
+            app(Feasibility::class)->usage('2027-01-12'),
+        );
+    }
+
+    public function test_the_boxes_of_one_order_are_counted_together(): void
+    {
+        try {
+            $this->place('2027-01-13', [$this->boxItem($this->box('prajituri'), 30), $this->boxItem($this->box('tarte'), 21)]);
+            $this->fail('51 boxes were accepted');
+        } catch (OrderNotFeasible $e) {
+            $this->assertSame(['full', ['prajituri', 'tarte']], [$e->reason, $e->categories]);
+        }
+    }
+
+    public function test_the_limit_the_owner_sets_for_the_boxes_of_a_day_is_the_shared_one(): void
+    {
+        $this->capacity('2027-01-12', 'prajituri', 100);
+
+        $this->place('2027-01-13', [$this->boxItem($this->box('eclere'), 100)]);
+
+        $this->assertSame(['prajituri' => 0, 'tarte' => 0, 'eclere' => 0], array_intersect_key(
+            app(Feasibility::class)->remaining('2027-01-12'), array_flip(['prajituri', 'tarte', 'eclere'])));
+    }
+
     public function test_a_capacity_set_for_a_day_replaces_the_default_for_that_day_only(): void
     {
         $cake = Product::factory()->create();

@@ -55,12 +55,12 @@
 - **Interface:** HTTP, public (guests included, no session needed): `GET /api/catalog`, `GET /api/catalog/{id}/estimate`
 - **Consumers:** the React SPA (`frontend/src/api.ts`)
 - **Shape:**
-  - `GET /api/catalog` → 200 `{notice_days, busy_notice_days, products: [{id, category, unit, name, description, price_per_100g, box_weight_g, photo_url}]}`. `category` is `cake`, `prajituri`, `tarte` or `eclere`; `unit` is `cake` or `box`; money is lei as a string with 2 decimals (`"12.50"`); `description`, `box_weight_g` and `photo_url` may be null. Only active products; a box product without a weight is left out (D-032). Sorted by category position, then product position. Names and descriptions are Romanian only (D-030).
+  - `GET /api/catalog` → 200 `{notice_days, busy_notice_days, products: [{id, category, unit, name, description, price_per_100g, box_weight_g, photo_url}]}`. `category` is `cake`, `prajituri`, `tarte`, `eclere` or `saratele`; `unit` is `cake` or `box`; money is lei as a string with 2 decimals (`"12.50"`); `description`, `box_weight_g` and `photo_url` may be null. Only active products; a box product without a weight is left out (D-032). Sorted by category position, then product position. Names and descriptions are Romanian only (D-030).
   - `GET /api/catalog/{id}/estimate?weight_g=2000&figurines=1` (a cake) or `?boxes=2` (a box) → 200 `{price_per_100g, extras, estimate}` in lei | 422 `{message, errors: {field: [code]}}` with the codes `cake_weight`, `box_count`, `box_options` | 404 (unknown, inactive or not orderable) | 429 (more than 60 a minute per IP).
 - **Rules:** the estimate is computed on the server by the same code that prices an order (`OrderPricing`, D-012, D-032, D-034); the client never sends a price. Read-only: nothing is stored.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/CatalogController.php:22, backend/tests/Feature/CatalogTest.php, frontend/src/api.ts
 - **Source:** user (plan 6 approved 2026-12-14) · confidence high
-- **Confirmed:** 2026-12-14
+- **Confirmed:** 2026-12-21
 
 ### C-004 · Menu API — the owner's products, prices and photos
 - **Status:** approved
@@ -111,7 +111,7 @@
 - **Interface:** HTTP, cookie session (D-004). Confectioner and owner: `GET /api/production`, `PUT /api/production/items/{id}`, `GET /api/production/items/{id}/photo`. Owner only: `GET /api/pickups`, `PUT /api/pickups/{id}`
 - **Consumers:** the React SPA's production board (`frontend/src/pages/Production.tsx`)
 - **Shape:**
-  - `GET /api/production` → 200 `{days: [{date, fulfilment_date, capacity: [{category, used, capacity}], orders: [{id, fulfilment, from, to, zone, items}]}]}`: the production days today and tomorrow. Orders by hour, then number; cancelled ones left out. An item is `{id, category, name, weight_g, boxes, message, figurines, notes, photo_url, version, done: {product, message, figurines}}`; `version` is another one once the customer changes the product, not when it is ticked; `weight_g` or `boxes` is null, `zone`, `message`, `notes` and `photo_url` may be null, and a part the product does not have is always false in `done`.
+  - `GET /api/production` → 200 `{days: [{date, fulfilment_date, capacity: [{category, used, capacity}], orders: [{id, fulfilment, from, to, zone, items}]}]}`: the production days today and tomorrow. Orders by hour, then number; cancelled ones left out. `capacity` has one row for each daily limit, named by the category that holds it: `cake`, `prajituri` (the boxes of prăjituri, tarte and eclere together) and `saratele` (D-009). An item is `{id, category, name, weight_g, boxes, message, figurines, notes, photo_url, version, done: {product, message, figurines}}`; `version` is another one once the customer changes the product, not when it is ticked; `weight_g` or `boxes` is null, `zone`, `message`, `notes` and `photo_url` may be null, and a part the product does not have is always false in `done`.
   - `PUT /api/production/items/{id}` `{part, done, version}`: `version` as the board showed it (optional), `part` is `product`, `message` or `figurines` → 200 `{id, done}`. The same tick again changes nothing. 409 `{message: "changed"}`: the product is no longer that version, nothing is ticked. 404: not on the board (another day, or cancelled).
   - `GET /api/production/items/{id}/photo` → 200, the image, `Cache-Control: no-store` | 404.
   - `GET /api/pickups` → 200 `{date, from, to, orders: [{id, failed_delivery, picked_up_at, customer, recipient, email, phone, items: [{name, weight_g, boxes}]}]}`: today's pickups and today's unfulfilled deliveries (`failed_delivery`), picked-up ones included. `picked_up_at` is `"10:20"` or null; `from` and `to` are null on a day without pickups.
@@ -119,7 +119,7 @@
   - 422 `{message, errors: {field: [code]}}` with `required` or `invalid` | 401 | 403.
 - **Rules:** the board never carries a name, email, phone or address; only the pickups do, for the owner (D-025). Capacity is counted as at checkout (D-009, D-034). Until plan 14 sets "ready for pickup", a confirmed order can be marked picked up. An order waiting for the customer stays on the board, not in the pickups; plan 17 decides its place.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/ProductionController.php, backend/app/Http/Controllers/PickupController.php, backend/tests/Feature/ProductionApiTest.php
-- **Source:** user (plan 13 approved 2026-12-21; `version` 2026-12-21) · confidence high
+- **Source:** user (plan 13 approved 2026-12-21; `version` and one row for each limit 2026-12-21) · confidence high
 - **Confirmed:** 2026-12-21
 
 ## Consumed

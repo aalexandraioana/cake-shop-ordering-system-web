@@ -50,7 +50,7 @@ class Feasibility
     }
 
     /**
-     * Units each category can still take on a production day.
+     * Units each category can still take on a production day; those that share a limit have the same number.
      *
      * @return array<string, int> by category key
      */
@@ -58,13 +58,16 @@ class Feasibility
     {
         $day = CarbonImmutable::parse($productionDate);
 
-        return $this->remainingOn($day->toDateString(), $this->load($day, $day));
+        $context = $this->load($day, $day);
+        $remaining = $this->remainingOn($day->toDateString(), $context);
+
+        return array_map(fn (string $limit) => $remaining[$limit], $context['limits']);
     }
 
     /**
-     * Units used and the capacity of each category on a production day, as every check counts them.
+     * Units used and the capacity of each daily limit on a production day, as every check counts them.
      *
-     * @return array<string, array{used: int, capacity: int}> by category key
+     * @return array<string, array{used: int, capacity: int}> in menu order, by the key of the category that holds the limit
      */
     public function usage(string $productionDate): array
     {
@@ -167,16 +170,24 @@ class Feasibility
         }
 
         $remaining = $this->remainingOn($production, $context);
-        $full = array_keys(array_filter($units, fn (int $n, string $key) => $n > 0 && $n > ($remaining[$key] ?? 0), ARRAY_FILTER_USE_BOTH));
+        $needed = [];
+        foreach ($units as $key => $n) {
+            $needed[$context['limits'][$key]] = ($needed[$context['limits'][$key]] ?? 0) + $n;
+        }
+        $full = array_keys(array_filter($units, function (int $n, string $key) use ($context, $needed, $remaining) {
+            $limit = $context['limits'][$key];
+
+            return $n > 0 && $needed[$limit] > $remaining[$limit];
+        }, ARRAY_FILTER_USE_BOTH));
 
         return $full === [] ? null : ['full', $full];
     }
 
-    /** @return array<string, int> by category key */
+    /** @return array<string, int> by the key of the category that holds the limit */
     private function remainingOn(string $production, array $context): array
     {
         $remaining = [];
-        foreach ($context['categories'] as $key => $default) {
+        foreach ($context['defaults'] as $key => $default) {
             $capacity = $context['capacities'][$production][$key] ?? $default;
             $remaining[$key] = $capacity - ($context['used'][$production][$key] ?? 0);
         }
@@ -196,6 +207,10 @@ class Feasibility
             $capacities[$row->date][$row->key] = (int) $row->capacity;
         }
 
+        // Every category and the one whose limit it uses: itself, unless it shares another's (D-009).
+        $categories = Category::query()->orderBy('position')->orderBy('id')->get()->keyBy('id');
+        $limits = $categories->mapWithKeys(fn (Category $c) => [$c->key => $categories[$c->capacity_category_id ?? $c->id]->key])->all();
+
         // Every order except a cancelled one uses its production day, simulated ones too (D-034).
         $used = [];
         $rows = DB::table('order_items')
@@ -208,13 +223,15 @@ class Feasibility
             ->groupBy('orders.production_date', 'categories.key')
             ->get(['orders.production_date', 'categories.key', DB::raw('sum(order_items.units) as used')]);
         foreach ($rows as $row) {
-            $used[$row->production_date][$row->key] = (int) $row->used;
+            $limit = $limits[$row->key];
+            $used[$row->production_date][$limit] = ($used[$row->production_date][$limit] ?? 0) + (int) $row->used;
         }
 
         return [
             'settings' => ShopSetting::query()->sole(),
             'days' => DB::table('calendar_days')->whereBetween('date', $range)->get()->keyBy('date')->all(),
-            'categories' => Category::query()->pluck('default_capacity', 'key')->all(),
+            'limits' => $limits,
+            'defaults' => $categories->whereNull('capacity_category_id')->pluck('default_capacity', 'key')->all(),
             'capacities' => $capacities,
             'used' => $used,
             'deliveries' => DB::table('orders')

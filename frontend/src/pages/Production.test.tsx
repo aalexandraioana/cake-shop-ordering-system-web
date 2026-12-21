@@ -13,9 +13,8 @@ const pickupOrder: BoardOrder = { id: 41, fulfilment: 'pickup', from: '10:00', t
 const delivery: BoardOrder = { id: 38, fulfilment: 'delivery', from: '12:00', to: '15:00', zone: 'Șelimbăr', items: [cake, { ...box, id: 13 }] }
 const capacity = [
   { category: 'cake', used: 14, capacity: 20 },
-  { category: 'prajituri', used: 0, capacity: 50 },
-  { category: 'tarte', used: 0, capacity: 50 },
-  { category: 'eclere', used: 50, capacity: 50 },
+  { category: 'prajituri', used: 50, capacity: 50 },
+  { category: 'saratele', used: 0, capacity: 50 },
 ]
 const board = (today: BoardOrder[] = [pickupOrder, delivery], tomorrow: BoardOrder[] = []) => ({
   days: [
@@ -56,6 +55,7 @@ describe('Production (DS-cake-production)', () => {
     expect(today().getByText('pentru livrările și ridicările de miercuri, 23 decembrie')).toBeInTheDocument()
     expect(today().getByText('14 / 20')).toBeInTheDocument()
     expect(today().getByText(/50 \/ 50/)).toHaveTextContent('50 / 50 · complet')
+    expect(within(today().getByRole('list', { name: ro['production.capacity'] })).getAllByRole('listitem').map((li) => li.querySelector('.row > span')!.textContent)).toEqual(['Torturi', 'Platouri și cutii', 'Sărățele'])
 
     expect(card(41).getByText(/miercuri, 10:00 – 18:00/)).toHaveTextContent('Ridicaremiercuri, 10:00 – 18:00')
     expect(card(41).getByRole('heading', { level: 3, name: 'Ecler de test · 2 cutii' })).toBeInTheDocument()

@@ -64,6 +64,7 @@ const SAMPLE = [
   { id: 3, category: 'prajituri', unit: 'box', name: 'Prăjituri de probă', description: 'Text de probă: ce conține o cutie.', price_per_100g: '9.00', box_weight_g: 600, photo_url: null },
   { id: 4, category: 'tarte', unit: 'box', name: 'Tarte de probă', description: null, price_per_100g: '10.00', box_weight_g: 500, photo_url: null },
   { id: 5, category: 'eclere', unit: 'box', name: 'Eclere de probă', description: null, price_per_100g: '11.00', box_weight_g: 500, photo_url: null },
+  { id: 6, category: 'saratele', unit: 'box', name: 'Sărățele de probă', description: null, price_per_100g: '12.00', box_weight_g: 250, photo_url: null },
 ]
 async function sampleApi(p, products = SAMPLE) {
   await p.route('**/api/catalog', (r) => r.fulfill({ json: { notice_days: 2, busy_notice_days: 4, products } }))
@@ -338,7 +339,7 @@ const boardItem = (id, category, name, amount, over = {}) =>
   ({ id, category, name, weight_g: null, boxes: null, ...amount, message: null, figurines: false, notes: null, photo_url: null, ...over, done: { ...none, ...over.done } })
 const boardOrder = (id, fulfilment, zone, items) =>
   ({ id, fulfilment, from: fulfilment === 'pickup' ? '10:00' : '12:00', to: fulfilment === 'pickup' ? '18:00' : '15:00', zone, items })
-const capacityOf = (...used) => ['cake', 'prajituri', 'tarte', 'eclere'].map((category, i) => ({ category, used: used[i], capacity: i ? 50 : 20 }))
+const capacityOf = (...used) => ['cake', 'prajituri', 'saratele'].map((category, i) => ({ category, used: used[i], capacity: i ? 50 : 20 }))
 const BOARD_PHOTO = '/api/production/items/3/photo'
 const TODAYS = [
   boardOrder(1041, 'pickup', null, [boardItem(1, 'cake', 'Nume tort', { weight_g: 2500 }, { message: 'La mulți ani!', done: { product: true } })]),
@@ -356,8 +357,8 @@ const TOMORROWS = [
   boardOrder(1044, 'delivery', 'Cisnădie', [boardItem(9, 'prajituri', 'Nume prăjitură', { boxes: 3 }, { notes: 'Pentru o aniversare la birou.' })]),
 ]
 const boardOf = (today = TODAYS, tomorrow = TOMORROWS) => ({ days: [
-  { date: '2026-12-08', fulfilment_date: '2026-12-09', capacity: today.length ? capacityOf(14, 31, 12, 50) : capacityOf(0, 0, 0, 0), orders: today },
-  { date: '2026-12-09', fulfilment_date: '2026-12-10', capacity: tomorrow.length ? capacityOf(6, 10, 0, 8) : capacityOf(0, 0, 0, 0), orders: tomorrow },
+  { date: '2026-12-08', fulfilment_date: '2026-12-09', capacity: today.length ? capacityOf(14, 50, 12) : capacityOf(0, 0, 0), orders: today },
+  { date: '2026-12-09', fulfilment_date: '2026-12-10', capacity: tomorrow.length ? capacityOf(6, 18, 0) : capacityOf(0, 0, 0), orders: tomorrow },
 ] })
 const pickupOf = (id, over) => ({ id, failed_delivery: false, picked_up_at: null, customer: 'Nume Client', recipient: null, email: 'client@example.ro', phone: '0722 000 000', items: [{ name: 'Nume tort', weight_g: 2000, boxes: null }], ...over })
 const PICKUPS = { date: '2026-12-08', from: '10:00', to: '18:00', orders: [

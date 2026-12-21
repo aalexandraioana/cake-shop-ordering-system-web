@@ -52,7 +52,7 @@ class CalendarConstraintTest extends TestCase
             self::CHECK_VIOLATION, 'a negative default capacity');
     }
 
-    public function test_a_category_is_one_of_the_four_with_its_unit(): void
+    public function test_a_category_is_a_known_one_with_its_unit(): void
     {
         $this->assertRejected(fn () => DB::table('categories')->insert(['key' => 'candy_bar', 'unit' => 'box', 'default_capacity' => 5]),
             self::CHECK_VIOLATION, 'category "candy_bar" (D-010)');

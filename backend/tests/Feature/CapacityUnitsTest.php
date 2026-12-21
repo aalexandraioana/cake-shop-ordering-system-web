@@ -31,7 +31,8 @@ class CapacityUnitsTest extends TestCase
         $remaining = app(Feasibility::class)->remaining('2027-01-12');
         $this->assertSame(18, $remaining['cake']);
         $this->assertSame(47, $remaining['prajituri']);
-        $this->assertSame(50, $remaining['tarte']);
+        $this->assertSame(47, $remaining['tarte'], 'the boxes share one limit');
+        $this->assertSame(50, $remaining['saratele']);
     }
 
     public function test_an_order_uses_the_capacity_of_the_day_before_its_fulfilment(): void

@@ -145,10 +145,10 @@ export async function logout(): Promise<void> {
   await request('/api/logout', { method: 'POST' })
 }
 
-export type CategoryKey = 'cake' | 'prajituri' | 'tarte' | 'eclere'
+export type CategoryKey = 'cake' | 'prajituri' | 'tarte' | 'eclere' | 'saratele'
 
 /** In the shop's order (D-010). */
-export const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere']
+export const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere', 'saratele']
 
 /** The photo types the shop accepts, for customers' photos (D-037) and for products (D-039). */
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -360,6 +360,7 @@ export interface BoardDay {
   /** The day it is made; it leaves on `fulfilment_date` (D-009). */
   date: string
   fulfilment_date: string
+  /** One for each daily limit; `prajituri` is the one shared by the boxes of prăjituri, tarte and eclere (D-009). */
   capacity: { category: CategoryKey; used: number; capacity: number }[]
   orders: BoardOrder[]
 }

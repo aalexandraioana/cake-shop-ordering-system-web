@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
-use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\Feasibility;
@@ -35,15 +34,12 @@ class ProductionController extends Controller
             ->with(['items' => fn ($items) => $items->orderBy('id'), 'items.product.category', 'geocode.zone'])
             ->orderBy('id')->get()
             ->groupBy(fn (Order $order) => $order->production_date->toDateString());
-        $categories = Category::query()->orderBy('position')->pluck('key');
 
-        return response()->json(['days' => array_map(function (string $date) use ($orders, $categories, $feasibility) {
-            $usage = $feasibility->usage($date);
-
+        return response()->json(['days' => array_map(function (string $date) use ($orders, $feasibility) {
             return [
                 'date' => $date,
                 'fulfilment_date' => today()->parse($date)->addDay()->toDateString(),
-                'capacity' => $categories->map(fn (string $key) => ['category' => $key] + $usage[$key])->all(),
+                'capacity' => collect($feasibility->usage($date))->map(fn (array $usage, string $key) => ['category' => $key] + $usage)->values(),
                 // By the hour it leaves or is picked up, then in the order placed (the sort keeps equal ones as they are).
                 'orders' => $orders->get($date, collect())->map(fn (Order $order) => $this->present($order, $feasibility))->sortBy('from')->values(),
             ];
