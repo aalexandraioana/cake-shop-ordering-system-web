@@ -90,11 +90,12 @@ Done:
 - Health check, session login with four roles, bilingual login page in the approved design
 - Sign-up, the catalog and product pages, the owner's menu with prices and photos
 - The checkout: the estimate, the possible days, the address check, sending the order and its confirmation
+- "Comenzile mele": a customer's own orders, each cancelled until midnight before its production day
 - The production board: what is made today and tomorrow with a checklist per product, and the owner's pickups of the day
 - Approved mocks: catalog, cake order, box order, checkout, sign-up, production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
-- "Comenzile mele", emails, owner calendar, courier route and the 8 March simulation
+- Changing an order already placed, emails, owner calendar, courier route and the 8 March simulation
 - The shop's product list with prices (Q-017) and a real week of orders for `ORDERS.md` (Q-018)
 
 ## Repo map

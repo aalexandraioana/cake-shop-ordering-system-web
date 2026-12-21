@@ -127,9 +127,8 @@
 - **Rule:** The owner sets two notice values: one for normal days (2 days to start) and one for all busy days (4 days to start). The owner marks busy days (Christmas, Easter, 14 February, 1 and 8 March…) closed days and no-delivery days for any date or range of dates, each year. On a no-delivery day pickup stays open and deliveries are not offered; deliveries already booked for it get reschedule proposals (Q-020). Notice is checked when an order is placed or changed. The customer can change or cancel an order until midnight before the production day (made precise 2026-12-21): an order for Thursday, made on Wednesday, through Tuesday. On a change the date rules (notice, horizon, closed and no-delivery days, window, capacity) are checked again when the products, the date or delivery or pickup change, not for the phone, the recipient or the address alone; a new address must still be in a zone (2026-12-21). The server enforces all of it.
 - **Why:** INTERVIEW.md Q4: "De regula, cu 2-3 zile inainte"; Q25: "Poate puțin mai devreme, cu 3–4 zile înainte"; Q8: "Cu o zi inainte, cand incepe si onorarea unei comenzi standard". 2 is the low end of 2-3; 4 is the high end of 3-4, to protect capacity. The user (2026-12-10): "the closed days need to be configurable anyway, as well as the periods when you need to make a booking in advance"; one busy-day notice is enough; Easter follows the same rules (Q-008); keep the "Fără livrări" days of the owner calendar mock. The user (2026-12-21, plan 11) accepted the last moment and which changes check the dates again: near a busy day a phone number could otherwise not be corrected.
 - **Rejected:** 3 days before busy days; fixed notice values; a different notice for each busy period.
-- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; changing and cancelling: no code yet (plan 11)
+- **Evidence:** Q-008, Q-005; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decisions 2026-12-10 and 2026-12-21; backend/app/Services/Feasibility.php; backend/app/Services/CancelOrder.php; changing: no code yet (plan 11b)
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-009 · Capacity is counted per category on the production day, the day before delivery
 - **Status:** approved
@@ -247,9 +246,8 @@
 - **Rule:** An order is "confirmed" as soon as the server accepts its date and capacity (no owner approval), with the D-013 email. Then: "in production" on the morning of the production day; "on the way" → "delivered", or "ready for pickup" → "picked up"; "unfulfilled" (D-017); "waiting for the customer" while a reschedule proposal is open (Q-020); "cancelled" when the customer cancels in time (D-008), after one confirmation, without giving a reason and with no way back (2026-12-21), or declines a reschedule proposal.
 - **Why:** The user (2026-12-10) accepted the proposed statuses, automatic confirmation, and cancelling when a customer declines a reschedule proposal. The user (2026-12-21, plan 11): no undo, because the place may already be taken.
 - **Rejected:** the owner approving each order before it is confirmed.
-- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decision 2026-12-21; cancelling: no code yet (plan 11a)
+- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decision 2026-12-21; backend/app/Services/CancelOrder.php; frontend/src/pages/MyOrders.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 - **Status:** approved
