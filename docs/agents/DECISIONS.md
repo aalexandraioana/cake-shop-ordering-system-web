@@ -298,6 +298,7 @@
 - **Rejected:** the confectioner marking pickups.
 - **Evidence:** user decisions 2026-12-10 and 2026-12-21; D-014, D-017; DS-cake-production; C-008, backend/app/Http/Controllers/PickupController.php, frontend/src/pages/Production.tsx
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-21
 
 ## D-026 · Shop location, ordering horizon and route timings
 - **Status:** approved
@@ -415,6 +416,7 @@
 - **Rejected:** larger upload limits in PHP (a 1 GB server); uploading the photo to a temporary area on the server before the order exists; moving the photo field to checkout (a change to the approved DS-cake-order mock); keeping the basket after logout.
 - **Evidence:** user decision 2026-12-14 (plan 6); DS-cake-order; D-028 (photos deleted 30 days after fulfilment); frontend/src/basket.tsx, frontend/src/photos.ts, frontend/src/pages/Product.tsx (PHOTO_TYPES, PHOTO_MAX_BYTES); backend/app/Services/PlaceOrder.php, docker-compose.prod.yml (volume customer_photos), scripts/test-photo-storage.sh; frontend/src/resizePhoto.ts, frontend/src/pages/Checkout.tsx (shrunk before sending); backend/app/Http/Controllers/ProductionController.php (opening them, C-008)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-21
 
 ## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
 - **Status:** approved
@@ -454,3 +456,4 @@
 - **Rejected:** `window_full` shown as "complet" (it would hide that pickup may still be possible).
 - **Evidence:** user decision 2026-12-20 (plan 9b); C-007; DS-cake-checkout (legend); frontend/src/pages/Calendar.tsx
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-21
