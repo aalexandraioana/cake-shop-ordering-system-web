@@ -2,10 +2,10 @@ const MAX_SIDE = 1600
 const QUALITY = 0.85
 
 /**
- * A product photo made small enough for the site before it is uploaded (D-039): at most 1600 px on the long side,
+ * A photo made small enough before it is uploaded, a product's (D-039) or a customer's (D-037): at most 1600 px on the long side,
  * never enlarged, as JPEG. The browser turns it the right way up (EXIF). Rejects when the file is not an image.
  */
-export async function resizePhoto(file: File): Promise<Blob> {
+export async function resizePhoto(file: Blob): Promise<Blob> {
   const image = await createImageBitmap(file)
   try {
     const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height))

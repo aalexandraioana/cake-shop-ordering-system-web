@@ -28,9 +28,9 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 7 | Tue 15 | **Owner's menu and prices:** mock first; the owner enters the real menu (Q-017) | M | M-01 | 6 | merged |
 | 8 | ‖ with 7 | **Address check:** geocoding with a cache, one request a second | S | T-01 | 3 | merged |
 | 9a | Wed 16 | **Placing an order, the server:** preview (estimate and feasible dates), placing an order with the address check, at most 10 deliveries per window, private photos | M | M-02, T-04, W-03 | 2, 6, 8 | merged |
-| 9b | Sun 20 | **Basket and editing a cake:** the API client for the preview, the address check and placing an order; changing and removing a line, the one-time id; editing a cake from the order (`?linie=`) | M | M-01 | 9a | built, not merged |
-| 9c | Mon 21 | **Checkout, choosing:** the lines with their estimate, changing the boxes, delivery or pickup, the calendar, the address check, phone and recipient; 13 of the mock's states | M | M-01, M-02 | 9b | built, not merged |
-| 9d | Tue 22 | **Checkout, sending:** the photos shrunk and sent with the order, the one-time id, a day that filled up, field errors, no answer, the confirmation; the other 7 states | M | M-01, M-02 | 9c | TODO |
+| 9b | Sun 20 | **Basket and editing a cake:** the API client for the preview, the address check and placing an order; changing and removing a line, the one-time id; editing a cake from the order (`?linie=`) | M | M-01 | 9a | merged |
+| 9c | Mon 21 | **Checkout, choosing:** the lines with their estimate, changing the boxes, delivery or pickup, the calendar, the address check, phone and recipient; 13 of the mock's states | M | M-01, M-02 | 9b | merged |
+| 9d | Tue 22 | **Checkout, sending:** the photos shrunk and sent with the order, the one-time id, a day that filled up, field errors, no answer, the confirmation; the other 7 states | M | M-01, M-02 | 9c | built, not merged |
 | 10 | Thu 17 | **Emails:** mail setup; the confirmation email from the queue | S | M-07 | 9a, question 2 | TODO |
 | 11 | ‖ with 10 | **"Comenzile mele":** mock first; the list, change and cancel, checked again on the server | M | M-02 | 9d | TODO |
 | 12 | Fri 18 | **Owner calendar:** notice, busy, closed and no-delivery days, capacity per day | M | M-03 | 2 | TODO |

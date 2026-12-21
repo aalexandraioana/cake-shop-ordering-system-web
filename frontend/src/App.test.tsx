@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import App from './App'
 import { en } from './i18n/en'
 import { ro } from './i18n/ro'
-import { catalogBody, confectioner, courier, customer, json, mockFetch, owner, renderAt } from './test/helpers'
+import { catalogBody, confectioner, courier, customer, json, mockFetch, owner, renderAt, sampleDays } from './test/helpers'
 
 const nav = () => screen.getByRole('navigation', { name: ro['nav.label'] })
 const navLinks = () => within(nav()).queryAllByRole('link').map((a) => a.textContent)
@@ -242,8 +242,21 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/autentificare')
     await logIn('customer@cake.test')
 
-    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.basket'] })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: ro['checkout.title'] })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/comanda')
+  })
+
+  it('opens the checkout for a customer with products in the order (PATTERN-006)', async () => {
+    localStorage.setItem('cake.basket.v1', JSON.stringify([{ key: 'a', product_id: 7, weight_g: 2000 }]))
+    mockFetch({
+      'GET /api/me': () => json(200, customer),
+      'GET /api/catalog': () => json(200, catalogBody()),
+      'POST /api/orders/preview': () => json(200, { items: [{ price_per_100g: '12.50', extras: '0.00', estimate: '250.00' }], estimate: '250.00', days: sampleDays() }),
+    })
+    renderAt('/comanda', <App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['checkout.title'] })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: ro['checkout.send'] })).toBeInTheDocument()
   })
 
   it("opens the owner's products (D-035)", async () => {

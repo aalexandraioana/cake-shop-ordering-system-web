@@ -241,6 +241,97 @@ async function products(browser, theme) {
   })
 }
 
+// DS-cake-checkout: every state of the mock, for a logged-in customer. The browser answers the catalog, the preview, the
+// address check and the order with samples in C-005's and C-007's shapes (PATTERN-007): no order is placed.
+const CHECKOUT_LINES = [
+  { key: 'tort-de-proba', product_id: 1, weight_g: 2000, message: 'Mesaj de probă', figurines: true, notes: '' },
+  { key: 'cutie-de-proba', product_id: 3, boxes: 2, notes: '' },
+]
+// Today is Monday 21 December 2026 in the samples.
+function checkoutDays(fulfilment, reasonOf = () => null) {
+  const special = { '2026-12-24': 'no_delivery', '2026-12-25': 'closed', '2026-12-26': 'full' }
+  return Array.from({ length: 61 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 11, 21 + i))
+    const date = d.toISOString().slice(0, 10)
+    const day = d.getUTCDay()
+    const own = fulfilment === 'pickup' && special[date] === 'no_delivery' ? null : special[date]
+    const reason = reasonOf(date) ?? (i < 2 ? 'too_soon' : day === 1 ? 'monday' : (own ?? null))
+    const hours = day === 1 ? [null, null] : fulfilment === 'delivery' ? (day === 0 ? ['10:00', '13:00'] : ['12:00', '15:00']) : day === 0 ? ['10:00', '14:00'] : ['10:00', '18:00']
+    return { date, reason, from: hours[0], to: hours[1] }
+  })
+}
+async function checkout(browser, theme) {
+  if (!passwords.customer) return
+  const customer = await sessionOf(browser, 'customer')
+  const never = () => {}
+  const wait = (p, text) => p.getByText(text, { exact: true }).waitFor()
+  // `api`: how this state's server answers differ from an order that goes well.
+  const state = (id, after, api = {}) => () =>
+    shoot(browser, `DS-cake-checkout${id}`, theme, async (p) => {
+      let filled = false
+      await sampleApi(p, api.products)
+      if (api.catalog) await p.route('**/api/catalog', api.catalog)
+      await p.route('**/api/orders/preview', api.preview ?? ((r) => {
+        const { fulfilment, items } = r.request().postDataJSON()
+        const priced = items.map((i) => (i.boxes ? { price_per_100g: '9.00', extras: '0.00', estimate: (54 * i.boxes).toFixed(2) } : { price_per_100g: '12.50', extras: '35.00', estimate: '285.00' }))
+        const reasonOf = api.full ? () => 'full' : (d) => (filled && d === '2026-12-23' ? 'full' : null)
+        r.fulfill({ json: { items: priced, estimate: priced.reduce((sum, i) => sum + Number(i.estimate), 0).toFixed(2), days: checkoutDays(fulfilment, reasonOf) } })
+      }))
+      await p.route('**/api/address-check', api.address ?? ((r) => r.fulfill({ json: { in_zone: true, zone: 'Cisnădie', matched: 'Strada de probă, Cisnădie' } })))
+      await p.route('**/api/orders', (r) => {
+        filled = true
+        if (api.order) return api.order(r)
+        const order = JSON.parse(r.request().postData().match(/\{"request_id".*\}/)[0])
+        const { from, to } = checkoutDays(order.fulfilment).find((d) => d.date === order.fulfilment_date)
+        return r.fulfill({ status: 201, json: { id: 128, status: 'confirmed', fulfilment: order.fulfilment, fulfilment_date: order.fulfilment_date, from, to, address: order.address, estimate: '393.00' } })
+      })
+      await p.addInitScript((lines) => localStorage.setItem('cake.basket.v1', JSON.stringify(lines)), api.lines ?? CHECKOUT_LINES)
+      await p.goto(`${base}/comanda`)
+      await after(p)
+      await scrollThrough(p)
+    }, customer)
+  const address = async (p, text = 'Str. de probă 10, Cisnădie') => {
+    await p.getByLabel('Adresa de livrare').fill(text)
+    await p.getByLabel('Adresa de livrare').blur()
+  }
+  const fill = async (p, pickup = false) => {
+    if (pickup) await p.getByText('Ridicare', { exact: true }).click()
+    else { await address(p); await wait(p, 'Livrăm aici') }
+    await p.getByLabel('Telefon').fill('0722 000 000')
+    await p.getByRole('button', { name: /^miercuri, 23 decembrie/ }).click()
+  }
+  const send = (p) => p.getByRole('button', { name: 'Trimite comanda' }).click()
+  const filled = async (p) => { await fill(p); await send(p) }
+  const total = (p) => p.getByText('≈ 393,00 lei').waitFor()
+
+  const shots = [
+    state('', async (p) => { await fill(p, true); await total(p) }),
+    state('-empty', (p) => wait(p, 'Comanda ta e goală.'), { lines: [] }),
+    state('-error', async (p) => { await total(p); await address(p, 'Str. de probă 12, Avrig'); await p.getByText('Adresă în afara zonei').waitFor() }, { address: (r) => r.fulfill({ json: { in_zone: false, zone: null, matched: 'Strada de probă, Avrig' } }) }),
+    state('-start', total),
+    state('-loading', (p) => p.getByRole('status').waitFor(), { catalog: never }),
+    state('-load-error', (p) => p.getByRole('alert').waitFor(), { catalog: (r) => r.fulfill({ status: 500, json: {} }) }),
+    state('-address-checking', async (p) => { await total(p); await address(p); await wait(p, 'Verificăm adresa…') }, { address: never }),
+    state('-address-ok', async (p) => { await fill(p); await total(p) }),
+    state('-address-unknown', async (p) => { await total(p); await address(p); await p.getByText('Nu am găsit strada').waitFor() }, { address: (r) => r.fulfill({ status: 422, json: { message: 'not_found', errors: { address: ['not_found'] } } }) }),
+    state('-address-down', async (p) => { await total(p); await address(p); await p.getByText('Nu putem verifica adresa acum').waitFor() }, { address: (r) => r.fulfill({ status: 503, json: { message: 'unavailable' } }) }),
+    state('-dates-loading', (p) => wait(p, 'Căutăm zilele libere…'), { preview: never }),
+    state('-dates-none', (p) => p.getByText('Nicio zi liberă').waitFor(), { full: true }),
+    state('-date-filled', async (p) => { await filled(p); await p.getByText('Ziua aleasă tocmai s-a ocupat').waitFor(); await total(p) }, {
+      order: (r) => r.fulfill({ status: 422, json: { message: 'not_feasible', errors: { fulfilment_date: ['full'] }, categories: ['prajituri'], alternatives: ['2026-12-27', '2026-12-29', '2026-12-30', '2026-12-31'] } }),
+    }),
+    state('-product-gone', (p) => p.getByText('Nu se mai vinde').waitFor(), { products: SAMPLE.slice(1) }),
+    state('-photo', async (p) => { await filled(p); await p.getByText('Fotografia nu se poate trimite').waitFor() }, { lines: [{ ...CHECKOUT_LINES[0], photo: true }, CHECKOUT_LINES[1]] }),
+    state('-fields', async (p) => { await total(p); await p.getByLabel('Telefon').fill('0722'); await send(p); await p.getByText('Comanda nu s-a trimis').waitFor() }),
+    state('-sending', async (p) => { await filled(p); await wait(p, 'Se trimite…') }, { order: never }),
+    state('-no-answer', async (p) => { await filled(p); await p.getByText('Nu am primit răspuns').waitFor() }, { order: (r) => r.abort() }),
+    state('-placed', async (p) => { await filled(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }),
+    state('-placed-pickup', async (p) => { await fill(p, true); await send(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }),
+  ]
+  // Five at a time: there are many states, and each waits for the entrance animations.
+  while (shots.length) await Promise.all(shots.splice(0, 5).map((shot) => shot()))
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const theme of ['light', 'dark']) {
@@ -256,6 +347,7 @@ async function products(browser, theme) {
     await catalog(browser, theme)
     await shell(browser, theme)
     await products(browser, theme)
+    await checkout(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
 

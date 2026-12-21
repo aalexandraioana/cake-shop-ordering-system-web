@@ -1,27 +1,33 @@
-import { useEffect, useRef, useState, type FocusEvent, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import {
   ApiError,
   catalog,
   checkAddress,
+  placeOrder,
   previewOrder,
   type Catalog,
   type Fulfilment,
+  type NewOrder,
   type OrderDay,
   type OrderItem,
   type OrderPreview,
+  type PlacedOrder,
   type Product,
 } from '../api'
 import { useBasket, type BasketItem } from '../basket'
+import { formatDay, locale } from '../dates'
 import { useT } from '../i18n'
+import type { MessageKey } from '../i18n/ro'
 import { bani, boxesKey, formatBani, formatKg, formatLei } from '../money'
+import { readPhoto } from '../photos'
+import { resizePhoto } from '../resizePhoto'
 import { useReveal } from '../reveal'
 import Calendar from './Calendar'
 import './Checkout.css'
 import './Page.css'
 
-// Screen DS-cake-checkout, built from its approved mock: the choosing part (plan 9c). Sending the order is plan 9d,
-// which also puts this screen on /comanda (until then it shows "în pregătire").
+// Screen DS-cake-checkout, built from its approved mock: choosing, sending and the confirmation.
 // Prices and days come from the server's preview (C-007); the address is checked when the field is left (C-005).
 
 // The preview is asked once the customer stops changing the order (60 a minute per customer, C-007).
@@ -35,6 +41,27 @@ type AddressState =
   | { status: 'checking'; text: string }
   | { status: 'ok'; text: string; matched: string }
   | { status: 'outside' | 'not_found' | 'down'; text: string }
+
+// As the server's check (C-007): 10 to 15 digits, with spaces and a leading +.
+const PHONE = /^\s*\+?(?:\s*\d){10,15}\s*$/
+/** How many of the server's later days are offered when the chosen one filled up, as in the mock. */
+const FREE_DAYS = 3
+
+type Field = 'address' | 'phone' | 'date'
+/** Why the chosen day has to be chosen again; `days`: the nearest ones the server offers. */
+type DateError = { reason: 'missing' | 'gone' } | { reason: 'filled'; day: string; days: string[] }
+/** Said above the button. `focus`: the id of the element the customer goes to. */
+interface Refusal {
+  title?: MessageKey
+  text?: string
+  focus?: string
+}
+interface Sending {
+  order: NewOrder
+  photos: Map<number, Blob>
+  /** The lines' keys, in the order of `order.items`. */
+  keys: string[]
+}
 
 /** A basket line as the server takes it (C-007): an empty text is no text. */
 function orderItem(line: BasketItem): OrderItem {
@@ -54,7 +81,7 @@ function unavailable(error: unknown, keys: string[]): string[] {
 
 export default function Checkout() {
   const { t, lang } = useT()
-  const { items: lines, update, remove } = useBasket()
+  const { items: lines, requestId, update, remove, clear } = useBasket()
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [fulfilment, setFulfilment] = useState<Fulfilment>('delivery')
@@ -66,7 +93,19 @@ export default function Checkout() {
   const [check, setCheck] = useState<AddressState>({ status: 'idle' })
   const [phone, setPhone] = useState('')
   const [recipient, setRecipient] = useState('')
+  const [missing, setMissing] = useState<{ address?: boolean; phone?: boolean }>({})
+  const [badPhotos, setBadPhotos] = useState<string[]>([])
+  const [dateError, setDateError] = useState<DateError | null>(null)
+  const [refusal, setRefusal] = useState<Refusal | null>(null)
+  const [sending, setSending] = useState(false)
+  // Sent without an answer: it may have been saved, so only the very same order can be sent again (C-007).
+  const [unanswered, setUnanswered] = useState<Sending | null>(null)
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null)
   const checking = useRef(0)
+  /** The address check under way: the server refuses a second one from the same customer meanwhile (C-005). */
+  const pending = useRef<Promise<AddressState> | null>(null)
+  const busy = useRef(false)
+  const mounted = useRef(true)
   const page = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -78,6 +117,22 @@ export default function Checkout() {
       live = false
     }
   }, [attempt])
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
+
+  // The fields can be focused only once they are enabled again, so after the render.
+  useEffect(() => {
+    if (refusal?.focus) document.getElementById(refusal.focus)?.focus()
+  }, [refusal])
+
+  useEffect(() => {
+    if (placed) document.getElementById('placed-title')?.focus()
+  }, [placed])
 
   const products = new Map<number, Product>(load.status === 'ok' ? load.catalog.products.map((p) => [p.id, p]) : [])
   const productOf = (line: BasketItem) => {
@@ -133,33 +188,213 @@ export default function Checkout() {
     setAttempt((a) => a + 1)
   }
 
-  async function runCheck(text: string) {
+  function runCheck(text: string) {
     const run = ++checking.current
     setCheck({ status: 'checking', text })
-    try {
-      const answer = await checkAddress(text)
-      if (run !== checking.current) return
-      setCheck(answer.in_zone && answer.matched ? { status: 'ok', text, matched: answer.matched } : { status: 'outside', text })
-    } catch (e) {
-      if (run !== checking.current) return
-      const notFound = e instanceof ApiError && e.status === 422 && e.fields.address?.includes('not_found')
-      // The service down, the limit reached, no network: the same advice, try again (C-005).
-      setCheck({ status: notFound ? 'not_found' : 'down', text })
-    }
+    const result = checkAddress(text).then<AddressState, AddressState>(
+      (answer) => (answer.in_zone && answer.matched ? { status: 'ok', text, matched: answer.matched } : { status: 'outside', text }),
+      (e: unknown) => {
+        const notFound = e instanceof ApiError && e.status === 422 && e.fields.address?.includes('not_found')
+        // The service down, the limit reached, no network: the same advice, try again (C-005).
+        return { status: notFound ? 'not_found' : 'down', text }
+      },
+    )
+    pending.current = result
+    result.then((state) => {
+      if (pending.current === result) pending.current = null
+      if (run === checking.current) setCheck(state)
+    })
   }
 
   function leaveAddress(event: FocusEvent<HTMLInputElement>) {
+    if (busy.current) return
     const text = event.target.value.trim()
     if (text && (check.status === 'idle' || check.text !== text)) runCheck(text)
   }
 
   function typeAddress(value: string) {
     setAddress(value)
+    setMissing((m) => ({ ...m, address: false }))
     if (check.status !== 'idle') {
       checking.current++
       setCheck({ status: 'idle' })
     }
   }
+
+  function choose(how: Fulfilment) {
+    setFulfilment(how)
+    // The days offered were for the other way of getting the order.
+    setDateError(null)
+  }
+
+  function pick(date: string) {
+    setPicked(date)
+    setDateError(null)
+  }
+
+  /** Says which fields to look at and goes to the first one. */
+  function refuse(fields: Field[]) {
+    const names = fields.map((f) => t(`checkout.field_${f}`))
+    const list = new Intl.ListFormat(locale(lang), { type: 'conjunction' }).format(names)
+    const FOCUS = { address: 'addr', phone: 'phone', date: 'date-alert' }
+    setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_fields', { fields: list }), focus: FOCUS[fields[0]] })
+  }
+
+  function refusePhotos(keys: string[]) {
+    setBadPhotos(keys)
+    setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_photo'), focus: `edit-${keys[0]}` })
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (busy.current) return
+    busy.current = true
+    setRefusal(null)
+    setSending(true)
+    try {
+      const order = unanswered ?? (await prepare())
+      if (order) await send(order)
+    } finally {
+      busy.current = false
+      setSending(false)
+    }
+  }
+
+  /** The order as it is on the page, or null when something is missing (said at its place). */
+  async function prepare(): Promise<Sending | null> {
+    setBadPhotos([])
+    setMissing({})
+    if (gone.size) {
+      setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_product') })
+      return null
+    }
+    const text = address.trim()
+    const fields: Field[] = []
+    if (fulfilment === 'delivery') {
+      const state = (await pending.current) ?? check
+      // The check that was under way may be of an address changed since.
+      const refused = (state.status === 'outside' || state.status === 'not_found') && state.text === text
+      if (!text) setMissing((m) => ({ ...m, address: true }))
+      if (!text || refused) fields.push('address')
+    }
+    if (!PHONE.test(phone)) {
+      setMissing((m) => ({ ...m, phone: true }))
+      fields.push('phone')
+    }
+    if (!picked) {
+      setDateError({ reason: 'missing' })
+      fields.push('date')
+    }
+    if (fields.length || !picked) {
+      refuse(fields)
+      return null
+    }
+
+    const photos = new Map<number, Blob>()
+    const unreadable: string[] = []
+    for (const [position, line] of lines.entries()) {
+      if (!line.photo) continue
+      try {
+        const photo = await readPhoto(line.key)
+        if (!photo) throw new Error('the photo is no longer in this browser')
+        photos.set(position, await resizePhoto(photo))
+      } catch {
+        unreadable.push(line.key)
+      }
+    }
+    if (unreadable.length) {
+      refusePhotos(unreadable)
+      return null
+    }
+    return {
+      order: {
+        request_id: requestId,
+        fulfilment,
+        fulfilment_date: picked,
+        address: fulfilment === 'delivery' ? text : null,
+        phone: phone.trim(),
+        recipient_name: recipient.trim() || null,
+        items: lines.map(orderItem),
+      },
+      photos,
+      keys: lines.map((l) => l.key),
+    }
+  }
+
+  async function send(sent: Sending) {
+    try {
+      const answer = await placeOrder(sent.order, sent.photos)
+      // Left meanwhile: the basket stays, and sending it again shows this same order (C-007).
+      if (!mounted.current) return
+      setPlaced(answer)
+      clear()
+    } catch (e) {
+      refused(e, sent)
+    }
+  }
+
+  function refused(error: unknown, sent: Sending) {
+    // Anything else thrown is an answer cut short: no answer.
+    const { status, kind, fields, notFeasible } = error instanceof ApiError ? error : new ApiError('network', 0)
+    if (status === 0 || (status >= 500 && status !== 503)) {
+      setUnanswered(sent)
+      setRefusal({ title: 'checkout.no_answer_title', text: t('checkout.no_answer_text') })
+      return
+    }
+    // Only these two say that the order itself was looked at and is not saved; after an unanswered try, any other
+    // refusal leaves that try's result unknown.
+    if (status !== 422 && status !== 503) {
+      setRefusal({ title: unanswered ? undefined : 'checkout.not_sent', text: t(`error.${kind}`) })
+      return
+    }
+    setUnanswered(null)
+
+    if (notFeasible) {
+      const reason = fields.fulfilment_date?.[0]
+      const filled = reason === 'full' || reason === 'window_full'
+      setDateError(filled ? { reason: 'filled', day: sent.order.fulfilment_date, days: notFeasible.alternatives.slice(0, FREE_DAYS) } : { reason: 'gone' })
+      setPicked(null)
+      setAttempt((a) => a + 1)
+      setRefusal({ focus: 'date-alert' })
+      return
+    }
+    const off = unavailable(error, sent.keys)
+    if (off.length) {
+      setQuote({ of: asked, gone: off })
+      setRefusal({ title: 'checkout.not_sent', text: t('checkout.check_product') })
+      return
+    }
+    const photoKeys = Object.keys(fields)
+      .filter((field) => field.startsWith('photos.'))
+      .map((field) => sent.keys[Number(field.split('.')[1])])
+      .filter((key) => key !== undefined)
+    if (photoKeys.length) {
+      refusePhotos(photoKeys)
+      return
+    }
+    const wrong: Field[] = []
+    if (status === 503 || fields.address) {
+      const code = fields.address?.[0]
+      const text = sent.order.address ?? ''
+      if (status === 503) setCheck({ status: 'down', text })
+      else if (code === 'outside_zone') setCheck({ status: 'outside', text })
+      else if (code === 'not_found') setCheck({ status: 'not_found', text })
+      else setMissing((m) => ({ ...m, address: true }))
+      wrong.push('address')
+    }
+    if (fields.phone) {
+      setMissing((m) => ({ ...m, phone: true }))
+      wrong.push('phone')
+    }
+    if (fields.fulfilment_date) {
+      setDateError({ reason: 'missing' })
+      wrong.push('date')
+    }
+    if (wrong.length) refuse(wrong)
+    else setRefusal({ title: 'checkout.not_sent', text: t('error.server') })
+  }
+
+  if (placed) return <Placed order={placed} />
 
   if (lines.length === 0) {
     return (
@@ -212,8 +447,9 @@ export default function Checkout() {
   const money = (b: number) => t('product.lei', { amount: formatBani(b, lang) })
   const priced = preview && lines.length === preview.items.length ? preview.items : null
   const total = priced && preview ? `≈ ${money(bani(preview.estimate))}` : gone.size || failed ? '≈ — lei' : '≈ … lei'
+  const locked = sending || unanswered !== null
   const addressError = check.status === 'outside' || check.status === 'not_found' || check.status === 'down'
-  const addressNote = check.status === 'idle' ? 'addr-hint' : check.status === 'checking' ? 'addr-wait' : check.status === 'ok' ? 'addr-ok' : 'addr-error'
+  const addressNote = missing.address ? 'addr-missing' : check.status === 'idle' ? 'addr-hint' : check.status === 'checking' ? 'addr-wait' : check.status === 'ok' ? 'addr-ok' : 'addr-error'
   const ERROR_TEXT = {
     outside: ['checkout.outside_title', 'checkout.outside_text'],
     not_found: ['checkout.not_found_title', 'checkout.not_found_text'],
@@ -222,9 +458,9 @@ export default function Checkout() {
 
   return (
     <Shell pageRef={page}>
-      <form className="co" noValidate onSubmit={(e) => e.preventDefault()}>
+      <form className="co" noValidate onSubmit={submit}>
         <div>
-          <fieldset className="on-scroll">
+          <fieldset className="on-scroll" disabled={locked}>
             <legend className="label">
               <span className="num" aria-hidden="true">
                 i.
@@ -261,9 +497,15 @@ export default function Checkout() {
                         {t('checkout.gone_text')}
                       </p>
                     )}
+                    {product && badPhotos.includes(line.key) && (
+                      <p className="field-error">
+                        <strong>{t('checkout.photo_title')}</strong>
+                        {t('checkout.photo_text')}
+                      </p>
+                    )}
                     <div className="acts">
                       {product && line.boxes === undefined && (
-                        <Link className="label" to={`/catalog/${line.product_id}?linie=${line.key}`}>
+                        <Link className="label" inert={locked} id={`edit-${line.key}`} to={`/catalog/${line.product_id}?linie=${line.key}`}>
                           {t('checkout.edit')}
                         </Link>
                       )}
@@ -286,12 +528,12 @@ export default function Checkout() {
                 )
               })}
             </ul>
-            <Link className="arrow-link" to="/catalog">
+            <Link className="arrow-link" inert={locked} to="/catalog">
               {t('checkout.more')}
             </Link>
           </fieldset>
 
-          <fieldset className="on-scroll">
+          <fieldset className="on-scroll" disabled={locked}>
             <legend className="label">
               <span className="num" aria-hidden="true">
                 ii.
@@ -301,7 +543,7 @@ export default function Checkout() {
             <div className="choices">
               {(['delivery', 'pickup'] as const).map((how) => (
                 <label key={how} className="choice">
-                  <input type="radio" name="how" value={how} checked={fulfilment === how} onChange={() => setFulfilment(how)} />
+                  <input type="radio" name="how" value={how} checked={fulfilment === how} onChange={() => choose(how)} />
                   <span className="t">{t(how === 'delivery' ? 'checkout.delivery' : 'checkout.pickup')}</span>
                   <span className="s">{t(how === 'delivery' ? 'checkout.free' : 'checkout.pickup_sub')}</span>
                 </label>
@@ -319,10 +561,16 @@ export default function Checkout() {
                   value={address}
                   onChange={(e) => typeAddress(e.target.value)}
                   onBlur={leaveAddress}
-                  aria-invalid={addressError || undefined}
+                  aria-invalid={addressError || missing.address || undefined}
                   aria-describedby={addressNote}
                 />
-                {check.status === 'idle' && (
+                {missing.address && (
+                  <p className="field-error" id="addr-missing">
+                    <strong>{t('checkout.placed_address')}</strong>
+                    {t('checkout.address_missing')}
+                  </p>
+                )}
+                {check.status === 'idle' && !missing.address && (
                   <p className="hint" id="addr-hint">
                     {t('checkout.address_hint')}
                   </p>
@@ -367,9 +615,19 @@ export default function Checkout() {
                 maxLength={30}
                 placeholder={t('checkout.phone_placeholder')}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                aria-describedby="phone-hint"
+                onChange={(e) => {
+                  setPhone(e.target.value)
+                  setMissing((m) => ({ ...m, phone: false }))
+                }}
+                aria-invalid={missing.phone || undefined}
+                aria-describedby={missing.phone ? 'phone-error phone-hint' : 'phone-hint'}
               />
+              {missing.phone && (
+                <p className="field-error" id="phone-error">
+                  <strong>{t('checkout.phone')}</strong>
+                  {t('checkout.phone_error')}
+                </p>
+              )}
               <p className="hint" id="phone-hint">
                 {t('checkout.phone_hint')}
               </p>
@@ -385,7 +643,7 @@ export default function Checkout() {
             </div>
           </fieldset>
 
-          <fieldset className="on-scroll">
+          <fieldset className="on-scroll" disabled={locked}>
             <legend className="label">
               <span className="num" aria-hidden="true">
                 iii.
@@ -393,13 +651,42 @@ export default function Checkout() {
               {t('checkout.date')}
             </legend>
             <p className="hint">{t('checkout.date_hint', { notice: String(notice_days), busy: String(busy_notice_days) })}</p>
+            {dateError && (
+              <div className="alert" id="date-alert" role="alert" tabIndex={-1}>
+                <span>
+                  <strong>
+                    {t(dateError.reason === 'filled' ? 'checkout.filled_title' : dateError.reason === 'gone' ? 'checkout.day_gone_title' : 'checkout.date')}
+                  </strong>
+                  {dateError.reason === 'missing' && t('checkout.date_missing')}
+                  {dateError.reason === 'gone' && t('checkout.day_gone_text')}
+                  {dateError.reason === 'filled' && (
+                    <>
+                      {t('checkout.filled_text', { day: sentence(formatDay(dateError.day, lang)) })}
+                      {dateError.days.length > 0 && (
+                        <>
+                          {' '}
+                          {t('checkout.filled_days')}
+                          <span className="free-days">
+                            {dateError.days.map((day) => (
+                              <button key={day} type="button" onClick={() => pick(day)}>
+                                {formatDay(day, lang)}
+                              </button>
+                            ))}
+                          </span>
+                        </>
+                      )}
+                    </>
+                  )}
+                </span>
+              </div>
+            )}
             <Calendar
               days={preview?.days ?? lastDays}
               waiting={!preview && gone.size === 0}
               paused={gone.size > 0}
               fulfilment={fulfilment}
               picked={picked}
-              onPick={setPicked}
+              onPick={pick}
             />
           </fieldset>
         </div>
@@ -432,28 +719,88 @@ export default function Checkout() {
             <dd className="total">{total}</dd>
           </dl>
           <p className="note">{t('checkout.note')}</p>
+          {refusal?.text && (
+            <div className="alert" role="alert">
+              <span>
+                {refusal.title && <strong>{t(refusal.title)}</strong>}
+                {refusal.text}
+              </span>
+            </div>
+          )}
+          {/* An order is sent only with its estimate on the screen; a product off sale is said on submit. */}
+          <button className="btn btn-primary" type="submit" disabled={sending || (!unanswered && !preview && gone.size === 0)}>
+            {t(sending ? 'checkout.sending' : unanswered ? 'checkout.send_again' : 'checkout.send')}
+          </button>
+          {sending && (
+            <p className="note" role="status">
+              {t('checkout.send_wait')}
+            </p>
+          )}
         </section>
       </form>
     </Shell>
   )
 }
 
-/** The page around every state: back to the catalog, the heading, the footer. */
-function Shell({ children, pageRef }: { children: ReactNode; pageRef?: Ref<HTMLDivElement> }) {
+/** "joi, 10 decembrie" → "Joi, 10 decembrie", at the start of a sentence. */
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** The order was placed: what the server saved, never what the form says. */
+function Placed({ order }: { order: PlacedOrder }) {
+  const { t, lang } = useT()
+  const delivery = order.fulfilment === 'delivery'
+  const day = formatDay(order.fulfilment_date, lang)
+  return (
+    <Shell bare>
+      <section className="placed">
+        <span className="script write" aria-hidden="true">
+          {t('checkout.placed_script')}
+        </span>
+        <h1 className="caps" id="placed-title" tabIndex={-1}>
+          {t('checkout.placed_title')}
+        </h1>
+        <div className="diamond" aria-hidden="true">
+          ◆
+        </div>
+        <dl>
+          <dt className="label">{t('checkout.placed_number')}</dt>
+          <dd>{order.id}</dd>
+          <dt className="label">{t(delivery ? 'checkout.delivery' : 'checkout.pickup')}</dt>
+          <dd>{order.from && order.to ? t('calendar.hours', { day, from: order.from, to: order.to }) : day}</dd>
+          <dt className="label">{t(delivery ? 'checkout.placed_address' : 'checkout.placed_where')}</dt>
+          <dd>{delivery ? order.address : t('checkout.shop')}</dd>
+          <dt className="label">{t('checkout.total')}</dt>
+          <dd className="sum">≈ {t('product.lei', { amount: formatBani(bani(order.estimate), lang) })}</dd>
+        </dl>
+        <p className="note">{t(delivery ? 'checkout.placed_note_delivery' : 'checkout.placed_note_pickup')}</p>
+        <Link className="arrow-link" to="/catalog">
+          {t('checkout.placed_back')}
+        </Link>
+      </section>
+    </Shell>
+  )
+}
+
+/** The page around every state: back to the catalog, the heading (not when `bare`), the footer. */
+function Shell({ children, pageRef, bare = false }: { children: ReactNode; pageRef?: Ref<HTMLDivElement>; bare?: boolean }) {
   const { t } = useT()
   return (
     <div className="checkout-page" ref={pageRef}>
       <main className="wrap">
-        <Link className="back label" to="/catalog">
-          {t('nav.catalog')}
-        </Link>
-        <div className="page-head">
-          <span className="label kicker rise">{t('checkout.kicker')}</span>
-          <h1 className="caps rise">{t('checkout.title')}</h1>
-          <div className="diamond grow" aria-hidden="true">
-            ◆
-          </div>
-        </div>
+        {!bare && (
+          <>
+            <Link className="back label" to="/catalog">
+              {t('nav.catalog')}
+            </Link>
+            <div className="page-head">
+              <span className="label kicker rise">{t('checkout.kicker')}</span>
+              <h1 className="caps rise">{t('checkout.title')}</h1>
+              <div className="diamond grow" aria-hidden="true">
+                ◆
+              </div>
+            </div>
+          </>
+        )}
         {children}
       </main>
       <footer className="page-foot">
