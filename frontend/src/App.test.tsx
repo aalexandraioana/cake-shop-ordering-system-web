@@ -259,6 +259,21 @@ describe('App', () => {
     expect(await screen.findByRole('button', { name: ro['checkout.send'] })).toBeInTheDocument()
   })
 
+  it.each([
+    ['the owner, with the pickups', owner, 1],
+    ['the confectioner, without them', confectioner, 0],
+  ] as const)('opens the production board for %s (D-025)', async (_, who, asked) => {
+    const fetchMock = mockFetch({
+      'GET /api/me': () => json(200, who),
+      'GET /api/production': () => json(200, { days: [] }),
+      'GET /api/pickups': () => json(200, { date: '2026-12-22', from: '10:00', to: '18:00', orders: [] }),
+    })
+    renderAt('/productie', <App />)
+
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([url]) => url === '/api/production')).toHaveLength(1))
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/pickups')).toHaveLength(asked)
+  })
+
   it("opens the owner's products (D-035)", async () => {
     mockFetch({ 'GET /api/me': () => json(200, owner), 'GET /api/menu': () => json(200, { products: [] }) })
     renderAt('/produse', <App />)

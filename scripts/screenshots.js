@@ -157,7 +157,7 @@ async function sessionOf(browser, role) {
 
 // DS-cake-shell: the header of each role on its start page, the open menus, and the 404 page.
 async function shell(browser, theme) {
-  const start = async (p) => { await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor(); await scrollThrough(p) }
+  const start = async (p) => { await boardApi(p); await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor(); await scrollThrough(p) }
   await shoot(browser, 'DS-cake-shell-guest', theme, start)
   for (const role of ROLES) {
     if (passwords[role]) await shoot(browser, `DS-cake-shell-${role}`, theme, start, await sessionOf(browser, role))
@@ -332,6 +332,100 @@ async function checkout(browser, theme) {
   while (shots.length) await Promise.all(shots.splice(0, 5).map((shot) => shot()))
 }
 
+// DS-cake-production: every state of the mock, with its placeholder orders (PATTERN-007); no real order or customer.
+const none = { product: false, message: false, figurines: false }
+const boardItem = (id, category, name, amount, over = {}) =>
+  ({ id, category, name, weight_g: null, boxes: null, ...amount, message: null, figurines: false, notes: null, photo_url: null, ...over, done: { ...none, ...over.done } })
+const boardOrder = (id, fulfilment, zone, items) =>
+  ({ id, fulfilment, from: fulfilment === 'pickup' ? '10:00' : '12:00', to: fulfilment === 'pickup' ? '18:00' : '15:00', zone, items })
+const capacityOf = (...used) => ['cake', 'prajituri', 'tarte', 'eclere'].map((category, i) => ({ category, used: used[i], capacity: i ? 50 : 20 }))
+const BOARD_PHOTO = '/api/production/items/3/photo'
+const TODAYS = [
+  boardOrder(1041, 'pickup', null, [boardItem(1, 'cake', 'Nume tort', { weight_g: 2500 }, { message: 'La mulți ani!', done: { product: true } })]),
+  boardOrder(1038, 'delivery', 'Șelimbăr', [boardItem(3, 'cake', 'Nume tort cu un nume mai lung, pe două rânduri', { weight_g: 3000 },
+    { message: 'Pentru cea mai bună bunică din lume, cu drag de la toți nepoții', figurines: true, notes: 'Fără nuci, vă rog.', photo_url: BOARD_PHOTO, done: { product: true, message: true } })]),
+  boardOrder(1040, 'delivery', 'Sibiu', [boardItem(4, 'eclere', 'Nume ecler', { boxes: 2 }, { done: { product: true } })]),
+]
+const SEVERAL = boardOrder(1042, 'delivery', 'Cisnădie', [
+  boardItem(5, 'cake', 'Nume tort', { weight_g: 2000 }, { message: 'La mulți ani!', figurines: true, notes: 'Fără nuci, vă rog.', photo_url: BOARD_PHOTO, done: { product: true } }),
+  boardItem(6, 'eclere', 'Nume ecler', { boxes: 2 }, { done: { product: true } }),
+  boardItem(7, 'tarte', 'Nume tartă', { boxes: 1 }, { notes: 'Jumătate cu fructe de pădure.' }),
+])
+const TOMORROWS = [
+  boardOrder(1045, 'pickup', null, [boardItem(8, 'cake', 'Nume tort', { weight_g: 1500 }, { figurines: true })]),
+  boardOrder(1044, 'delivery', 'Cisnădie', [boardItem(9, 'prajituri', 'Nume prăjitură', { boxes: 3 }, { notes: 'Pentru o aniversare la birou.' })]),
+]
+const boardOf = (today = TODAYS, tomorrow = TOMORROWS) => ({ days: [
+  { date: '2026-12-08', fulfilment_date: '2026-12-09', capacity: today.length ? capacityOf(14, 31, 12, 50) : capacityOf(0, 0, 0, 0), orders: today },
+  { date: '2026-12-09', fulfilment_date: '2026-12-10', capacity: tomorrow.length ? capacityOf(6, 10, 0, 8) : capacityOf(0, 0, 0, 0), orders: tomorrow },
+] })
+const pickupOf = (id, over) => ({ id, failed_delivery: false, picked_up_at: null, customer: 'Nume Client', recipient: null, email: 'client@example.ro', phone: '0722 000 000', items: [{ name: 'Nume tort', weight_g: 2000, boxes: null }], ...over })
+const PICKUPS = { date: '2026-12-08', from: '10:00', to: '18:00', orders: [
+  pickupOf(1025, { picked_up_at: '10:20' }),
+  pickupOf(1029),
+  pickupOf(1031, { customer: 'Nume Client cu un nume mai lung', recipient: 'Nume Destinatar', phone: '0733 000 000', email: 'o.adresa.de.email.mai.lunga@example.ro',
+    items: [{ name: 'Nume tort', weight_g: 3000, boxes: null }, { name: 'Nume ecler', weight_g: null, boxes: 2 }, { name: 'Nume tartă', weight_g: null, boxes: 1 }] }),
+  pickupOf(1027, { failed_delivery: true, phone: '0744 000 000', email: 'alt.client@example.ro', items: [{ name: 'Nume prăjitură', weight_g: null, boxes: 3 }] }),
+] }
+async function boardApi(p, board = (r) => r.fulfill({ json: boardOf() }), pickups = PICKUPS) {
+  await p.route('**/api/production', board)
+  await p.route('**/api/production/items/*/photo', (r) => r.fulfill({ contentType: 'image/svg+xml', body: SAMPLE_PHOTO }))
+  await p.route('**/api/pickups', (r) => r.fulfill({ json: pickups }))
+}
+async function production(browser, theme) {
+  if (!passwords.owner || !passwords.confectioner) return
+  const sessions = { confectioner: await sessionOf(browser, 'confectioner'), owner: await sessionOf(browser, 'owner') }
+  // One day at a time on a phone, both side by side on a computer.
+  const shown = async (p) => {
+    await p.locator('.day').first().waitFor()
+    const visible = await p.locator('.day:visible').count()
+    if (visible !== (p.viewportSize().width < 1100 ? 1 : 2)) problems.push(`DS-cake-production ${theme}: ${visible} days shown at ${p.viewportSize().width}px`)
+  }
+  const state = (id, after = shown, { role = 'confectioner', board, pickups } = {}) => () =>
+    shoot(browser, `DS-cake-production${id}`, theme, async (p) => {
+      await boardApi(p, board, pickups)
+      await p.goto(`${base}/productie`)
+      await after(p)
+      if (id !== '-photo') await scrollThrough(p)
+    }, sessions[role])
+  const answers = (today, tomorrow) => ({ board: (r) => r.fulfill({ json: boardOf(today, tomorrow) }) })
+  const refuse = (p, url) => p.route(url, (r) => r.fulfill({ status: 500, json: {} }))
+  const shots = [
+    state(''),
+    state('-empty', async (p) => {
+      await shown(p)
+      if (p.viewportSize().width < 1100) await p.getByRole('tab', { name: /Mâine/ }).click()
+    }, answers(TODAYS, [])),
+    state('-empty-today', shown, answers([])),
+    state('-multi', shown, answers([SEVERAL, ...TODAYS])),
+    state('-photo', async (p) => {
+      await p.getByRole('button', { name: 'Deschide fotografia de inspirație' }).click()
+      await p.getByRole('dialog').waitFor()
+    }),
+    state('-tick-error', async (p) => {
+      await refuse(p, '**/api/production/items/1')
+      await p.getByRole('checkbox', { name: /La mulți ani!/ }).click()
+      await p.getByRole('alert').waitFor()
+    }),
+    state('-loading', (p) => p.getByRole('status').waitFor(), { board: () => {} }),
+    state('-load-error', (p) => p.getByRole('alert').waitFor(), { board: (r) => r.fulfill({ status: 500, json: {} }) }),
+    state('-stale', async (p) => {
+      await shown(p)
+      await refuse(p, '**/api/production')
+      await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await p.getByRole('alert').waitFor()
+    }),
+    state('-owner', shown, { role: 'owner' }),
+    state('-owner-empty', shown, { role: 'owner', pickups: { date: '2026-12-07', from: null, to: null, orders: [] } }),
+    state('-owner-error', async (p) => {
+      await refuse(p, '**/api/pickups/1029')
+      await p.getByRole('button', { name: 'A fost ridicată' }).first().click()
+      await p.getByRole('alert').waitFor()
+    }, { role: 'owner' }),
+  ]
+  while (shots.length) await Promise.all(shots.splice(0, 5).map((shot) => shot()))
+}
+
 ;(async () => {
   const browser = await chromium.launch()
   for (const theme of ['light', 'dark']) {
@@ -348,6 +442,7 @@ async function checkout(browser, theme) {
     await shell(browser, theme)
     await products(browser, theme)
     await checkout(browser, theme)
+    await production(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
 

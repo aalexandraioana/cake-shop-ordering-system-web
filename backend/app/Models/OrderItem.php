@@ -28,6 +28,8 @@ class OrderItem extends Model
             'estimate' => 'decimal:2',
             'units' => 'integer',
             'produced_at' => 'datetime',
+            'message_done_at' => 'datetime',
+            'figurines_done_at' => 'datetime',
         ];
     }
 

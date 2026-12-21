@@ -9,18 +9,20 @@ import Checkout from './pages/Checkout'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
+import Production from './pages/Production'
 import Product from './pages/Product'
 import Products from './pages/Products'
 import SignUp from './pages/SignUp'
-import { BASKET_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute } from './routes'
+import { BASKET_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute, type Viewer } from './routes'
 
 // The screens built so far; every other route shows its placeholder (PATTERN-006).
-const SCREENS: Record<string, ReactNode> = {
+const screensFor = (viewer: Viewer): Record<string, ReactNode> => ({
   '/catalog': <Catalog />,
   '/catalog/:id': <Product />,
   [BASKET_PATH]: <Checkout />,
   '/produse': <Products />,
-}
+  '/productie': <Production owner={viewer === 'owner'} />,
+})
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }
 
@@ -52,6 +54,7 @@ export default function App() {
 
   const user = session.status === 'user' ? session.user : null
   const viewer = user?.role ?? 'guest'
+  const screens = screensFor(viewer)
 
   function handleLogin(next: User) {
     setError(null)
@@ -124,7 +127,7 @@ export default function App() {
           <Route
             key={route.path}
             path={route.path}
-            element={guard(route, SCREENS[route.path] ?? <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)}
+            element={guard(route, screens[route.path] ?? <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)}
           />
         ))}
         <Route path="*" element={<NotFound home={startPath(viewer)} />} />

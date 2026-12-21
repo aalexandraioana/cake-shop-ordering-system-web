@@ -15,6 +15,7 @@
 - C-004 · Menu API — the owner's products, prices and photos · provided
 - C-005 · Address API — is an address in a delivery zone · provided
 - C-007 · Orders API — the preview and placing an order · provided
+- C-008 · Production API — the board and the day's pickups · provided
 - C-006 · Nominatim — OpenStreetMap's address search · external
 
 ---
@@ -83,6 +84,7 @@
 - **Rules:** POST, so that addresses stay out of URLs and access logs. An answer can take up to about 10 seconds. Never called while the customer types (C-006). A screen that shows `matched` also shows the OpenStreetMap credit (C-006). The house number is not checked.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/AddressController.php, backend/app/Services/AddressLookup.php, backend/tests/Feature/AddressCheckTest.php
 - **Source:** user (plan 8 approved 2026-12-16) · confidence high
+- **Confirmed:** 2026-12-21
 
 ### C-007 · Orders API — the preview and placing an order
 - **Status:** approved
@@ -94,9 +96,26 @@
   - Field codes: `required`, `invalid`, `max`, `phone` (not 10 to 15 digits, with spaces and a leading `+`), `not_found` and `outside_zone` (`address`), `unavailable` (`items.N.product_id`: not on sale), `cake_weight`, `box_count`, `box_options`, `photo_type`, `photo_size`, `photo_item` (`photos.N`: not a cake of this order).
   - A date that is not possible: 422 `{message: "not_feasible", errors: {fulfilment_date: [reason]}, categories, alternatives}`; for `full` and `window_full`, `alternatives` are the later possible dates and `categories` the full ones.
   - 503 `{message: "unavailable"}`: the address could not be checked (C-005); nothing is saved, send it again later. 413: the photos together are over PHP's 8 MB. 401 | 403 | 429 (60 previews and 5 orders a minute per customer).
-- **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, no URL serves them.
+- **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, opened only by the staff through C-008.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Services/PlaceOrder.php, backend/tests/Feature/OrdersApiTest.php
-- **Source:** user (plan 9 approved 2026-12-16) · confidence high
+- **Source:** user (plan 9 approved 2026-12-16; who opens the photos with plan 13, 2026-12-21) · confidence high
+- **Confirmed:** 2026-12-21
+
+### C-008 · Production API — the board and the day's pickups
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004). Confectioner and owner: `GET /api/production`, `PUT /api/production/items/{id}`, `GET /api/production/items/{id}/photo`. Owner only: `GET /api/pickups`, `PUT /api/pickups/{id}`
+- **Consumers:** the React SPA's production board (`frontend/src/pages/Production.tsx`)
+- **Shape:**
+  - `GET /api/production` → 200 `{days: [{date, fulfilment_date, capacity: [{category, used, capacity}], orders: [{id, fulfilment, from, to, zone, items}]}]}`: the production days today and tomorrow. Orders by hour, then number; cancelled ones left out. An item is `{id, category, name, weight_g, boxes, message, figurines, notes, photo_url, done: {product, message, figurines}}`; `weight_g` or `boxes` is null, `zone`, `message`, `notes` and `photo_url` may be null, and a part the product does not have is always false in `done`.
+  - `PUT /api/production/items/{id}` `{part, done}`: `part` is `product`, `message` or `figurines` → 200 `{id, done}`. The same tick again changes nothing. 404: not on the board (another day, or cancelled).
+  - `GET /api/production/items/{id}/photo` → 200, the image, `Cache-Control: no-store` | 404.
+  - `GET /api/pickups` → 200 `{date, from, to, orders: [{id, failed_delivery, picked_up_at, customer, recipient, email, phone, items: [{name, weight_g, boxes}]}]}`: today's pickups and today's unfulfilled deliveries (`failed_delivery`), picked-up ones included. `picked_up_at` is `"10:20"` or null; `from` and `to` are null on a day without pickups.
+  - `PUT /api/pickups/{id}` `{picked_up}` → 200, the order as above; `false` puts it back as it was. The same request again changes nothing. 404: not in today's list, so nothing can be put back the next day.
+  - 422 `{message, errors: {field: [code]}}` with `required` or `invalid` | 401 | 403.
+- **Rules:** the board never carries a name, email, phone or address; only the pickups do, for the owner (D-025). Capacity is counted as at checkout (D-009, D-034). Until plan 14 sets "ready for pickup", a confirmed order can be marked picked up. An order waiting for the customer stays on the board, not in the pickups; plan 17 decides its place.
+- **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/ProductionController.php, backend/app/Http/Controllers/PickupController.php, backend/tests/Feature/ProductionApiTest.php
+- **Source:** user (plan 13 approved 2026-12-21) · confidence high
+- **Confirmed:** 2026-12-21
 
 ## Consumed
 

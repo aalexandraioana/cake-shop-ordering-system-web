@@ -15,7 +15,7 @@ import {
 } from '../api'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { formatLei } from '../money'
+import { formatLei, productsKey } from '../money'
 import { resizePhoto } from '../resizePhoto'
 import './Page.css'
 import './Products.css'
@@ -23,12 +23,6 @@ import './Products.css'
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; products: MenuProduct[] }
 // The open form; `key` is new at each opening, so a product keeps its form when its first save gives it an id.
 type Open = { key: number; product: MenuProduct | null }
-
-/** Romanian: 1 produs, 2-19 produse, 20 de produse (the numbers ending in 01-19 take no "de"). */
-function countKey(n: number): MessageKey {
-  if (n === 1) return 'products.count_one'
-  return n % 100 >= 1 && n % 100 <= 19 ? 'products.count_few' : 'products.count_many'
-}
 
 /** Puts a saved product in the list; a new one goes last, as on the server (D-038). */
 function withProduct(products: MenuProduct[], saved: MenuProduct): MenuProduct[] {
@@ -165,7 +159,7 @@ export default function Products() {
               .map(({ category, items }) => (
                 <section key={category} className="group" aria-labelledby={`group-${category}`}>
                   <h2 className="caps" id={`group-${category}`}>
-                    {t(`category.${category}`)} <span className="n">{t(countKey(items.length), { n: String(items.length) })}</span>
+                    {t(`category.${category}`)} <span className="n">{t(productsKey(items.length), { n: String(items.length) })}</span>
                   </h2>
                   <ul>
                     {items.map((p) => {

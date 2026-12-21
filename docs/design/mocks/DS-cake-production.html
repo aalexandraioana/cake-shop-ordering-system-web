@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DS-cake-production · Tablou de producție (mock, draft)</title>
+<title>DS-cake-production · Tablou de producție (mock)</title>
 <!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
 <link rel="stylesheet" href="mock.css">
@@ -38,7 +38,7 @@
   .tabs button .when { font: italic var(--text-md) var(--font-display); text-transform: none; letter-spacing: 0; }
   .tabs button[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-gold-strong); }
   .days { display: grid; gap: var(--space-8); padding-bottom: var(--space-8); }
-  @media (min-width: 1100px) { .tabs { display: none; } .days { grid-template-columns: 1fr 1fr; gap: var(--space-7); } .day[hidden] { display: grid !important; } }
+  @media (min-width: 1100px) { .tabs { display: none; } .days { grid-template-columns: 1fr 1fr; gap: var(--space-7); } .day.day[hidden] { display: grid !important; } }
   .day { display: grid; gap: var(--space-5); align-content: start; }
   .day-head { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); }
   .day-head h2 { font-size: var(--text-xl); }
@@ -86,6 +86,48 @@
   .empty { padding: var(--space-7) var(--space-5); border: var(--rule) dashed var(--color-gold); text-align: center; display: grid; gap: var(--space-2); justify-items: center; }
   .empty p { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
 
+  /* states added for plan 13 */
+  [hidden] { display: none !important; }
+  .order .product { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--rule) solid var(--color-hairline); }
+  .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+  .arrow-link:is(button), .linkish { border: 0; padding: 0; background: none; cursor: pointer; }
+  .linkish { min-height: var(--hit-target); color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+  .alert.load { justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: var(--space-6); }
+  .skeleton span { display: block; height: var(--space-4); background: var(--color-hairline); width: 60%; }
+  .skeleton span + span { width: 30%; }
+  .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+  .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+  dialog { width: min(720px, calc(100% - 2 * var(--space-4))); border: var(--rule) solid var(--color-gold-strong); padding: var(--space-5); background: var(--color-bg); color: var(--color-text); }
+  dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+  dialog h2 { font-size: var(--text-xl); }
+  dialog form { display: grid; gap: var(--space-4); justify-items: start; }
+  dialog .full { width: 100%; aspect-ratio: 3 / 2; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent)); }
+
+  /* the owner's pickups: who comes, how to reach them, what they take */
+  .pickups { display: grid; gap: var(--space-4); padding: var(--space-5) 0 var(--space-7); }
+  .pickups-head { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); }
+  .pickups-head h2 { font-size: var(--text-xl); }
+  .pickups-head .sub { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .pickup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); align-items: start; }
+  @media (min-width: 1100px) { .pickup-list { grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-7); } }
+  .pickup { border: var(--rule) solid var(--color-hairline); background: var(--color-surface); padding: var(--space-5); display: grid; gap: var(--space-4); }
+  .pickup .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); }
+  .pickup .no { color: var(--color-text-muted); }
+  .pickup h3 { font: 500 var(--text-xl) var(--font-display); overflow-wrap: anywhere; }
+  .pickup dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); align-items: baseline; font-size: var(--text-lg); }
+  .pickup dt { color: var(--color-text-muted); }
+  .pickup dd { margin: 0; overflow-wrap: anywhere; }
+  .pickup dd a { display: inline-flex; align-items: center; min-height: var(--hit-target); color: inherit; text-underline-offset: 3px; }
+  .pickup .what { list-style: none; margin: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1); background: var(--color-surface-soft); font-size: var(--text-lg); }
+  .pickup .missed { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+  .pickup .missed strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+  .pickup .btn { width: 100%; }
+  @media (min-width: 600px) { .pickup .btn { width: auto; justify-self: start; } }
+  /* picked up: one line, the details are no longer needed */
+  .pickup.done { background: transparent; padding: var(--space-3) var(--space-5); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+  .pickup.done .taken { color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
+  .pickup.done .taken::before { content: "◆ "; }
+
   footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
   footer .diamond { margin-bottom: var(--space-3); }
 </style>
@@ -95,6 +137,9 @@
   <div class="wrap bar">
     <nav class="label" aria-label="Principal">
       <a href="#" aria-current="page">Producție</a>
+      <a href="#" data-owner hidden>Produse</a>
+      <a href="#" data-owner hidden>Calendar</a>
+      <a href="#" data-owner hidden>Rapoarte</a>
     </nav>
     <button class="menu-btn label" type="button" aria-label="Meniu">☰ Meniu</button>
     <span class="brand label">Comenzi cofetărie</span>
@@ -113,7 +158,10 @@
      Each order's checklist holds only what gets made: the product, the message, the figurines or the special design (the user, 2026-12-07; D-012);
      notes and the inspiration photo are information, shown in a "good to know" block and never ticked. Orders show a number, not the
      customer's name: the kitchen doesn't need personal data.
-     EXAMPLE DATA: the order numbers, products, counts, messages and notes below are placeholders, not real orders (Q-018). -->
+     EXAMPLE DATA: the order numbers, products, counts, messages, notes, names, emails and phones below are placeholders, not real orders (Q-018).
+     Plan 13 (approved 2026-12-21): every state but "filled" and "empty". "Comenzi ridicate astăzi" is the owner's only (D-025): the number,
+     the customer, the recipient when one was given, the email, the phone and the products (the user, 2026-12-21); a picked-up order can be put back the
+     same day. An order with several products has one checklist per product. States: the list at the bottom right, or ?state=<option>. -->
 <main class="wrap">
   <section class="hero">
     <span class="label rise" style="color: var(--color-text-muted)">Tablou de producție</span>
@@ -121,6 +169,56 @@
     <h1 class="caps rise" style="--d: .3s">Producție</h1>
     <div class="diamond grow" aria-hidden="true">◆</div>
     <p class="italic rise" style="--d: .8s">Ce pregătim azi pleacă mâine. Comenzile sunt în ordinea termenelor.</p>
+  </section>
+
+  <div class="alert load" id="load-error" role="alert" hidden><span>Nu am putut încărca tabloul de producție.</span><button class="arrow-link" type="button">Încearcă din nou</button></div>
+  <div class="alert load" id="stale" role="alert" hidden><span><strong>Tabloul nu e la zi</strong>Ultima actualizare: 10:42. Comenzile noi pot lipsi; încercăm din nou singuri.</span><button class="arrow-link" type="button">Încearcă acum</button></div>
+  <div id="loading" hidden><p role="status" class="state">Se încarcă…</p>
+    <div class="days" aria-hidden="true" style="margin-top: var(--space-5)"><div class="orders"><div class="order skeleton"><span></span><span></span></div><div class="order skeleton"><span></span><span></span></div></div><div class="orders"><div class="order skeleton"><span></span><span></span></div><div class="order skeleton"><span></span><span></span></div></div></div></div>
+
+  <!-- the owner only (D-025) -->
+  <section class="pickups" id="pickups" aria-labelledby="pickups-title" hidden>
+    <div class="pickups-head">
+      <h2 class="caps" id="pickups-title">Comenzi ridicate astăzi</h2>
+      <p class="sub" id="pickups-sub">luni, 7 decembrie, 10:00 – 18:00 · 1 din 4 ridicate</p>
+    </div>
+    <ul class="pickup-list" id="pickup-list">
+      <li class="pickup" id="pickup-first">
+        <div class="top"><h3>Nume Client</h3><span class="no label">Nr. 1029</span></div>
+        <dl>
+          <dt class="label">Telefon</dt><dd><a href="#">0722 000 000</a></dd>
+          <dt class="label">Email</dt><dd><a href="#">client@example.ro</a></dd>
+        </dl>
+        <ul class="what" aria-label="Produsele"><li>Nume tort, 2,0 kg</li></ul>
+        <p class="field-error" id="pickup-error" role="alert" hidden><strong>Nu s-a salvat</strong>Verifică internetul și încearcă din nou.</p>
+        <button class="btn btn-primary" type="button">A fost ridicată</button>
+      </li>
+      <li class="pickup">
+        <div class="top"><h3>Nume Client cu un nume mai lung</h3><span class="no label">Nr. 1031</span></div>
+        <dl>
+          <dt class="label">Destinatar</dt><dd>Nume Destinatar</dd>
+          <dt class="label">Telefon</dt><dd><a href="#">0733 000 000</a></dd>
+          <dt class="label">Email</dt><dd><a href="#">o.adresa.de.email.mai.lunga@example.ro</a></dd>
+        </dl>
+        <ul class="what" aria-label="Produsele"><li>Nume tort, 3,0 kg</li><li>Nume ecler, 2 cutii</li><li>Nume tartă, 1 cutie</li></ul>
+        <button class="btn btn-primary" type="button">A fost ridicată</button>
+      </li>
+      <li class="pickup">
+        <div class="top"><h3>Nume Client</h3><span class="no label">Nr. 1027</span></div>
+        <p class="missed"><strong>Livrare nereușită azi</strong>Clientul poate veni după ea până la închidere.</p>
+        <dl>
+          <dt class="label">Telefon</dt><dd><a href="#">0744 000 000</a></dd>
+          <dt class="label">Email</dt><dd><a href="#">alt.client@example.ro</a></dd>
+        </dl>
+        <ul class="what" aria-label="Produsele"><li>Nume prăjitură, 3 cutii</li></ul>
+        <button class="btn btn-primary" type="button">A fost ridicată</button>
+      </li>
+      <li class="pickup done">
+        <span class="taken">Ridicată la 10:20 · Nume Client</span><span class="no label">Nr. 1025</span>
+        <button class="linkish label" type="button" aria-label="Anulează ridicarea comenzii 1025">Anulează</button>
+      </li>
+    </ul>
+    <div class="empty" id="pickups-empty" hidden><div class="diamond" aria-hidden="true">◆</div><p>Nicio comandă de ridicat astăzi.</p></div>
   </section>
 
   <div class="tabs label" role="tablist" aria-label="Ziua de producție">
@@ -149,6 +247,7 @@
             <span class="no label">Nr. 1041</span>
           </div>
           <h3>Nume tort · 2,5 kg</h3>
+          <p class="field-error" id="tick-error" role="alert" hidden><strong>Nu s-a salvat</strong>Bifa de la „Mesajul scris pe tort” a fost scoasă. Verifică internetul și încearcă din nou.</p>
           <ul class="checks">
             <li><label><input type="checkbox" checked><span><span class="k">Tort</span>Nume tort, 2,5 kg</span></label></li>
             <li><label><input type="checkbox"><span><span class="k">Mesajul scris pe tort</span><q>La mulți ani, Ana!</q></span></label></li>
@@ -183,7 +282,38 @@
           </ul>
           <p class="progress" aria-live="polite"></p>
         </li>
+        <!-- several products (D-018): one checklist each, one progress for the order -->
+        <li class="order on-scroll" id="multi" hidden>
+          <div class="top">
+            <p class="deadline"><span class="how">Livrare</span>marți, 12:00 – 15:00 · Cisnădie</p>
+            <span class="no label">Nr. 1042</span>
+          </div>
+          <h3>3 produse</h3>
+          <div class="product">
+            <div class="info">
+              <div><span class="k">Observații</span><p>Fără nuci, vă rog.</p></div>
+              <div class="photo"><a class="thumb" href="#" aria-label="Deschide fotografia de inspirație"></a><span class="k">Fotografie de inspirație</span></div>
+            </div>
+            <ul class="checks">
+              <li><label><input type="checkbox" checked><span><span class="k">Tort</span>Nume tort, 2,0 kg</span></label></li>
+              <li><label><input type="checkbox"><span><span class="k">Mesajul scris pe tort</span><q>La mulți ani!</q></span></label></li>
+              <li><label><input type="checkbox"><span><span class="k">Figurine sau design</span>figurine pentru copii</span></label></li>
+            </ul>
+          </div>
+          <div class="product">
+            <ul class="checks"><li><label><input type="checkbox" checked><span><span class="k">Eclere</span>Nume ecler, 2 cutii</span></label></li></ul>
+          </div>
+          <div class="product">
+            <div class="info"><div><span class="k">Observații</span><p>Jumătate cu fructe de pădure.</p></div></div>
+            <ul class="checks"><li><label><input type="checkbox"><span><span class="k">Tarte</span>Nume tartă, 1 cutie</span></label></li></ul>
+          </div>
+          <p class="progress" aria-live="polite"></p>
+        </li>
       </ul>
+      <div class="empty" id="empty-today" hidden>
+        <div class="diamond" aria-hidden="true">◆</div>
+        <p>Nimic de pregătit azi.</p>
+      </div>
     </section>
 
     <!-- TOMORROW: production for Wednesday's deliveries -->
@@ -240,7 +370,30 @@
   <p class="label">Comenzi cofetărie</p>
 </footer>
 
-<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<dialog id="photo" aria-labelledby="photo-title">
+  <form method="dialog">
+    <h2 class="caps" id="photo-title">Fotografie de inspirație · Nr. 1038</h2>
+    <div class="full" role="img" aria-label="Fotografia trimisă de client"></div>
+    <button class="btn btn-outline" type="submit">Închide</button>
+  </form>
+</dialog>
+
+<div class="mock-bar">
+  <select id="state" aria-label="Stare (mock)">
+    <option value="filled">Completat (aprobat)</option>
+    <option value="empty">Nimic mâine (aprobat)</option>
+    <option value="empty-today">Nimic azi</option>
+    <option value="multi">Comandă cu mai multe produse</option>
+    <option value="photo">Fotografia deschisă</option>
+    <option value="tick-error">Bifa nu s-a salvat</option>
+    <option value="loading">Se încarcă</option>
+    <option value="load-error">Nu se încarcă</option>
+    <option value="stale">Nu e la zi</option>
+    <option value="owner">Proprietar: ridicări</option>
+    <option value="owner-empty">Proprietar: nicio ridicare</option>
+    <option value="owner-error">Proprietar: nu s-a salvat</option>
+  </select>
+  <button type="button" id="theme">Light / Dark</button></div>
 <script>
   // Mock only: ?theme=dark and ?state=empty (tomorrow without orders) for review and screenshots.
   const q = new URLSearchParams(location.search), root = document.documentElement;
@@ -256,13 +409,37 @@
     document.getElementById('day-tomorrow').querySelectorAll('.meter span').forEach(m => m.style.width = '0%');
   }
 
+  // ---------- the states of plan 13 ----------
+  const $ = id => document.getElementById(id), state = q.get('state') || 'filled';
+  $('state').value = state;
+  $('state').onchange = () => { q.set('state', $('state').value); location.search = q; };
+  const board = on => { document.querySelector('.tabs').style.display = on ? '' : 'none'; document.querySelector('main > .days').hidden = !on; if (!on) document.querySelector('main > .days').style.display = 'none'; };
+  const owner = () => { document.querySelectorAll('[data-owner]').forEach(e => e.hidden = false); $('pickups').hidden = false; };
+  // The shop has no pickups on a Monday (D-011): the owner's example is a day later than the rest.
+  const dayLater = () => { const w = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+    const next = { 'luni, 7': 'marți, 8', 'marți, 8': 'miercuri, 9', 'miercuri, 9': 'joi, 10', 'marți, 1': 'miercuri, 1', 'miercuri, 1': 'joi, 1' };
+    while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/luni, 7|marți, 8|miercuri, 9|marți, 1|miercuri, 1/g, m => next[m]); };
+  ({
+    'empty-today'() { document.querySelector('[data-day="today"]').hidden = true; $('empty-today').hidden = false; $('day-today').querySelectorAll('.cap li').forEach(l => { l.classList.remove('full'); l.querySelector('.n').textContent = l.querySelector('.n').textContent.replace(/^\d+/, '0'); l.querySelector('.meter span').style.width = '0%'; }); },
+    multi() { $('multi').hidden = false; $('multi').parentElement.prepend($('multi')); },
+    photo() { $('photo').showModal(); },
+    'tick-error'() { $('tick-error').hidden = false; },
+    loading() { board(false); $('loading').hidden = false; },
+    'load-error'() { board(false); $('load-error').hidden = false; },
+    stale() { $('stale').hidden = false; },
+    owner() { owner(); dayLater(); },
+    'owner-empty'() { owner(); $('pickup-list').hidden = true; $('pickups-empty').hidden = false; $('pickups-sub').textContent = 'luni, 7 decembrie'; },
+    'owner-error'() { owner(); dayLater(); $('pickup-error').hidden = false; },
+  }[state] || (() => {}))();
+  document.querySelectorAll('.thumb').forEach(a => a.onclick = e => { e.preventDefault(); $('photo').showModal(); });
+
   // progress: "2 din 5 gata"; an order with every part ticked is ready
   function progress(order) {
     const boxes = order.querySelectorAll('.checks input'), done = [...boxes].filter(b => b.checked).length, all = done === boxes.length;
     order.classList.toggle('ready', all);
     order.querySelector('.progress').textContent = all ? 'Gata' : `${done} din ${boxes.length} gata`;
   }
-  document.querySelectorAll('.order').forEach(o => { progress(o); o.addEventListener('change', () => progress(o)); });
+  document.querySelectorAll('.order:not(.skeleton)').forEach(o => { progress(o); o.addEventListener('change', () => progress(o)); });
 
   // tabs (phone): one day at a time; on a computer both days show side by side
   const tabs = document.querySelectorAll('[role="tab"]');

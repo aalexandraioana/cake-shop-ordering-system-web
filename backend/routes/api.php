@@ -6,6 +6,8 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PickupController;
+use App\Http\Controllers\ProductionController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
@@ -29,6 +31,19 @@ Route::post('/address-check', [AddressController::class, 'check'])->middleware([
 Route::middleware(['auth:sanctum', 'role:customer'])->prefix('orders')->group(function () {
     Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
     Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');
+});
+
+// The production board (C-008), for the confectioner and the owner (D-014).
+Route::middleware(['auth:sanctum', 'role:confectioner,owner'])->prefix('production')->group(function () {
+    Route::get('/', [ProductionController::class, 'index']);
+    Route::put('/items/{id}', [ProductionController::class, 'tick'])->where('id', '[0-9]{1,18}');
+    Route::get('/items/{id}/photo', [ProductionController::class, 'photo'])->where('id', '[0-9]{1,18}');
+});
+
+// Today's pickups, the owner's only (D-025, C-008).
+Route::middleware(['auth:sanctum', 'role:owner'])->prefix('pickups')->group(function () {
+    Route::get('/', [PickupController::class, 'index']);
+    Route::put('/{id}', [PickupController::class, 'update'])->where('id', '[0-9]{1,18}');
 });
 
 // The owner's menu (C-004); the confectioner does not edit it (D-038).

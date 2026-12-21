@@ -61,6 +61,26 @@ class Feasibility
     }
 
     /**
+     * Units used and the capacity of each category on a production day, as every check counts them.
+     *
+     * @return array<string, array{used: int, capacity: int}> by category key
+     */
+    public function usage(string $productionDate): array
+    {
+        $day = CarbonImmutable::parse($productionDate);
+        $context = $this->load($day, $day);
+        $date = $day->toDateString();
+
+        $usage = [];
+        foreach ($this->remainingOn($date, $context) as $key => $remaining) {
+            $used = $context['used'][$date][$key] ?? 0;
+            $usage[$key] = ['used' => $used, 'capacity' => $remaining + $used];
+        }
+
+        return $usage;
+    }
+
+    /**
      * Every day from today to the end of the horizon: why an order cannot be made for it, or null when it can,
      * and its hours. Six queries whatever the horizon.
      *

@@ -23,6 +23,8 @@ class MassAssignmentTest extends TestCase
         'units' => 1, 'production_date' => '2026-12-14', 'is_simulation' => true, 'cancelled_at' => '2026-12-10 10:00:00',
         'produced_at' => '2026-12-10 10:00:00', 'reference_photo_path' => 'other/order.jpg', 'photo_path' => 'other/order.jpg',
         'delivered_at' => '2026-12-10 10:00:00', 'started_at' => '2026-12-10 10:00:00', 'answered_at' => '2026-12-10 10:00:00',
+        'message_done_at' => '2026-12-10 10:00:00', 'figurines_done_at' => '2026-12-10 10:00:00',
+        'picked_up_at' => '2026-12-10 10:00:00', 'status_before_pickup' => 'ready_for_pickup',
         'proposed_date' => '2026-12-17', 'position' => 1, 'eta' => '2026-12-10 12:00:00', 'date' => '2026-12-15',
     ];
 
