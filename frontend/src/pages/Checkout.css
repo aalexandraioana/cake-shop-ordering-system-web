@@ -1,0 +1,98 @@
+/* DS-cake-checkout, copied from its mock in docs/design/mocks/ (PATTERN-001). Tokens only. */
+.checkout-page .back { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--hit-target); margin: var(--space-5) 0; color: var(--color-text-muted); text-decoration: none; }
+.checkout-page .back::before { content: ""; width: 32px; height: var(--rule); background: currentColor; }
+.checkout-page .page-head { display: grid; gap: var(--space-3); justify-items: start; padding: var(--space-5) 0 var(--space-6); }
+.checkout-page .page-head .kicker { color: var(--color-text-muted); }
+.checkout-page .page-head h1 { font-size: var(--text-2xl); --d: 0.15s; }
+.checkout-page .page-head .diamond { justify-content: flex-start; }
+
+/* the order: the form on the left, the estimate beside it on desktop */
+.checkout-page .co { display: grid; gap: var(--space-7); padding-bottom: var(--space-8); }
+@media (min-width: 900px) { .checkout-page .co { grid-template-columns: 7fr 4fr; gap: var(--space-8); align-items: start; }
+  .checkout-page .co .summary { position: sticky; top: var(--space-5); } }
+
+/* form sections, separated by hairlines */
+.checkout-page fieldset { margin: 0; padding: var(--space-6) 0; border: 0; border-top: var(--rule) solid var(--color-hairline); display: grid; gap: var(--space-5); min-width: 0; }
+.checkout-page legend { padding: 0; float: left; width: 100%; display: flex; align-items: baseline; gap: var(--space-3); }
+.checkout-page legend .num { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
+.checkout-page legend + * { clear: both; }
+.checkout-page .hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.checkout-page .field .opt { text-transform: none; letter-spacing: 0; font: italic var(--text-md) var(--font-display); }
+.checkout-page .field input[aria-invalid="true"] { border-bottom-color: var(--color-error); }
+.checkout-page .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+.checkout-page .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+.checkout-page .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+.checkout-page .arrow-link:is(button) { border: 0; padding: 0; background: none; cursor: pointer; }
+
+/* the products */
+.checkout-page .items { list-style: none; margin: 0; padding: 0; display: grid; }
+.checkout-page .item { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-2) var(--space-4); padding: var(--space-4) 0; border-bottom: var(--rule) solid var(--color-hairline); }
+.checkout-page .item .ph { width: 72px; aspect-ratio: 1; grid-row: span 3; }
+.checkout-page .item .ph img.img { width: 100%; height: 100%; object-fit: cover; }
+.checkout-page .item > :not(.ph) { grid-column: 2; }
+.checkout-page .item:has(.field-error) .ph { grid-row: span 4; }
+.checkout-page .item.gone .ph { opacity: 0.4; }
+.checkout-page .item h3 { font: 500 var(--text-lg) var(--font-display); overflow-wrap: anywhere; }
+.checkout-page .item .opts { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); overflow-wrap: anywhere; }
+.checkout-page .item .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+.checkout-page .item .acts a, .checkout-page .item .acts .linkish { color: var(--color-text-muted); min-height: var(--hit-target); display: inline-flex; align-items: center; }
+.checkout-page .linkish { border: 0; padding: 0; background: none; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.checkout-page .skeleton span { display: block; height: var(--space-4); background: var(--color-hairline); width: 60%; }
+.checkout-page .skeleton span + span { width: 30%; }
+.checkout-page .empty { display: grid; gap: var(--space-4); justify-items: start; padding: var(--space-6) 0; font: italic var(--text-lg) var(--font-display); }
+.checkout-page .load { max-width: 640px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: var(--space-8); }
+
+/* boxes stepper */
+.checkout-page .stepper { display: inline-grid; grid-template-columns: var(--hit-target) 8ch var(--hit-target); align-items: center; border-bottom: var(--rule) solid var(--color-border); justify-self: start; }
+.checkout-page .stepper button { min-height: var(--hit-target); border: 0; background: none; color: var(--color-gold-strong); font: var(--text-xl) var(--font-display); cursor: pointer; }
+.checkout-page .stepper button:disabled { color: var(--color-border); cursor: not-allowed; }
+.checkout-page .stepper output { text-align: center; font: var(--text-xl) var(--font-display); }
+
+/* delivery or pickup: two choices side by side */
+.checkout-page .choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.checkout-page .choice { position: relative; display: grid; gap: var(--space-1); padding: var(--space-4); border: var(--rule) solid var(--color-hairline); cursor: pointer; }
+.checkout-page .choice input { position: absolute; opacity: 0; }
+.checkout-page .choice .t { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.checkout-page .choice .s { color: var(--color-text-muted); font-style: italic; }
+.checkout-page .choice:has(input:checked) { border-color: var(--color-gold-strong); outline: var(--rule) solid var(--color-gold-strong); outline-offset: 3px; }
+.checkout-page .choice:has(input:checked) .t::before { content: "◆ "; color: var(--color-gold-strong); }
+.checkout-page .choice:has(input:focus-visible) { outline: 2px solid var(--color-focus); }
+
+/* the address found */
+.checkout-page .found { display: grid; gap: var(--space-1); font: italic var(--text-md) var(--font-display); }
+.checkout-page .found strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); margin-right: var(--space-2); }
+.checkout-page .found .osm { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+/* calendar: only feasible days can be picked; the others say why, in words (D-041) */
+.checkout-page .cal-head { display: flex; align-items: center; justify-content: space-between; }
+.checkout-page .cal-head h3 { font: italic var(--text-xl) var(--font-display); text-transform: capitalize; }
+.checkout-page .cal-head button { min-width: var(--hit-target); min-height: var(--hit-target); border: 0; background: none; color: var(--color-gold-strong); font-size: var(--text-lg); cursor: pointer; }
+.checkout-page .cal-head button:disabled { color: var(--color-border); cursor: not-allowed; }
+.checkout-page .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
+.checkout-page .cal .dow { text-align: center; color: var(--color-text-muted); padding-bottom: var(--space-2); }
+.checkout-page .day { display: grid; align-content: center; justify-items: center; min-height: 56px; padding: 0; border: var(--rule) solid transparent; background: none;
+  color: var(--color-text); font: var(--text-lg) var(--font-display); cursor: pointer; }
+.checkout-page .day .n { font-variant-numeric: lining-nums tabular-nums; }
+.checkout-page .day small { max-width: 8ch; text-align: center; font: italic var(--text-sm) var(--font-display); color: var(--color-text-muted); line-height: 1; }
+.checkout-page .day:hover:not([aria-disabled="true"]) { border-color: var(--color-gold); }
+.checkout-page .day[aria-disabled="true"] { color: var(--color-text-muted); cursor: not-allowed; }
+.checkout-page .day[aria-disabled="true"] .n { text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
+.checkout-page .day[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); }
+.checkout-page .day[aria-pressed="true"] small { color: var(--color-on-primary); }
+.checkout-page .cal.waiting .day { color: var(--color-text-muted); cursor: wait; }
+.checkout-page .legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.checkout-page .legend .swatch { display: inline-block; width: 0.8em; height: 0.8em; background: var(--color-primary); vertical-align: -0.05em; }
+.checkout-page .when { display: flex; gap: var(--space-3); align-items: baseline; padding: var(--space-4); background: var(--color-surface-soft); }
+.checkout-page .when .label { color: var(--color-text); }
+.checkout-page .when strong { font: var(--text-lg) var(--font-display); font-weight: 500; }
+
+/* estimate */
+.checkout-page .summary { padding: var(--space-6) 0 0; border-top: var(--rule) solid var(--color-hairline); display: grid; gap: var(--space-4); }
+.checkout-page .summary h2 { color: var(--color-text-muted); }
+.checkout-page .summary dl { margin: 0; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-2) var(--space-5); font-size: var(--text-lg); }
+/* the hairline above the total: drawn by the list itself, so the markup stays a valid <dl> */
+.checkout-page .summary dl::before { content: ""; order: 1; grid-column: 1 / -1; height: var(--rule); margin: var(--space-2) 0; background: var(--color-hairline); }
+.checkout-page .summary .total { order: 2; font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.checkout-page .summary dd { margin: 0; text-align: right; font-style: italic; }
+.checkout-page .summary dd.total { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); text-transform: none; letter-spacing: 0; }
+.checkout-page .summary .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }

@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { BrowserRouter } from 'react-router'
 import { vi } from 'vitest'
+import type { DayReason, Fulfilment, OrderDay } from '../api'
 import { BasketProvider } from '../basket'
 import { LanguageProvider } from '../i18n'
 
@@ -80,3 +81,24 @@ export const tartProduct = { ...boxProduct, id: 11, category: 'tarte' as const, 
 export function catalogBody(products: unknown[] = [cakeProduct, boxProduct]) {
   return { notice_days: 2, busy_notice_days: 4, products }
 }
+
+// Today is Monday 21 December 2026 on the server; the days are today and the next 60 (C-007).
+const SPECIAL: Record<string, DayReason> = {
+  '2026-12-24': 'no_delivery',
+  '2026-12-26': 'full',
+  '2026-12-27': 'window_full',
+  '2026-12-31': 'closed',
+}
+/** Days in the shape of C-007's preview. */
+export function sampleDays(fulfilment: Fulfilment = 'delivery', reasonOf: (date: string) => DayReason | null = () => null): OrderDay[] {
+  return Array.from({ length: 61 }, (_, i) => {
+    const d = new Date(Date.UTC(2026, 11, 21 + i))
+    const date = d.toISOString().slice(0, 10)
+    const weekday = d.getUTCDay()
+    const special = SPECIAL[date] === 'no_delivery' && fulfilment === 'pickup' ? null : SPECIAL[date]
+    const reason = reasonOf(date) ?? (i < 2 ? 'too_soon' : weekday === 1 ? 'monday' : (special ?? null))
+    const hours = weekday === 1 ? null : fulfilment === 'delivery' ? (weekday === 0 ? ['10:00', '13:00'] : ['12:00', '15:00']) : weekday === 0 ? ['10:00', '14:00'] : ['10:00', '18:00']
+    return { date, reason, from: hours?.[0] ?? null, to: hours?.[1] ?? null }
+  })
+}
+

@@ -4,8 +4,7 @@ import { ApiError, PHOTO_TYPES, catalog, estimate as fetchEstimate, type Estimat
 import { useBasket } from '../basket'
 import { readPhoto } from '../photos'
 import { useT } from '../i18n'
-import type { MessageKey } from '../i18n/ro'
-import { bani, formatBani, formatKg, formatLei } from '../money'
+import { bani, boxesKey, formatBani, formatKg, formatLei } from '../money'
 import { useReveal } from '../reveal'
 import { BASKET_PATH, startPath } from '../routes'
 import NotFound from './NotFound'
@@ -26,12 +25,6 @@ const ESTIMATE_DELAY_MS = 600
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'missing' } | { status: 'ok'; product: ProductData }
 // `of`: the options it was asked for; after a change, the old answer no longer counts.
 type Quote = { of: string; estimate: Estimate | null }
-
-/** Romanian: 1 cutie, 2-19 cutii, 20 de cutii (the numbers ending in 01-19 take no "de"). */
-function boxesKey(n: number): MessageKey {
-  if (n === 1) return 'product.box_one'
-  return n % 100 >= 1 && n % 100 <= 19 ? 'product.boxes_few' : 'product.boxes_many'
-}
 
 // Screens DS-cake-order (a cake) and DS-cake-box (a box), built from their approved mocks. The page adds one line to
 // the order kept in the browser (D-018); the date, delivery or pickup and the whole estimate are at checkout (plan 9).
