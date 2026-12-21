@@ -1,0 +1,113 @@
+/* DS-cake-production, copied from docs/design/mocks/DS-cake-production.html (PATTERN-001). Tokens only. */
+.production .wrap { max-width: 1280px; }
+.production .hero { padding: var(--space-7) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
+.production .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); position: relative; z-index: 1; }
+.production .hero h1 { font-size: var(--text-2xl); --d: 0.3s; }
+.production .hero .label { color: var(--color-text-muted); }
+@media (min-width: 600px) { .production .hero .script { font-size: 3.25rem; } .production .hero h1 { font-size: 3.25rem; } }
+.production .hero p { --d: 0.8s; max-width: 56ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+/* days: tabs on a phone, two columns on a computer */
+.production .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: var(--rule) solid var(--color-hairline); margin-bottom: var(--space-5); }
+.production .tabs button { font: inherit; letter-spacing: inherit; text-transform: inherit; min-height: 56px; border: 0; border-bottom: 2px solid transparent; background: none; cursor: pointer; color: var(--color-text-muted);
+  display: grid; gap: 2px; justify-items: center; padding: var(--space-2) 0; }
+.production .tabs button .when { font: italic var(--text-md) var(--font-display); text-transform: none; letter-spacing: 0; }
+.production .tabs button[aria-selected="true"] { color: var(--color-text); border-bottom-color: var(--color-gold-strong); }
+.production .days { display: grid; gap: var(--space-8); padding-bottom: var(--space-8); }
+@media (min-width: 1100px) { .production .tabs { display: none; } .production .days { grid-template-columns: 1fr 1fr; gap: var(--space-7); } .production .day[hidden] { display: grid; } }
+.production .day { display: grid; gap: var(--space-5); align-content: start; }
+.production .day-head { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); }
+.production .day-head h2 { font-size: var(--text-xl); }
+@media (max-width: 1099px) { .production .day[hidden] { display: none; } }
+/* on a phone the tab already names the day */
+@media (max-width: 1099px) { .production .day-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+.production .day-head .sub { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+
+/* capacity: number first, the bar only repeats it */
+.production .cap { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--space-3) var(--space-5); }
+@media (min-width: 600px) { .production .cap { grid-template-columns: repeat(2, 1fr); } }
+.production .cap li { display: grid; gap: var(--space-1); }
+.production .cap .row { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.production .cap .n { font: italic var(--text-lg) var(--font-display); text-transform: none; letter-spacing: 0; }
+.production .cap .meter { height: 3px; background: var(--color-hairline); }
+.production .cap .meter span { display: block; height: 100%; background: var(--color-gold-strong); }
+.production .cap .full .n { color: var(--color-gold-strong); }
+.production .cap .full .n small { font-size: var(--text-md); }
+
+/* order cards: deadline first, then the checklist of the order's own parts */
+.production .orders { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.production .order { border: var(--rule) solid var(--color-hairline); background: var(--color-surface); padding: var(--space-5); display: grid; gap: var(--space-4); }
+.production .order .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); }
+.production .order .deadline { font: italic var(--text-lg) var(--font-display); }
+.production .order .deadline .how { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); margin-right: var(--space-2); font-style: normal; }
+.production .order .no { color: var(--color-text-muted); }
+.production .order h3 { overflow-wrap: anywhere; font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; line-height: 1.5; }
+.production .order .progress { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.production .order.ready { background: transparent; border-color: var(--color-gold-strong); outline: var(--rule) solid var(--color-gold-strong); outline-offset: 3px; }
+.production .order.ready .progress { color: var(--color-gold-strong); }
+.production .order.ready .progress::before { content: "◆ "; }
+
+/* what the confectioner must know: shown, never ticked */
+.production .info { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--color-surface-soft); }
+.production .info .k { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text); display: block; }
+.production .info p { overflow-wrap: anywhere; font: italic var(--text-lg) var(--font-display); }
+.production .info .photo { display: flex; gap: var(--space-3); align-items: center; }
+/* the button is as tall as a finger needs; the photo fills it */
+.production .info .thumb { display: block; padding: 0; border: 0; cursor: pointer; width: 72px; height: 54px; background: linear-gradient(160deg, var(--color-bg), var(--color-accent)); }
+.production .info .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.production .order .only { display: grid; gap: var(--space-4); }
+.production .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.production .checks label { display: grid; grid-template-columns: 24px 1fr; gap: var(--space-3); align-items: start; min-height: var(--hit-target); padding: var(--space-2) 0; cursor: pointer; font-size: var(--text-lg); }
+.production .checks input { width: 22px; height: 22px; margin: 3px 0 0; accent-color: var(--color-primary); }
+.production .checks input:checked + span { color: var(--color-text-muted); text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
+.production .checks .k { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); display: block; }
+.production .checks q { font-style: italic; quotes: "„" "”"; overflow-wrap: anywhere; }
+:lang(en) .production .checks q { quotes: "“" "”"; }
+
+.production .empty { padding: var(--space-7) var(--space-5); border: var(--rule) dashed var(--color-gold); text-align: center; display: grid; gap: var(--space-2); justify-items: center; }
+.production .empty p { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+
+.production .empty .label { color: var(--color-text-muted); }
+
+/* states added for plan 13 */
+.production .order .product { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: var(--rule) solid var(--color-hairline); }
+.production .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+.production .arrow-link:is(button), .production .linkish { border: 0; padding: 0; background: none; cursor: pointer; }
+.production .linkish { min-height: var(--hit-target); color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+.production .alert.load { justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: var(--space-6); }
+.production .skeleton span { display: block; height: var(--space-4); background: var(--color-hairline); width: 60%; }
+.production .skeleton span + span { width: 30%; }
+.production .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+.production .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+.production dialog { width: min(720px, calc(100% - 2 * var(--space-4))); border: var(--rule) solid var(--color-gold-strong); padding: var(--space-5); background: var(--color-bg); color: var(--color-text); }
+.production dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.production dialog h2 { font-size: var(--text-xl); }
+.production dialog[open] { display: grid; gap: var(--space-4); justify-items: start; }
+.production dialog img { width: 100%; max-height: 70vh; min-height: 160px; object-fit: contain; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent)); }
+
+/* the owner's pickups: who comes, how to reach them, what they take */
+.production .pickups { display: grid; gap: var(--space-4); padding: var(--space-5) 0 var(--space-7); }
+.production .pickups-head { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); }
+.production .pickups-head h2 { font-size: var(--text-xl); }
+.production .pickups-head .sub { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.production .pickup-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); align-items: start; }
+@media (min-width: 1100px) { .production .pickup-list { grid-template-columns: 1fr 1fr; gap: var(--space-4) var(--space-7); } }
+.production .pickup { border: var(--rule) solid var(--color-hairline); background: var(--color-surface); padding: var(--space-5); display: grid; gap: var(--space-4); }
+.production .pickup .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-2) var(--space-4); }
+.production .pickup .no { color: var(--color-text-muted); }
+.production .pickup h3 { font: 500 var(--text-xl) var(--font-display); overflow-wrap: anywhere; }
+.production .pickup dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); align-items: baseline; font-size: var(--text-lg); }
+.production .pickup dt { color: var(--color-text-muted); }
+.production .pickup dd { margin: 0; overflow-wrap: anywhere; }
+.production .pickup dd a { display: inline-flex; align-items: center; min-height: var(--hit-target); color: inherit; text-underline-offset: 3px; }
+.production .pickup .what { list-style: none; margin: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1); background: var(--color-surface-soft); font-size: var(--text-lg); }
+.production .pickup .missed { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+.production .pickup .missed strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+.production .pickup .btn { width: 100%; }
+@media (min-width: 600px) { .production .pickup .btn { width: auto; justify-self: start; } }
+/* picked up: one line, the details are no longer needed */
+.production .pickup.done { background: transparent; padding: var(--space-3) var(--space-5); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2) var(--space-4); }
+.production .pickup.done .taken { color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
+.production .pickup.done .taken::before { content: "◆ "; }
+.production .btn:disabled, .production .linkish:disabled { opacity: 0.6; cursor: progress; }
+.production .days.skeletons { margin-top: var(--space-5); }

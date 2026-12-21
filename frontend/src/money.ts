@@ -27,3 +27,9 @@ export function boxesKey(n: number): MessageKey {
   if (n === 1) return 'product.box_one'
   return n % 100 >= 1 && n % 100 <= 19 ? 'product.boxes_few' : 'product.boxes_many'
 }
+
+/** Romanian: 1 produs, 2-19 produse, 20 de produse (the numbers ending in 01-19 take no "de"). */
+export function productsKey(n: number): MessageKey {
+  if (n === 1) return 'products.count_one'
+  return n % 100 >= 1 && n % 100 <= 19 ? 'products.count_few' : 'products.count_many'
+}

@@ -1,5 +1,6 @@
 // Client for the API: auth (contract C-002: sign-up, login, the current user, logout), the catalog (C-003),
-// the owner's menu (C-004), the address check (C-005) and orders (C-007). Same origin as the backend (D-004):
+// the owner's menu (C-004), the address check (C-005), orders (C-007) and
+// the production board (C-008). Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -303,4 +304,80 @@ export async function placeOrder(order: NewOrder, photos: Map<number, Blob>): Pr
   body.append('order', JSON.stringify(order))
   for (const [position, photo] of photos) body.append(`photos[${position}]`, photo, 'photo.jpg')
   return (await (await request('/api/orders', { method: 'POST', body })).json()) as PlacedOrder
+}
+
+/** The parts of a product ticked on the board; a part the product does not have stays false. */
+export type ProductionPart = 'product' | 'message' | 'figurines'
+
+export interface BoardItem {
+  id: number
+  category: CategoryKey
+  name: string
+  weight_g: number | null
+  boxes: number | null
+  message: string | null
+  figurines: boolean
+  notes: string | null
+  /** The customer's reference photo, for the staff only (D-037). */
+  photo_url: string | null
+  done: Record<ProductionPart, boolean>
+}
+
+/** An order as the kitchen sees it (C-008): a number and a zone, no personal data. */
+export interface BoardOrder {
+  id: number
+  fulfilment: Fulfilment
+  from: string | null
+  to: string | null
+  zone: string | null
+  items: BoardItem[]
+}
+
+export interface BoardDay {
+  /** The day it is made; it leaves on `fulfilment_date` (D-009). */
+  date: string
+  fulfilment_date: string
+  capacity: { category: CategoryKey; used: number; capacity: number }[]
+  orders: BoardOrder[]
+}
+
+/** Today and tomorrow in the kitchen (C-008), for the confectioner and the owner. */
+export async function productionBoard(): Promise<BoardDay[]> {
+  return ((await (await request('/api/production')).json()) as { days: BoardDay[] }).days
+}
+
+const put = (path: string, body: object) =>
+  request(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export async function saveTick(itemId: number, part: ProductionPart, done: boolean): Promise<void> {
+  await put(`/api/production/items/${itemId}`, { part, done })
+}
+
+/** An order someone comes for today, with how to reach them: the owner only (D-025, C-008). */
+export interface Pickup {
+  id: number
+  /** A delivery that failed today, now waiting at the shop (D-017). */
+  failed_delivery: boolean
+  picked_up_at: string | null
+  customer: string
+  recipient: string | null
+  email: string
+  phone: string
+  items: { name: string; weight_g: number | null; boxes: number | null }[]
+}
+
+export interface TodaysPickups {
+  date: string
+  from: string | null
+  to: string | null
+  orders: Pickup[]
+}
+
+export async function pickups(): Promise<TodaysPickups> {
+  return (await (await request('/api/pickups')).json()) as TodaysPickups
+}
+
+/** Marks an order picked up, or puts it back as it was, the same day. */
+export async function savePickup(id: number, pickedUp: boolean): Promise<Pickup> {
+  return (await (await put(`/api/pickups/${id}`, { picked_up: pickedUp })).json()) as Pickup
 }
