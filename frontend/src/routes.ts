@@ -20,7 +20,7 @@ export const BASKET_PATH = '/comanda'
 export const ROUTES: readonly AppRoute[] = [
   { path: '/catalog', title: 'nav.catalog', roles: ['guest', 'customer'], inNav: true },
   { path: '/catalog/:id', title: 'nav.catalog', roles: ['guest', 'customer'], inNav: false },
-  // The order being built; checkout is plan 9. A guest is asked to log in here (D-035).
+  // The order being built and its checkout. A guest is asked to log in here (D-035).
   { path: BASKET_PATH, title: 'nav.basket', roles: ['customer'], inNav: false },
   { path: '/comenzile-mele', title: 'nav.orders', roles: ['customer'], inNav: true },
   { path: '/productie', title: 'nav.production', roles: ['confectioner', 'owner'], inNav: true }, // D-014

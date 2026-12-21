@@ -5,18 +5,20 @@ import { useBasket } from './basket'
 import AppHeader from './components/AppHeader'
 import { useT } from './i18n'
 import Catalog from './pages/Catalog'
+import Checkout from './pages/Checkout'
 import Login from './pages/Login'
 import NotFound from './pages/NotFound'
 import Placeholder from './pages/Placeholder'
 import Product from './pages/Product'
 import Products from './pages/Products'
 import SignUp from './pages/SignUp'
-import { LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute } from './routes'
+import { BASKET_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute } from './routes'
 
 // The screens built so far; every other route shows its placeholder (PATTERN-006).
 const SCREENS: Record<string, ReactNode> = {
   '/catalog': <Catalog />,
   '/catalog/:id': <Product />,
+  [BASKET_PATH]: <Checkout />,
   '/produse': <Products />,
 }
 

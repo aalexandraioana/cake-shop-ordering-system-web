@@ -96,3 +96,23 @@
 .checkout-page .summary dd { margin: 0; text-align: right; font-style: italic; }
 .checkout-page .summary dd.total { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); text-transform: none; letter-spacing: 0; }
 .checkout-page .summary .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.checkout-page .summary .btn { width: 100%; }
+@media (min-width: 600px) { .checkout-page .summary .btn { width: auto; justify-self: start; } }
+
+/* sending: what is locked, and the days offered when the chosen one filled up */
+.checkout-page .btn:disabled { cursor: wait; background: transparent; color: var(--color-text-muted); border-color: var(--color-border); }
+.checkout-page fieldset:disabled > :not(legend) { opacity: 0.55; }
+.checkout-page .free-days { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
+.checkout-page .free-days button { min-height: var(--hit-target); padding: 0; border: 0; background: none; cursor: pointer; color: var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); text-decoration: underline; text-underline-offset: 3px; }
+
+/* the order was placed */
+.checkout-page .placed { display: grid; gap: var(--space-5); max-width: 640px; padding: var(--space-7) 0 var(--space-8); }
+.checkout-page .placed .script { font-size: var(--text-script); }
+.checkout-page .placed h1 { font-size: var(--text-2xl); line-height: var(--leading-display); }
+.checkout-page .placed .diamond { justify-content: flex-start; }
+.checkout-page .placed dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-6); align-items: baseline; padding: var(--space-5) 0; border-top: var(--rule) solid var(--color-hairline); border-bottom: var(--rule) solid var(--color-hairline); font-size: var(--text-lg); }
+.checkout-page .placed dt { color: var(--color-text-muted); }
+.checkout-page .placed dd { margin: 0; overflow-wrap: anywhere; }
+.checkout-page .placed dd.sum { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
+.checkout-page .placed .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+@media (max-width: 599px) { .checkout-page .placed dl { grid-template-columns: 1fr; gap: 0; } .checkout-page .placed dd { margin-bottom: var(--space-4); } .checkout-page .placed dd:last-child { margin-bottom: 0; } }

@@ -474,6 +474,24 @@ describe('Checkout, sending (DS-cake-checkout)', () => {
     expect(calls('/api/orders')).toBe(1)
   })
 
+  it('is not stopped by a check of an address changed since', async () => {
+    let answer: (r: Response) => void = () => {}
+    const { orders } = renderCheckout([boxLine], { address: () => new Promise<Response>((r) => (answer = r)) })
+    const user = userEvent.setup()
+    await waitFor(() => expect(send()).toBeEnabled())
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0722000000')
+    await user.click(day(/^miercuri, 23 decembrie/))
+    const address = screen.getByLabelText(ro['checkout.address'])
+    await user.type(address, 'Avrig')
+    await user.tab()
+    await user.clear(address)
+    await user.type(address, `${ADDRESS}{Enter}`)
+    answer(json(200, { in_zone: false, zone: null, matched: 'Strada Principală, Avrig' }))
+
+    await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(orders[0].order.address).toBe(ADDRESS)
+  })
+
   it.each([
     ['outside_zone', 'checkout.outside_title'],
     ['not_found', 'checkout.not_found_title'],

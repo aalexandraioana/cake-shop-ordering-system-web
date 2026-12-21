@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { DayReason, Fulfilment, OrderDay } from '../api'
-import { useT, type Lang } from '../i18n'
+import { formatDay, locale, utc } from '../dates'
+import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
 
 // The checkout's calendar (DS-cake-checkout): one month at a time, from the server's days (C-007). Only a day without
-// a reason can be picked; the others say why in words (D-041). Dates are the server's (Romanian time, D-029), so they
-// are read and shown in UTC, never through the browser's own time zone.
+// a reason can be picked; the others say why in words (D-041).
 
 /** How each reason is said; on the day itself, too soon and too far are only struck through (D-041). */
 const SPOKEN: Record<DayReason, MessageKey> = {
@@ -19,14 +19,8 @@ const SPOKEN: Record<DayReason, MessageKey> = {
 }
 const STRUCK_ONLY: readonly DayReason[] = ['too_soon', 'too_far']
 
-const utc = (date: string) => new Date(`${date}T00:00:00Z`)
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const locale = (lang: Lang) => (lang === 'ro' ? 'ro-RO' : 'en-GB')
 const monthOf = (date: string) => date.slice(0, 7)
-
-function formatDay(date: string, lang: Lang): string {
-  return utc(date).toLocaleDateString(locale(lang), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-}
 
 interface Props {
   /** null until the server has answered once. */
