@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\CategoryUnit;
 use App\Exceptions\InvalidOrderItem;
+use App\Models\OrderItem;
 use App\Models\Product;
 use InvalidArgumentException;
 
@@ -68,11 +69,12 @@ class OrderPricing
      * Every item of an order, with the total and the capacity units per category (D-009).
      *
      * @param  list<array<string, mixed>>  $items  product_id and itemEstimate's fields
+     * @param  array<int, OrderItem>  $kept  lines of an order left as they were, by position: they keep their price (D-018)
      * @return array{items: list<array<string, mixed>>, estimate: string, units: array<string, int>}
      *
      * @throws InvalidOrderItem
      */
-    public function orderEstimate(array $items): array
+    public function orderEstimate(array $items, array $kept = []): array
     {
         $products = Product::query()->with('category')->whereIn('id', array_column($items, 'product_id'))->get()->keyBy('id');
         $priced = [];
@@ -81,7 +83,9 @@ class OrderPricing
         foreach (array_values($items) as $index => $item) {
             $product = $products->get($item['product_id'] ?? null);
             try {
-                $values = $this->itemEstimate($product ?? throw new InvalidArgumentException('product_missing'), $item);
+                $values = isset($kept[$index])
+                    ? $kept[$index]->only(['price_per_100g', 'extras', 'estimate', 'units'])
+                    : $this->itemEstimate($product ?? throw new InvalidArgumentException('product_missing'), $item);
             } catch (InvalidArgumentException $e) {
                 throw new InvalidOrderItem($index, $e->getMessage());
             }

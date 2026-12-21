@@ -29,20 +29,21 @@ class Feasibility
      * production day locked (PlaceOrder), so the capacity it reads cannot change before the insert.
      *
      * @param  array<string, int>  $units  capacity units per category key
+     * @param  int|null  $except  an order being changed: its own units and delivery count as free
      *
      * @throws OrderNotFeasible
      */
-    public function check(string $date, Fulfilment $fulfilment, array $units): void
+    public function check(string $date, Fulfilment $fulfilment, array $units, ?int $except = null): void
     {
         $day = CarbonImmutable::parse($date);
-        $refusal = $this->refusal($day, $fulfilment, $units, $this->load($day->subDay(), $day));
+        $refusal = $this->refusal($day, $fulfilment, $units, $this->load($day->subDay(), $day, $except));
         if ($refusal === null) {
             return;
         }
 
         [$reason, $categories] = $refusal;
         $alternatives = in_array($reason, ['full', 'window_full'], true)
-            ? array_values(array_filter($this->feasibleDates($fulfilment, $units), fn (string $d) => $d > $day->toDateString()))
+            ? array_values(array_filter($this->feasibleDates($fulfilment, $units, $except), fn (string $d) => $d > $day->toDateString()))
             : [];
 
         throw new OrderNotFeasible($reason, $categories, $alternatives);
@@ -87,10 +88,10 @@ class Feasibility
      * @param  array<string, int>  $units  capacity units per category key
      * @return list<array{date: string, reason: string|null, from: string|null, to: string|null}>
      */
-    public function days(Fulfilment $fulfilment, array $units): array
+    public function days(Fulfilment $fulfilment, array $units, ?int $except = null): array
     {
         $today = today()->toImmutable();
-        $context = $this->load($today->subDay(), $today->addDays(self::HORIZON_DAYS));
+        $context = $this->load($today->subDay(), $today->addDays(self::HORIZON_DAYS), $except);
 
         $days = [];
         for ($day = $today; $day->lte($today->addDays(self::HORIZON_DAYS)); $day = $day->addDay()) {
@@ -110,9 +111,9 @@ class Feasibility
      * @param  array<string, int>  $units  capacity units per category key
      * @return list<string>
      */
-    public function feasibleDates(Fulfilment $fulfilment, array $units): array
+    public function feasibleDates(Fulfilment $fulfilment, array $units, ?int $except = null): array
     {
-        return array_column(array_filter($this->days($fulfilment, $units), fn (array $day) => $day['reason'] === null), 'date');
+        return array_column(array_filter($this->days($fulfilment, $units, $except), fn (array $day) => $day['reason'] === null), 'date');
     }
 
     /**
@@ -184,7 +185,7 @@ class Feasibility
     }
 
     /** The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries. */
-    private function load(CarbonImmutable $from, CarbonImmutable $to): array
+    private function load(CarbonImmutable $from, CarbonImmutable $to, ?int $except = null): array
     {
         $range = [$from->toDateString(), $to->toDateString()];
 
@@ -202,6 +203,7 @@ class Feasibility
             ->join('products', 'products.id', '=', 'order_items.product_id')
             ->join('categories', 'categories.id', '=', 'products.category_id')
             ->where('orders.status', '<>', 'cancelled')
+            ->when($except, fn ($orders) => $orders->where('orders.id', '<>', $except))
             ->whereBetween('orders.production_date', $range)
             ->groupBy('orders.production_date', 'categories.key')
             ->get(['orders.production_date', 'categories.key', DB::raw('sum(order_items.units) as used')]);
@@ -218,6 +220,7 @@ class Feasibility
             'deliveries' => DB::table('orders')
                 ->where('fulfilment', Fulfilment::Delivery->value)
                 ->where('status', '<>', 'cancelled')
+                ->when($except, fn ($orders) => $orders->where('id', '<>', $except))
                 ->whereBetween('fulfilment_date', $range)
                 ->groupBy('fulfilment_date')
                 ->selectRaw('fulfilment_date, count(*) as deliveries')

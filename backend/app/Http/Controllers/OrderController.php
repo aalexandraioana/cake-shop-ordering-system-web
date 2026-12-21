@@ -7,6 +7,7 @@ use App\Exceptions\AddressLookupFailed;
 use App\Exceptions\InvalidOrderItem;
 use App\Exceptions\OrderNotFeasible;
 use App\Models\Order;
+use App\Services\ChangeOrder;
 use App\Services\Feasibility;
 use App\Services\OrderPricing;
 use App\Services\PlaceOrder;
@@ -16,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** A customer's order: the preview (estimate and dates) and placing it (contract C-007). */
+/** A customer's order: the preview (estimate and dates), placing it and changing it (contract C-007). */
 class OrderController extends Controller
 {
     private const MAX_ITEMS = 20;
@@ -31,6 +32,7 @@ class OrderController extends Controller
         'integer' => 'invalid',
         'boolean' => 'invalid',
         'uuid' => 'invalid',
+        'in' => 'invalid',
         'date_format' => 'invalid',
         'Illuminate\Validation\Rules\Enum' => 'invalid',
         'max' => 'max',
@@ -43,17 +45,40 @@ class OrderController extends Controller
     ];
 
     /** OrderPricing's refusals, as the item's field they are about; every other one: the product is not on sale. */
-    private const FIELD_BY_CODE = ['cake_weight' => 'weight_g', 'box_count' => 'boxes', 'box_options' => 'boxes'];
+    private const FIELD_BY_CODE = ['cake_weight' => 'weight_g', 'box_count' => 'boxes', 'box_options' => 'boxes', 'item_id' => 'id'];
+
+    /** A line of an order being changed: the line it is, and what happens to its photo. */
+    private const CHANGE_RULES = [
+        'items.*.id' => ['bail', 'nullable', 'integer'],
+        'items.*.photo' => ['bail', 'nullable', 'in:keep,new'],
+    ];
 
     /** What the order would cost and the days it can be made for; nothing is stored. */
-    public function preview(Request $request, OrderPricing $pricing, Feasibility $feasibility): JsonResponse
+    public function preview(Request $request, OrderPricing $pricing, ChangeOrder $changes, Feasibility $feasibility): JsonResponse
     {
-        $data = $request->validate($this->rulesFor($request, $this->orderRules()), self::ERROR_CODES);
+        $data = $request->validate($this->rulesFor($request, $this->orderRules() + self::CHANGE_RULES + [
+            'order_id' => ['bail', 'nullable', 'integer'],
+            // Read only to see whether a line of the order is changed.
+            'items.*.message' => ['bail', 'nullable', 'string'],
+            'items.*.notes' => ['bail', 'nullable', 'string'],
+        ]), self::ERROR_CODES);
+        $order = isset($data['order_id']) ? $request->user()->orders()->with('items')->findOrFail($data['order_id']) : null;
+        if ($order?->canChange() === false) {
+            return $this->tooLate();
+        }
 
         try {
-            $priced = $pricing->orderEstimate($data['items']);
+            $priced = $order === null ? $pricing->orderEstimate($data['items']) : $changes->quote($order, $data['items']);
         } catch (InvalidOrderItem $e) {
             throw $this->itemError($e);
+        }
+
+        $fulfilment = Fulfilment::from($data['fulfilment']);
+        $days = $feasibility->days($fulfilment, $priced['units'], $order?->id);
+        if ($order !== null && ! $priced['changed'] && $fulfilment === $order->fulfilment) {
+            // Its own day stays possible while nothing that is checked again has changed (D-008).
+            $own = $order->fulfilment_date->toDateString();
+            $days = array_map(fn (array $day) => $day['date'] === $own ? ['reason' => null] + $day : $day, $days);
         }
 
         return response()->json([
@@ -63,11 +88,29 @@ class OrderController extends Controller
                 'estimate' => $values['estimate'],
             ], $priced['items']),
             'estimate' => $priced['estimate'],
-            'days' => $feasibility->days(Fulfilment::from($data['fulfilment']), $priced['units']),
+            'days' => $days,
         ]);
     }
 
     public function store(Request $request, PlaceOrder $orders, Feasibility $feasibility): JsonResponse
+    {
+        $data = $this->sent($request, ['request_id' => ['bail', 'required', 'string', 'uuid']]);
+
+        return $this->saved(fn () => $orders->place($request->user(), $data, $data['items'], $data['photos'] ?? []), $feasibility);
+    }
+
+    /** Changes an order until midnight before its production day (D-008, D-018); sent again, it gives the same order. */
+    public function update(Request $request, int $id, ChangeOrder $changes, Feasibility $feasibility): JsonResponse
+    {
+        // Before the fields are checked: nothing is said about someone else's order.
+        $request->user()->orders()->findOrFail($id);
+        $data = $this->sent($request, self::CHANGE_RULES);
+
+        return $this->saved(fn () => $changes->change($request->user(), $id, $data, $data['items'], $data['photos'] ?? []), $feasibility);
+    }
+
+    /** The checked fields of an order that was sent, to be placed or changed. */
+    private function sent(Request $request, array $more): array
     {
         // Multipart, for the photos: the order itself is one JSON field, so numbers stay numbers.
         $sent = $request->input('order');
@@ -79,8 +122,7 @@ class OrderController extends Controller
         });
         $request->replace(['photos' => $request->file('photos') ?? []] + $sent);
 
-        $data = $request->validate($this->rulesFor($request, $this->orderRules() + [
-            'request_id' => ['bail', 'required', 'string', 'uuid'],
+        return $request->validate($this->rulesFor($request, $this->orderRules() + $more + [
             'fulfilment_date' => ['bail', 'required', 'string', 'date_format:Y-m-d'],
             'address' => ['bail', 'exclude_unless:fulfilment,delivery', 'required', 'string', 'max:255'],
             // Foreign numbers too: 10 to 15 digits, spaces and a leading +.
@@ -92,9 +134,13 @@ class OrderController extends Controller
             // The browser has already shrunk the photo; the type is read from the content, never from the name (D-037).
             'photos.*' => ['bail', $this->forACake($request), 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:2048'],
         ]), self::ERROR_CODES);
+    }
 
+    /** @param  Closure(): ?Order  $save  null when it is too late to change the order */
+    private function saved(Closure $save, Feasibility $feasibility): JsonResponse
+    {
         try {
-            $order = $orders->place($request->user(), $data, $data['items'], $data['photos'] ?? []);
+            $order = $save();
         } catch (InvalidOrderItem $e) {
             throw $this->itemError($e);
         } catch (AddressLookupFailed $e) {
@@ -111,7 +157,12 @@ class OrderController extends Controller
             ], 422);
         }
 
-        return response()->json($this->present($order, $feasibility), $order->wasRecentlyCreated ? 201 : 200);
+        return $order === null ? $this->tooLate() : response()->json($this->present($order, $feasibility), $order->wasRecentlyCreated ? 201 : 200);
+    }
+
+    private function tooLate(): JsonResponse
+    {
+        return response()->json(['message' => 'too_late'], 409);
     }
 
     /** The fields the preview and the order share. The limits are technical, not the shop's. */
