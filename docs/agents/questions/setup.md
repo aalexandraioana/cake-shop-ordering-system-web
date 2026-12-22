@@ -79,4 +79,4 @@
 - **Who answers:** the user
 - **Context:** sign-up accepts any free address and never checks it (D-021). The security review of PR #43 (plan 10): someone can sign up with a stranger's address, then place and cancel orders, so the shop's verified sender emails that stranger text the attacker typed (name, cake message), about 10 a minute within the order limits, and Brevo's 300 a day run out. Offered: (a) a daily cap on order emails per customer, or (b) verifying the address at sign-up, with no order email before it is verified.
 - **Answer (the user, 2026-12-22):** "i would go with b honestly": verify the email address.
-- **Recorded as:** to be planned (a change to D-021 and the sign-up screen, with a mock); until it is built, the live site is not given its Brevo login.
+- **Recorded as:** D-021 (confirmed 2026-12-22), C-002, C-007; built in plan 10b (`EmailVerificationController`, `EnsureEmailConfirmed`, `ConfirmEmail.tsx`). The price-and-days preview stays open to an unconfirmed customer (the user, 2026-12-22).

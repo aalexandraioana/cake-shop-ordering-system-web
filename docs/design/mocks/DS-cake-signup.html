@@ -54,7 +54,7 @@
   <div class="photo ph ambient" data-label="fotografie produs — de la cofetărie" aria-hidden="true"><div class="img"></div></div>
 
   <!-- Sign-up (D-021): name, email and password, and "Am cel puțin 16 ani" (required; no birth date is stored); the phone is given with each order, not here. Linked from the login page.
-     Plan 10b (Q-029, drafted 2026-12-22): ?state=sent after the account is made (check your email); sent-again after "Trimite din nou"; limit when 5 were sent today; confirmed and expired are the page the email's link opens, /confirmare-email, with the same layout.
+     Plan 10b (Q-029, drafted 2026-12-22): ?state=sent after the account is made (check your email); sent-again after "Trimite din nou"; limit when 5 were sent today; confirmed and expired are the page the email's link opens, /confirmare-email, with the same layout (expired: a guest gets "Intră în cont" instead of the button).
      ?state=error shows an email that already has an account; ?state=age shows the checkbox left unticked; ?state=password shows a password that breaks the rule (8+ characters, lower and upper case, a digit, a symbol). -->
   <main class="side">
     <div class="side-top">
@@ -118,7 +118,7 @@
     replace(`<p class="steps">Ți-am trimis un email la</p><p class="to">ana.popescu@exemplu.ro</p>
       <p class="steps">Apasă butonul „Confirmă adresa” din el ca să poți trimite comenzi. Linkul e valabil 24 de ore. Dacă nu-l găsești, uită-te și în Spam.</p>
       <p class="steps">Până atunci poți răsfoi catalogul și pune produse în comandă.</p>
-      ${st === 'sent-again' ? resend('Ți-am trimis încă un email. Poți cere altul peste un minut.') : st === 'limit' ? resend('Ai cerut deja 5 emailuri azi. Încearcă mâine sau scrie-ne.', true) : resend()}
+      ${st === 'sent-again' ? resend('Ți-am trimis încă un email. Poți cere altul peste un minut.') : st === 'limit' ? resend('Ai cerut deja 5 emailuri azi. Încearcă mâine.', true) : resend()}
       <a class="arrow-link" href="DS-cake-catalog.html">Vezi catalogul</a>`)
   }
   if (st === 'confirmed') {
@@ -128,7 +128,7 @@
   }
   if (st === 'expired') {
     title('hopa', 'Linkul a expirat')
-    replace(`<p class="steps">Linkul era valabil 24 de ore, sau între timp ți-am trimis unul mai nou. Îți trimitem altul la adresa contului.</p>
+    replace(`<p class="steps">Linkul era valabil 24 de ore. Îți trimitem altul la adresa contului.</p>
       ${resend()}`)
   }
   if (q.get('state') === 'error') document.querySelectorAll('[data-state="error"]').forEach(e => e.hidden = false);

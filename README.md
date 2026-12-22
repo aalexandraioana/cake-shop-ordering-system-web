@@ -89,7 +89,7 @@ Every requirement, with its status, code, test and live proof, is in
 Done:
 - Docker stack, CI, production build, automatic deploy to the live URL
 - Health check, session login with four roles, bilingual login page in the approved design
-- Sign-up, the catalog and product pages, the owner's menu with prices and photos
+- Sign-up with the email confirmed by a link before ordering, the catalog and product pages, the owner's menu with prices and photos
 - The checkout: the estimate, the possible days, the address check, sending the order and its confirmation
 - "Comenzile mele": a customer's own orders, each changed or cancelled until midnight before its production day
 - The production board: what is made today and tomorrow with a checklist per product, and the owner's pickups of the day

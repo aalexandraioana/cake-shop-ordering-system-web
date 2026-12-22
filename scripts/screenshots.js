@@ -54,6 +54,34 @@ async function signup(browser, theme) {
   await shoot(browser, 'DS-cake-signup-error', theme, refused({ email: ['taken'] }))
   await shoot(browser, 'DS-cake-signup-age', theme, refused({ age_confirmed: ['accepted'] }))
   await shoot(browser, 'DS-cake-signup-password', theme, refused({ password: ['mixed', 'numbers'] }))
+
+  // Plan 10b (D-021): after sign-up, check your email; the answers are the server's (C-002), no account is made.
+  const sent = (resend) => async (p) => {
+    await p.route('**/api/register', (r) => r.fulfill({ status: 201, json: { id: 99, name: 'Ioana Pop', email: 'ioana.pop@exemplu.ro', role: 'customer', email_verified: false } }))
+    if (resend) await p.route('**/api/email/resend', resend)
+    await page(p)
+    await p.getByLabel('Nume').fill('Ioana Pop')
+    await p.getByLabel('Email').fill('ioana.pop@exemplu.ro')
+    await p.getByLabel('Parolă').fill('Tort-cu-visine9')
+    await p.getByLabel('Am cel puțin 16 ani').check()
+    await p.getByRole('button', { name: 'Creează contul' }).click()
+    await p.getByRole('heading', { name: 'Verifică emailul' }).waitFor()
+    if (resend) {
+      await p.getByRole('button', { name: 'Trimite din nou' }).click()
+      await p.locator('.resend-status:not(:empty)').waitFor()
+    }
+  }
+  await shoot(browser, 'DS-cake-signup-sent', theme, sent())
+  await shoot(browser, 'DS-cake-signup-sent-again', theme, sent((r) => r.fulfill({ status: 204 })))
+  await shoot(browser, 'DS-cake-signup-limit', theme, sent((r) => r.fulfill({ status: 429, headers: { 'Retry-After': '50000' }, body: '' })))
+  // /confirmare-email, the page the email's link opens (as a guest, as on another device).
+  const link = (status) => async (p) => {
+    await p.route('**/api/email/verify/**', (r) => r.fulfill(status === 204 ? { status } : { status, json: { message: 'invalid_link' } }))
+    await p.goto(`${base}/confirmare-email?id=99&hash=${'a'.repeat(40)}&expires=1&signature=proba`)
+    await p.getByRole('heading', { name: status === 204 ? 'Adresa e confirmată' : 'Linkul a expirat' }).waitFor()
+  }
+  await shoot(browser, 'DS-cake-signup-confirmed', theme, link(204))
+  await shoot(browser, 'DS-cake-signup-expired', theme, link(403))
 }
 
 // DS-cake-catalog, DS-cake-order, DS-cake-box. The shop's menu is not in yet (Q-017), so the browser answers
@@ -311,6 +339,9 @@ async function checkout(browser, theme) {
     shoot(browser, `DS-cake-checkout${id}`, theme, async (p) => {
       let filled = false
       await sampleApi(p, api.products)
+      // Plan 10b: the logged-in customer, as one whose address is still to confirm.
+      if (api.unconfirmed) await p.route('**/api/me', async (r) => { const res = await r.fetch(); r.fulfill({ response: res, json: { ...(await res.json()), email_verified: false } }) })
+      if (api.resend) await p.route('**/api/email/resend', (r) => r.fulfill({ status: 204 }))
       if (api.catalog) await p.route('**/api/catalog', api.catalog)
       await p.route('**/api/orders/preview', api.preview ?? ((r) => {
         const { fulfilment, items } = r.request().postDataJSON()
@@ -350,6 +381,9 @@ async function checkout(browser, theme) {
 
   const shots = [
     state('', async (p) => { await fill(p, true); await total(p) }),
+    // Plan 10b (D-021): an address still to confirm sees the price and days, but cannot send.
+    state('-unverified', async (p) => { await fill(p, true); await total(p); await p.getByText('Confirmă-ți adresa de email').waitFor() }, { unconfirmed: true }),
+    state('-unverified-sent', async (p) => { await fill(p, true); await total(p); await p.getByRole('button', { name: 'Trimite din nou' }).click(); await p.getByText('Ți-am trimis încă un email', { exact: false }).waitFor() }, { unconfirmed: true, resend: true }),
     state('-empty', (p) => wait(p, 'Comanda ta e goală.'), { lines: [] }),
     state('-error', async (p) => { await total(p); await address(p, 'Str. de probă 12, Avrig'); await p.getByText('Adresă în afara zonei').waitFor() }, { address: (r) => r.fulfill({ json: { in_zone: false, zone: null, matched: 'Strada de probă, Avrig' } }) }),
     state('-start', total),
