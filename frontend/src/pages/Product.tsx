@@ -4,7 +4,8 @@ import { ApiError, PHOTO_TYPES, catalog, estimate as fetchEstimate, type Estimat
 import { useBasket } from '../basket'
 import { readPhoto } from '../photos'
 import { useT } from '../i18n'
-import { bani, boxesKey, formatBani, formatKg, formatLei } from '../money'
+import { bani, boxesKey, formatBani, formatKg, formatLei, piecesKey, piecesOk, priceOf } from '../money'
+import { PieceCount } from '../PieceCount'
 import { useReveal } from '../reveal'
 import { BASKET_PATH, startPath } from '../routes'
 import NotFound from './NotFound'
@@ -26,7 +27,7 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'missing' } 
 // `of`: the options it was asked for; after a change, the old answer no longer counts.
 type Quote = { of: string; estimate: Estimate | null }
 
-// Screens DS-cake-order (a cake) and DS-cake-box (a box), built from their approved mocks. The page adds one line to
+// Screens DS-cake-order (a cake), DS-cake-box (a box) and DS-cake-piece (a single piece), built from their approved mocks. The page adds one line to
 // the order kept in the browser (D-018); the date, delivery or pickup and the whole estimate are at checkout (plan 9).
 // With ?linie=<key> (DS-cake-order ?state=edit) it changes that cake of the order instead, then goes back to the order.
 export default function Product() {
@@ -39,6 +40,8 @@ export default function Product() {
   const [attempt, setAttempt] = useState(0)
   const [weight, setWeight] = useState(2000)
   const [boxes, setBoxes] = useState(2)
+  // As typed: a number that is not possible is said at once and never asked for.
+  const [pieces, setPieces] = useState('1')
   const [message, setMessage] = useState('')
   const [figurines, setFigurines] = useState(false)
   const [notes, setNotes] = useState('')
@@ -68,6 +71,8 @@ export default function Product() {
 
   const product = load.status === 'ok' ? load.product : null
   const cake = product?.unit === 'cake'
+  const piece = product?.unit === 'piece'
+  const piecesWrong = piece && !piecesOk(pieces)
   useReveal(page, load.status)
 
   // The cake of the order being changed; a line that is gone, or of another product, shows the normal page.
@@ -100,10 +105,10 @@ export default function Product() {
   }, [editKey, editPhoto])
 
   // The server's estimate for the current options; a newer change cancels the older request.
-  const asked = `${product?.id} ${weight} ${figurines} ${boxes}`
+  const asked = `${product?.id} ${weight} ${figurines} ${boxes} ${pieces}`
   useEffect(() => {
-    if (!product) return
-    const options: ItemOptions = product.unit === 'cake' ? { weight_g: weight, figurines } : { boxes }
+    if (!product || (product.unit === 'piece' && !piecesOk(pieces))) return
+    const options: ItemOptions = product.unit === 'cake' ? { weight_g: weight, figurines } : product.unit === 'piece' ? { pieces: Number(pieces) } : { boxes }
     const controller = new AbortController()
     const productId = product.id
     let timer = setTimeout(() => ask(true), ESTIMATE_DELAY_MS)
@@ -121,7 +126,7 @@ export default function Product() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [product, weight, figurines, boxes, asked])
+  }, [product, weight, figurines, boxes, pieces, asked])
 
   if (load.status === 'missing') return <NotFound home={startPath('guest')} />
   if (!product) {
@@ -170,7 +175,7 @@ export default function Product() {
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!product) return
+    if (!product || piecesWrong) return
     setAdding(true)
     setAddError(false)
     try {
@@ -183,6 +188,8 @@ export default function Product() {
       }
       if (product.unit === 'cake') {
         await add({ product_id: product.id, weight_g: weight, message, figurines, notes }, photo ?? undefined)
+      } else if (product.unit === 'piece') {
+        await add({ product_id: product.id, pieces: Number(pieces), notes })
       } else {
         await add({ product_id: product.id, boxes, notes })
       }
@@ -198,8 +205,12 @@ export default function Product() {
   const est = quoted ? quote.estimate : null
   const money = (b: number) => t('product.lei', { amount: formatBani(b, lang) })
   const base = est ? money(bani(est.estimate) - bani(est.extras)) : '— lei'
-  const total = est ? `≈ ${money(bani(est.estimate))}` : quoted ? '≈ — lei' : '≈ … lei'
+  // A piece is not weighed: its price is exact (DS-cake-piece).
+  const about = piece ? '' : '≈ '
+  const total = est && !piecesWrong ? `${about}${money(bani(est.estimate))}` : quoted || piecesWrong ? `${about}— lei` : `${about}… lei`
   const boxesText = t(boxesKey(boxes), { n: String(boxes) })
+  const amountText = piece ? (piecesOk(pieces) ? t(piecesKey(Number(pieces)), { n: pieces }) : '') : boxesText
+  const [priceKey, priceLei] = priceOf(product)
 
   return (
     <div className="product-page" ref={page}>
@@ -218,7 +229,7 @@ export default function Product() {
               <span className="label kicker rise">{t(`category.${product.category}`)}</span>
               <h1 className="caps rise" lang="ro">{product.name}</h1>
               {product.description && <p className="desc italic rise" lang="ro">{product.description}</p>}
-              <p className="price italic rise">{t('catalog.per_100g', { price: formatLei(product.price_per_100g, lang) })}</p>
+              <p className="price italic rise">{t(priceKey, { price: formatLei(priceLei, lang) })}</p>
               <div className="diamond grow" aria-hidden="true">
                 ◆
               </div>
@@ -226,7 +237,7 @@ export default function Product() {
 
             <form onSubmit={handleAdd}>
               <fieldset className="on-scroll">
-                <legend className="label">{t(cake ? 'product.cake_legend' : 'product.box_legend')}</legend>
+                <legend className="label">{t(cake ? 'product.cake_legend' : piece ? 'product.piece_legend' : 'product.box_legend')}</legend>
                 {cake ? (
                   <>
                     <div className="field">
@@ -299,6 +310,18 @@ export default function Product() {
                       <p className="hint">{t('product.photo_warning')}</p>
                     </div>
                   </>
+                ) : piece ? (
+                  <div className="field">
+                    <span className="label-text" aria-hidden="true">
+                      {t('product.pieces')}
+                    </span>
+                    <PieceCount id="pieces" text={pieces} errorId="pieces-error" invalid={piecesWrong} onText={(text) => changed(setPieces)(text)} />
+                    {piecesWrong && (
+                      <p className="field-error" id="pieces-error" role="alert">
+                        {t('product.pieces_error')}
+                      </p>
+                    )}
+                  </div>
                 ) : (
                   <div className="field">
                     <span className="label-text" id="b-label">
@@ -325,11 +348,11 @@ export default function Product() {
 
               <section className="summary on-scroll" aria-labelledby="sum-title">
                 <h2 id="sum-title" className="label">
-                  {t(cake ? 'product.estimate_cake' : 'product.estimate_box')}
+                  {t(cake ? 'product.estimate_cake' : piece ? 'product.estimate_piece' : 'product.estimate_box')}
                 </h2>
-                <dl aria-busy={!quoted}>
-                  <dt>{cake ? t('product.line_cake', { weight: formatKg(weight, lang) }) : t('product.line_box', { name: product.name, boxes: boxesText })}</dt>
-                  <dd>{base}</dd>
+                <dl aria-busy={!quoted && !piecesWrong}>
+                  <dt>{cake ? t('product.line_cake', { weight: formatKg(weight, lang) }) : t('product.line_box', { name: product.name, boxes: amountText }).replace(/, $/, '')}</dt>
+                  <dd>{piecesWrong ? '— lei' : base}</dd>
                   {cake && figurines && (
                     <>
                       <dt>{t('product.figurines')}</dt>
@@ -339,7 +362,7 @@ export default function Product() {
                   <dt className="total">{t('product.total')}</dt>
                   <dd className="total">{total}</dd>
                 </dl>
-                <p className="note">{t(cake ? 'product.note_cake' : 'product.note_box')}</p>
+                {!piece && <p className="note">{t(cake ? 'product.note_cake' : 'product.note_box')}</p>}
                 {addError && (
                   <p className="alert" role="alert">
                     {t('product.add_error')}

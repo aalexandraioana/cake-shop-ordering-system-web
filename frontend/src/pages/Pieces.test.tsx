@@ -50,7 +50,7 @@ describe('A single piece (DS-cake-piece)', () => {
     expect(screen.getByText('6,90 lei / bucată')).toBeInTheDocument()
     for (const absent of ['product.message', 'product.figurines', 'product.photo_pick']) expect(screen.queryByLabelText(new RegExp(ro[absent as keyof typeof ro]))).not.toBeInTheDocument()
     expect(await screen.findByText('Cannoli cu fistic, 1 bucată')).toBeInTheDocument()
-    expect(screen.getAllByText('6,90 lei')).toHaveLength(2)
+    expect(await screen.findAllByText('6,90 lei')).toHaveLength(2)
     expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
     expect(screen.queryByText(ro['product.note_box'])).not.toBeInTheDocument()
 
@@ -58,7 +58,7 @@ describe('A single piece (DS-cake-piece)', () => {
     await user.clear(count)
     await user.type(count, '6')
     expect(await screen.findByText('Cannoli cu fistic, 6 bucăți')).toBeInTheDocument()
-    expect(screen.getAllByText('41,40 lei')).toHaveLength(2)
+    expect(await screen.findAllByText('41,40 lei')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: ro['product.more_pieces'] }))
     expect(await screen.findByText('48,30 lei', { selector: 'dd.total' })).toBeInTheDocument()
     expect(calls(fetchMock, '/api/catalog/21/estimate')).toContain('/api/catalog/21/estimate?pieces=7')
@@ -85,7 +85,7 @@ describe('A single piece (DS-cake-piece)', () => {
 
     await user.clear(count)
     await user.type(count, '300')
-    expect(await screen.findByText('2070,00 lei', { selector: 'dd.total' })).toBeInTheDocument()
+    expect(await screen.findByText('2.070,00 lei', { selector: 'dd.total' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: ro['product.more_pieces'] })).toBeDisabled()
   })
 })
@@ -118,7 +118,7 @@ describe('Single pieces elsewhere', () => {
     expect(await screen.findByRole('heading', { level: 3, name: 'Cannoli cu fistic' })).toBeInTheDocument()
     expect(screen.getByText('6,90 lei / bucată')).toBeInTheDocument()
     expect(await screen.findByText('Cannoli cu fistic, 6 bucăți')).toBeInTheDocument()
-    expect(screen.getByText('41,40 lei')).toBeInTheDocument()
+    expect(await screen.findByText('41,40 lei')).toBeInTheDocument()
 
     const count = screen.getByRole('textbox', { name: ro['product.pieces'] })
     await user.clear(count)
@@ -126,7 +126,7 @@ describe('Single pieces elsewhere', () => {
     await user.tab()
     expect(await screen.findByText('Cannoli cu fistic, 20 de bucăți')).toBeInTheDocument()
     expect(basket()[0].pieces).toBe(20)
-    expect(sent.at(-1)).toEqual([{ product_id: 21, pieces: 20, notes: null }])
+    await waitFor(() => expect(sent.at(-1)).toEqual([{ product_id: 21, pieces: 20, notes: null }]))
   })
 
   it('the owner adds a piece with a price per piece and no box weight', async () => {

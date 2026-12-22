@@ -9,6 +9,7 @@ export interface BasketItem {
   product_id: number
   weight_g?: number
   boxes?: number
+  pieces?: number
   message?: string
   figurines?: boolean
   notes?: string
@@ -25,7 +26,7 @@ interface SavedLine {
   /** Its photo stays on the server, until another is picked or it is taken off. */
   photo: boolean
   /** As it was ordered: a line left like this keeps its price (D-018). */
-  was: Pick<BasketItem, 'weight_g' | 'boxes' | 'message' | 'figurines' | 'notes' | 'photo'>
+  was: Pick<BasketItem, 'weight_g' | 'boxes' | 'pieces' | 'message' | 'figurines' | 'notes' | 'photo'>
 }
 
 /** What the checkout's fields hold, kept while the customer looks for products to add. */
@@ -178,7 +179,11 @@ export function BasketProvider({ children }: { children: ReactNode }) {
       },
       items: order.items.map((item) => {
         const options = {
-          ...(item.boxes === null ? { weight_g: item.weight_g ?? 0, message: item.message ?? '', figurines: item.figurines } : { boxes: item.boxes }),
+          ...(typeof item.pieces === 'number'
+            ? { pieces: item.pieces }
+            : item.boxes === null
+              ? { weight_g: item.weight_g ?? 0, message: item.message ?? '', figurines: item.figurines }
+              : { boxes: item.boxes }),
           notes: item.notes ?? '',
         }
         return { key: crypto.randomUUID(), product_id: item.product_id, ...options, saved: { id: item.id, name: item.name, photo: item.photo, was: { ...options, photo: item.photo } } }
