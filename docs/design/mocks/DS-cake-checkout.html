@@ -176,6 +176,12 @@
 
   footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
   footer .diamond { margin-bottom: var(--space-3); }
+
+  /* how many pieces: typed, or one by one */
+  .pieces { display: inline-flex; align-items: baseline; gap: var(--space-3); justify-self: start; }
+  .pieces .stepper { grid-template-columns: var(--hit-target) 5ch var(--hit-target); }
+  .pieces input { width: 100%; min-height: var(--hit-target); padding: 0; border: 0; background: none; text-align: center; color: var(--color-text); font: var(--text-xl) var(--font-display); font-variant-numeric: lining-nums; }
+  .pieces .u { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
 </style>
 </head>
 <body>
@@ -257,6 +263,12 @@
             <div class="acts">
               <div class="stepper" role="group" aria-label="Câte cutii"><button type="button" id="b-minus" aria-label="Mai puține">−</button><output id="b" aria-live="polite">2 cutii</output><button type="button" id="b-plus" aria-label="Mai multe">+</button></div>
               <button type="button" class="linkish label" data-rm="it-box">Elimină</button></div></li>
+          <li class="item" id="it-piece" hidden><div class="ph" aria-hidden="true"><div class="img"></div></div>
+            <h3>Cannoli cu fistic</h3>
+            <p class="opts">6,90 lei / bucată</p>
+            <div class="acts">
+              <div class="pieces"><div class="stepper" role="group" aria-label="Câte bucăți"><button type="button" id="p-minus" aria-label="Mai puține">−</button><input id="p" type="text" inputmode="numeric" maxlength="3" value="6" aria-label="Câte bucăți"><button type="button" id="p-plus" aria-label="Mai multe">+</button></div><span class="u" id="p-u">bucăți</span></div>
+              <button type="button" class="linkish label" data-rm="it-piece">Elimină</button></div></li>
         </ul>
         <a class="arrow-link" href="DS-cake-catalog.html">Mai adaugă din catalog</a>
       </fieldset>
@@ -313,6 +325,7 @@
         <dt data-for="it-cake">Nume tort, 2,0 kg</dt><dd data-for="it-cake">— lei</dd>
         <dt data-for="it-cake">Figurine sau design special</dt><dd data-for="it-cake">35 lei</dd>
         <dt data-for="it-box" id="sum-box">Eclere, 2 cutii</dt><dd data-for="it-box">— lei</dd>
+        <dt data-for="it-piece" id="sum-piece" hidden>Cannoli cu fistic, 6 bucăți</dt><dd data-for="it-piece" id="sum-piece-lei" hidden>41,40 lei</dd>
         <dt id="sum-how">Livrare</dt><dd>gratuită</dd>
         <div class="rule" aria-hidden="true"></div><dt class="total">Total estimat</dt><dd class="total">≈ — lei</dd>
       </dl>
@@ -333,6 +346,7 @@
   <select id="state" aria-label="Stare (mock)">
     <option value="filled">Completată (aprobată)</option>
     <option value="empty">Goală (aprobată)</option>
+    <option value="pieces">Cu un produs la bucată (20b)</option>
     <option value="error">Adresă în afara zonei (aprobată)</option>
     <option value="start">La deschidere, fără dată</option>
     <option value="loading">Se încarcă</option>
@@ -381,6 +395,13 @@
   count();
   const state = q.get('state') || 'filled';
   $('state').value = state;
+  // Plan 20b: a product sold by the piece; the number can be typed.
+  if (state !== 'pieces') { $('it-piece').remove(); document.querySelectorAll('#sum [data-for="it-piece"]').forEach(e => e.remove()); count(); }
+  else { $('it-piece').hidden = $('sum-piece').hidden = $('sum-piece-lei').hidden = false;
+    const word = n => n === 1 ? 'bucată' : n % 100 >= 1 && n % 100 <= 19 ? 'bucăți' : 'de bucăți';
+    const showP = n => { $('p').value = n; $('p-u').textContent = word(n); $('sum-piece').textContent = `Cannoli cu fistic, ${n} ${word(n)}`; $('sum-piece-lei').textContent = (n * 6.9).toFixed(2).replace('.', ',') + ' lei'; $('p-minus').disabled = n <= 1; $('p-plus').disabled = n >= 300; };
+    const typed = () => Math.min(300, Math.max(1, parseInt($('p').value, 10) || 1));
+    $('p').onchange = () => showP(typed()); $('p-minus').onclick = () => showP(Math.max(1, typed() - 1)); $('p-plus').onclick = () => showP(Math.min(300, typed() + 1)); showP(6); }
   $('state').onchange = () => { q.set('state', $('state').value); location.search = q; };
   if (state === 'empty') document.querySelectorAll('#items .item').forEach(e => { e.remove(); count(); });
 

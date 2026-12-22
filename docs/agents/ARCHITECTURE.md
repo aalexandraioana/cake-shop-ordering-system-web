@@ -40,7 +40,7 @@ browser ──HTTPS──▶ web (Caddy: TLS, security headers)
 1. Health: `GET /api/health` → `HealthController` runs `select 1` → 200 ok, or 503 when the query fails (C-001).
 2. Login (D-004, C-002): SPA (`App` checks `GET /api/me` on load; `Login` calls `api.login`) → `GET /sanctum/csrf-cookie` (XSRF-TOKEN cookie) → `POST /api/login` with `X-XSRF-TOKEN` → Sanctum marks the request stateful (Origin in SANCTUM_STATEFUL_DOMAINS) → `AuthController@login`: rate limit `login`, `Auth::attempt`, new session id → session row in `sessions`, cookie to the browser.
 2a. Sign-up (C-002, D-021, D-036): `SignUp` calls `api.register` → `GET /sanctum/csrf-cookie` → `POST /api/register` (throttle `register`, 5 a minute per IP) → `AuthController@register`: validation with error codes, email lowercased, a new user forced to `customer`, logged in, new session id → `201` with the user.
-2b. Catalog (C-003): `Catalog` and `Product` call `api.catalog` → `GET /api/catalog` (public) → `CatalogController@index`: active products, boxes without a weight left out, in category then product order, with the notice days. The product page asks `GET /api/catalog/{id}/estimate` (throttle `catalog`, 60 a minute per IP) 600 ms after the last change, and once more after a 429's `Retry-After` → `OrderPricing::itemEstimate`, the same code that will price the order → `{price_per_100g, extras, estimate}`; nothing stored. "Adaugă în comandă" adds a line to the basket in the browser (no prices kept).
+2b. Catalog (C-003): `Catalog` and `Product` call `api.catalog` → `GET /api/catalog` (public) → `CatalogController@index`: active products, boxes without a weight left out, in category then product order, with the notice days. The product page asks `GET /api/catalog/{id}/estimate` (throttle `catalog`, 60 a minute per IP) 600 ms after the last change, and once more after a 429's `Retry-After` → `OrderPricing::itemEstimate`, the same code that will price the order → `{price_per_100g, price_per_piece, extras, estimate}` (`?pieces=` for a single piece, priced each); nothing stored. "Adaugă în comandă" adds a line to the basket in the browser (no prices kept).
 2c. The owner's menu (C-004, D-038): `Products` calls `api.menu`, `addProduct`, `updateProduct` → `MenuController` behind `role:owner`; what is saved shows in the catalog at once. A chosen photo is shrunk in the browser (`resizePhoto`) and, after the product is saved, sent with `uploadProductPhoto` → the content is checked, the file stored on the `public` disk under a random name, the old file deleted. If only the photo fails, the screen offers to send it again.
 2d. The address check (C-005; asked by the checkout when the field is left, used again when a delivery is ordered): `POST /api/address-check`, customers only → `AddressLookup::find`: the typed text is reduced to its street and town (`streetAndTown`; numbers, flat and phone never leave the server) → `geocodes` → only for a new street, a place (at most 2 lookups at a time for the app and 1 per customer, otherwise `unavailable` at once, so waiting never takes most of the 5 php-fpm processes), then a turn (a cache lock, one request a second for the whole app, at most 5 s of waiting) and a request to Nominatim (C-006) → the first result that is a street → `DeliveryZone::containing` → saved. A street not found is remembered 7 days; a failure is not. The point is on the street, not at the house.
 3. Authorised request: session cookie → `auth:sanctum` → optional `role:<roles>` (`EnsureRole`, 403 otherwise) → controller.
@@ -87,14 +87,15 @@ erDiagram
     orders ||--o| route_stops : "delivered at"
 
     categories {
-        string key "cake, prajituri, tarte, eclere, saratele"
-        string unit "cake or box"
+        string key "cake, prajituri, tarte, eclere, saratele, bucata"
+        string unit "cake, box or piece"
         int default_capacity ">= 0"
         int capacity_category_id FK "shares that category's limit; null: its own (D-009)"
     }
     products {
         string name "Romanian"
-        decimal price_per_100g "lei, > 0"
+        decimal price_per_100g "lei, > 0; null for a piece"
+        decimal price_per_piece "lei, > 0; only for a piece"
         int box_weight_g
         string photo_path
         bool active
@@ -138,8 +139,10 @@ erDiagram
     }
     order_items {
         int weight_g "1500-4000, step 100"
-        int boxes ">= 1, xor weight"
-        decimal price_per_100g
+        int boxes ">= 1"
+        int pieces ">= 1; exactly one of weight, boxes, pieces"
+        decimal price_per_100g "or price_per_piece, exactly one"
+        decimal price_per_piece
         decimal extras
         decimal estimate
         int units ">= 1"

@@ -29,6 +29,7 @@
 - Q-021 · 1 and 8 March 2027 fall on a Monday, when the shop has no delivery windows or opening hours. Does it open those days? · _answered_
 - Q-022 · How does a customer ask for a special design on a regular cake, and is the 35 lei charged once when it comes with figurines? · _answered_
 - Q-027 · How long can the message written on a cake be?
+- Q-028 · When an order holds only single pieces, should the checkout and "Comenzile mele" show an exact total?
 
 ### [Setup](questions/setup.md)
 - Q-001 · Which real shop is the client, and who is the contact for the interview? · _answered_

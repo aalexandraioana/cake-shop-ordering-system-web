@@ -145,10 +145,10 @@ export async function logout(): Promise<void> {
   await request('/api/logout', { method: 'POST' })
 }
 
-export type CategoryKey = 'cake' | 'prajituri' | 'tarte' | 'eclere' | 'saratele'
+export type CategoryKey = 'cake' | 'prajituri' | 'tarte' | 'eclere' | 'saratele' | 'bucata'
 
 /** In the shop's order (D-010). */
-export const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere', 'saratele']
+export const CATEGORIES: readonly CategoryKey[] = ['cake', 'prajituri', 'tarte', 'eclere', 'saratele', 'bucata']
 
 /** The photo types the shop accepts, for customers' photos (D-037) and for products (D-039). */
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -157,10 +157,12 @@ export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 export interface Product {
   id: number
   category: CategoryKey
-  unit: 'cake' | 'box'
+  unit: 'cake' | 'box' | 'piece'
   name: string
   description: string | null
-  price_per_100g: string
+  /** One of the two: a single piece is priced per piece, every other product per 100 g. */
+  price_per_100g: string | null
+  price_per_piece?: string | null
   box_weight_g: number | null
   photo_url: string | null
 }
@@ -172,12 +174,13 @@ export interface Catalog {
 }
 
 export interface Estimate {
-  price_per_100g: string
+  price_per_100g: string | null
+  price_per_piece: string | null
   extras: string
   estimate: string
 }
 
-export type ItemOptions = { weight_g: number; figurines: boolean } | { boxes: number }
+export type ItemOptions = { weight_g: number; figurines: boolean } | { boxes: number } | { pieces: number }
 
 /** The products on sale, in the shop's order (C-003); guests too. */
 export async function catalog(): Promise<Catalog> {
@@ -187,7 +190,7 @@ export async function catalog(): Promise<Catalog> {
 /** The server's estimate of one configured item (C-003): prices are never computed here. */
 export async function estimate(productId: number, options: ItemOptions, signal?: AbortSignal): Promise<Estimate> {
   const query =
-    'boxes' in options ? `boxes=${options.boxes}` : `weight_g=${options.weight_g}&figurines=${options.figurines ? 1 : 0}`
+    'pieces' in options ? `pieces=${options.pieces}` : 'boxes' in options ? `boxes=${options.boxes}` : `weight_g=${options.weight_g}&figurines=${options.figurines ? 1 : 0}`
   return (await (await request(`/api/catalog/${productId}/estimate?${query}`, { signal })).json()) as Estimate
 }
 
@@ -200,7 +203,9 @@ export interface MenuProduct extends Product {
 export interface MenuForm {
   name: string
   description: string | null
-  price_per_100g: string
+  /** A single piece has a price per piece instead (C-004). */
+  price_per_100g?: string
+  price_per_piece?: string
   box_weight_g: number | string | null
   active: boolean
 }
@@ -249,6 +254,7 @@ export type OrderItem = ChangedLine &
   (
     | { product_id: number; weight_g: number; figurines: boolean; message: string | null; notes: string | null }
     | { product_id: number; boxes: number; notes: string | null }
+    | { product_id: number; pieces: number; notes: string | null }
   )
 
 /** Only when an order is changed: which of its lines this is, and whether its photo stays or comes with the request. */
@@ -336,6 +342,7 @@ export interface BoardItem {
   name: string
   weight_g: number | null
   boxes: number | null
+  pieces?: number | null
   message: string | null
   figurines: boolean
   notes: string | null
@@ -388,7 +395,7 @@ export interface Pickup {
   recipient: string | null
   email: string
   phone: string
-  items: { name: string; weight_g: number | null; boxes: number | null }[]
+  items: { name: string; weight_g: number | null; boxes: number | null; pieces?: number | null }[]
 }
 
 export interface TodaysPickups {
@@ -441,6 +448,7 @@ export interface MyOrder {
     name: string
     weight_g: number | null
     boxes: number | null
+    pieces?: number | null
     message: string | null
     figurines: boolean
     notes: string | null

@@ -11,10 +11,11 @@ and a courier delivers on an ordered route.
   `customer@cake.test`. Passwords are set in `.env` (`TEST_PASSWORD_*`), never in the repo.
 
 ## Scope
-- The site sells the shop's standard products only: cakes, prăjituri, tarts and eclairs.
+- The site sells the shop's standard products only: cakes, prăjituri, tarts, eclairs, sărățele and single pieces.
   Candy bars and event cakes are ordered in person or by phone ([D-010](docs/agents/DECISIONS.md)).
 - A cake is ordered by weight (1.5–4 kg), with a free message, figurines or a special design,
   a reference photo and notes; the price is an estimate per 100 g, settled at the real weight (D-010, D-012).
+- Single pieces are priced each, 1 to 300 a line, with notes only; their price is exact (D-012).
 - An order holds one or more products; the customer orders from an account and pays at delivery or pickup, nothing online (D-018).
 - Delivery is free, in fixed windows, inside the official boundaries of Sibiu, Șelimbăr and Cisnădie; pickup is any time in shop hours (D-011, D-019).
 - The server computes the price, the feasible dates and the capacity; it never trusts the client.
@@ -26,7 +27,7 @@ and a courier delivers on an ordered route.
 | Variable | Value | Decision |
 |---|---|---|
 | Shop, catalog, zones | cofetăria Doi Frați; cakes, prăjituri, tarts, eclairs; delivery to Sibiu, Șelimbăr and Cisnădie | D-010, D-011 |
-| Capacity units | counted on the production day, the day before delivery; every cake of 1.5–4 kg counts as 1; default 20 cakes, 50 boxes of prăjituri, tarts and eclairs together, and 50 boxes of sărățele per day | D-009 |
+| Capacity units | counted on the production day, the day before delivery; every cake of 1.5–4 kg counts as 1; default 20 cakes, 50 boxes of prăjituri, tarts and eclairs together, 50 boxes of sărățele, and 300 single pieces in total per day | D-009 |
 | Window limits | 12:00–15:00 Tuesday–Saturday, 10:00–13:00 Sunday, none Monday; at most 10 deliveries per window and only as many as the route fits; at most 2 hours in the car | D-011 |
 | Holidays | busy days (Christmas, Easter, 14 February, 1 and 8 March…) need 4 days' notice instead of 2, both values set by the owner; the owner can raise a day's capacity up to double and sets closed days; 8 March 2027 is a Monday, when the shop is closed, so it is simulated on Sunday 7 March | D-008, D-009, Q-021 |
 

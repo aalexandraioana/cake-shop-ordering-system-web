@@ -15,7 +15,7 @@ import {
 } from '../api'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { formatLei, productsKey } from '../money'
+import { formatLei, productsKey, priceOf } from '../money'
 import { resizePhoto } from '../resizePhoto'
 import './Page.css'
 import './Products.css'
@@ -164,7 +164,8 @@ export default function Products() {
                   <ul>
                     {items.map((p) => {
                       const current = open?.product?.id === p.id
-                      const price = t('catalog.per_100g', { price: formatLei(p.price_per_100g, lang) })
+                      const [priceKey, priceLei] = priceOf(p)
+                      const price = t(priceKey, { price: formatLei(priceLei, lang) })
                       return (
                         <li key={p.id} className={`row${p.active ? '' : ' hidden-product'}${current ? ' current' : ''}`}>
                           <Photo url={p.photo_url} />
@@ -228,7 +229,7 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
   const [category, setCategory] = useState<CategoryKey>(product?.category ?? 'cake')
   const [name, setName] = useState(product?.name ?? '')
   const [description, setDescription] = useState(product?.description ?? '')
-  const [price, setPrice] = useState(product ? formatLei(product.price_per_100g, lang) : '')
+  const [price, setPrice] = useState(product ? formatLei(priceOf(product)[1], lang) : '')
   const [boxWeight, setBoxWeight] = useState(String(product?.box_weight_g ?? ''))
   const [active, setActive] = useState(product?.active ?? true)
   // A chosen photo, already made smaller, waiting to be uploaded.
@@ -243,7 +244,8 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
   const photoNote = useRef<HTMLParagraphElement>(null)
   // What had the focus before it was disabled.
   const focused = useRef<Element | null>(null)
-  const isBox = category !== 'cake'
+  const isPiece = category === 'bucata'
+  const isBox = category !== 'cake' && !isPiece
 
   // Opening a product brings the form, with its buttons, into view and moves the focus to its title.
   useEffect(() => {
@@ -316,14 +318,14 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
       name: name.trim(),
       description: description.trim() || null,
       // Romanian writes the decimals with a comma, the server takes a point.
-      price_per_100g: price.trim().replace(',', '.'),
+      ...(isPiece ? { price_per_piece: price.trim().replace(',', '.') } : { price_per_100g: price.trim().replace(',', '.') }),
       box_weight_g: !isBox || weight === '' ? null : /^\d+$/.test(weight) ? Number(weight) : weight,
       active,
     }
     try {
       const next = product ? await updateProduct(product.id, form) : await addProduct(category, form)
       onSaved(next)
-      setPrice(formatLei(next.price_per_100g, lang))
+      setPrice(formatLei(priceOf(next)[1], lang))
       if (photo) {
         await upload(next.id, photo.blob)
       } else {
@@ -387,16 +389,16 @@ function ProductForm({ product, blocked, onChanged, onSaved, onClose }: FormProp
               {t('products.description')} <span className="opt">{t('product.optional')}</span>
             </>
           }
-          hint={t('products.description_hint')}
+          hint={t(isPiece ? 'products.description_hint_piece' : 'products.description_hint')}
         >
           {(aria) => <textarea {...aria} lang="ro" maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />}
         </Field>
         <div className={`pair${isBox ? ' two' : ''}`}>
-          <Field id="price" label={t('products.price')} hint={t('products.price_hint')} error={errors.price_per_100g && t('products.price_error')}>
+          <Field id="price" label={t('products.price')} hint={t('products.price_hint')} error={(errors.price_per_100g || errors.price_per_piece) && t('products.price_error')}>
             {(aria) => (
               <div className="unit">
                 <input {...aria} type="text" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
-                <span className="u">{t('products.price_unit')}</span>
+                <span className="u">{t(isPiece ? 'products.price_unit_piece' : 'products.price_unit')}</span>
               </div>
             )}
           </Field>

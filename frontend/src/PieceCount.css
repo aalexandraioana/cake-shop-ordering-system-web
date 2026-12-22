@@ -1,0 +1,11 @@
+/* how many pieces: typed, or one by one (DS-cake-piece) */
+.pieces { display: inline-flex; align-items: baseline; gap: var(--space-3); justify-self: start; position: relative; }
+div.pieces .stepper { display: inline-grid; grid-template-columns: var(--hit-target) 5ch var(--hit-target); align-items: center; border-bottom: var(--rule) solid var(--color-border); }
+.pieces .stepper button { min-height: var(--hit-target); border: 0; background: none; color: var(--color-gold-strong); font: var(--text-xl) var(--font-display); cursor: pointer; }
+.pieces .stepper button:disabled { color: var(--color-border); cursor: not-allowed; }
+.pieces input { width: 100%; min-height: var(--hit-target); padding: 0; border: 0; background: none; text-align: center; color: var(--color-text); font: var(--text-xl) var(--font-display); font-variant-numeric: lining-nums; }
+.pieces input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.pieces input[aria-invalid] { color: var(--color-error); }
+.pieces .u { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+/* what a screen reader says after a step; not shown */
+.pieces .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

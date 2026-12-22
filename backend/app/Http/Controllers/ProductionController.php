@@ -26,7 +26,7 @@ class ProductionController extends Controller
     private const ERROR_CODES = ['required' => 'required', 'string' => 'invalid', 'boolean' => 'invalid', 'in' => 'invalid'];
 
     /** What the kitchen makes a product from: when any of it changes, it is another version. */
-    private const MADE_FROM = ['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes', 'reference_photo_path'];
+    private const MADE_FROM = ['product_id', 'weight_g', 'boxes', 'pieces', 'message', 'figurines', 'notes', 'reference_photo_path'];
 
     public function index(Feasibility $feasibility): JsonResponse
     {
@@ -115,6 +115,7 @@ class ProductionController extends Controller
                 'name' => $item->product->name,
                 'weight_g' => $item->weight_g,
                 'boxes' => $item->boxes,
+                'pieces' => $item->pieces,
                 'message' => $item->message,
                 'figurines' => $item->figurines,
                 'notes' => $item->notes,

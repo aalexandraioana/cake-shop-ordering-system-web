@@ -5,7 +5,7 @@ import { useBasket } from '../basket'
 import { formatDay } from '../dates'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { boxesKey, formatKg, formatLei } from '../money'
+import { boxesKey, formatKg, formatLei, piecesKey } from '../money'
 import { BASKET_PATH, CHANGE_PARAM } from '../routes'
 import './Page.css'
 import './MyOrders.css'
@@ -188,7 +188,8 @@ function Products({ items }: { items: MyOrder['items'] }) {
   return (
     <ul className="what" aria-label={t('checkout.products')}>
       {items.map((item, i) => {
-        const amount = item.boxes === null ? formatKg(item.weight_g ?? 0, lang) : t(boxesKey(item.boxes), { n: String(item.boxes) })
+        const amount =
+          typeof item.pieces === 'number' ? t(piecesKey(item.pieces), { n: String(item.pieces) }) : item.boxes === null ? formatKg(item.weight_g ?? 0, lang) : t(boxesKey(item.boxes), { n: String(item.boxes) })
         const options = [
           item.message && t('checkout.opt_message', { message: item.message }),
           item.figurines && t('checkout.opt_figurines'),

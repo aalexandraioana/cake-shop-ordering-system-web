@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One product in an order: a cake by weight or a box product by boxes, with its price snapshot and units. */
+/** One product in an order: a cake by weight, a box product by boxes or a single piece by pieces, with its price snapshot and units. */
 // Only what the customer chooses. Price, extras, estimate, units, the photo path and the order are set by the
 // server (forceFill), never from request input (AGENTS.md §4, D-028).
-#[Fillable(['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes'])]
+#[Fillable(['product_id', 'weight_g', 'boxes', 'pieces', 'message', 'figurines', 'notes'])]
 class OrderItem extends Model
 {
     /** @use HasFactory<OrderItemFactory> */
@@ -22,8 +22,10 @@ class OrderItem extends Model
         return [
             'weight_g' => 'integer',
             'boxes' => 'integer',
+            'pieces' => 'integer',
             'figurines' => 'boolean',
             'price_per_100g' => 'decimal:2',
+            'price_per_piece' => 'decimal:2',
             'extras' => 'decimal:2',
             'estimate' => 'decimal:2',
             'units' => 'integer',

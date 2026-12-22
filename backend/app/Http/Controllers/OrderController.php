@@ -45,7 +45,7 @@ class OrderController extends Controller
     ];
 
     /** OrderPricing's refusals, as the item's field they are about; every other one: the product is not on sale. */
-    private const FIELD_BY_CODE = ['cake_weight' => 'weight_g', 'box_count' => 'boxes', 'box_options' => 'boxes', 'item_id' => 'id'];
+    private const FIELD_BY_CODE = ['cake_weight' => 'weight_g', 'box_count' => 'boxes', 'box_options' => 'boxes', 'piece_count' => 'pieces', 'piece_options' => 'pieces', 'item_id' => 'id'];
 
     /** A line of an order being changed: the line it is, and what happens to its photo. */
     private const CHANGE_RULES = [
@@ -83,7 +83,8 @@ class OrderController extends Controller
 
         return response()->json([
             'items' => array_map(fn (array $values) => [
-                'price_per_100g' => $values['price_per_100g'],
+                'price_per_100g' => $values['price_per_100g'] ?? null,
+                'price_per_piece' => $values['price_per_piece'] ?? null,
                 'extras' => $values['extras'],
                 'estimate' => $values['estimate'],
             ], $priced['items']),
@@ -180,6 +181,7 @@ class OrderController extends Controller
             'items.*.product_id' => ['bail', 'required', 'integer'],
             'items.*.weight_g' => ['bail', 'nullable', 'integer'],
             'items.*.boxes' => ['bail', 'nullable', 'integer', 'max:1000'],
+            'items.*.pieces' => ['bail', 'nullable', 'integer', 'max:1000'],
             'items.*.figurines' => ['bail', 'nullable', 'boolean'],
         ];
     }

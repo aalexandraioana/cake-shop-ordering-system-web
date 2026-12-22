@@ -133,14 +133,14 @@ class ProductionApiTest extends TestCase
             'id' => $order->id, 'fulfilment' => 'delivery', 'from' => '12:00', 'to' => '15:00', 'zone' => 'Șelimbăr',
             'items' => [
                 [
-                    'id' => $cake->id, 'category' => 'cake', 'name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null,
+                    'id' => $cake->id, 'category' => 'cake', 'name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null, 'pieces' => null,
                     'message' => 'La mulți ani!', 'figurines' => true, 'notes' => 'Fără nuci.',
                     'photo_url' => "/api/production/items/{$cake->id}/photo",
                     'version' => $response->json('days.0.orders.0.items.0.version'),
                     'done' => ['product' => false, 'message' => false, 'figurines' => false],
                 ],
                 [
-                    'id' => $boxes->id, 'category' => 'prajituri', 'name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 3,
+                    'id' => $boxes->id, 'category' => 'prajituri', 'name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 3, 'pieces' => null,
                     'message' => null, 'figurines' => false, 'notes' => null, 'photo_url' => null,
                     'version' => $response->json('days.0.orders.0.items.1.version'),
                     'done' => ['product' => false, 'message' => false, 'figurines' => false],
@@ -169,12 +169,13 @@ class ProductionApiTest extends TestCase
             ['category' => 'cake', 'used' => 2, 'capacity' => 25],
             ['category' => 'prajituri', 'used' => 4, 'capacity' => 50],
             ['category' => 'saratele', 'used' => 0, 'capacity' => 50],
+            ['category' => 'bucata', 'used' => 0, 'capacity' => 300],
         ], $days[0]['capacity']);
         $remaining = app(Feasibility::class)->remaining('2027-01-06');
         foreach ($days[0]['capacity'] as $row) {
             $this->assertSame($remaining[$row['category']], $row['capacity'] - $row['used']);
         }
-        $this->assertSame([0, 0, 0], array_column($days[1]['capacity'], 'used'));
+        $this->assertSame([0, 0, 0, 0], array_column($days[1]['capacity'], 'used'));
     }
 
     // --- the ticks ---
@@ -345,8 +346,8 @@ class ProductionApiTest extends TestCase
             'id' => $pickup->id, 'failed_delivery' => false, 'picked_up_at' => null,
             'customer' => 'Nume Client', 'recipient' => 'Ana', 'email' => 'client@example.ro', 'phone' => '0722000000',
             'items' => [
-                ['name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null],
-                ['name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 2],
+                ['name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null, 'pieces' => null],
+                ['name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 2, 'pieces' => null],
             ],
         ], $body['orders'][0]);
         $this->assertTrue($body['orders'][1]['failed_delivery']);

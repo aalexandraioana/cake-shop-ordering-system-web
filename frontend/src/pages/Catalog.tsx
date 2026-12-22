@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { CATEGORIES, catalog, type Catalog as CatalogData, type CategoryKey, type Product } from '../api'
 import CakeArt from '../components/CakeArt'
 import { useT } from '../i18n'
-import { formatLei } from '../money'
+import { formatLei, priceOf } from '../money'
 import { useReveal } from '../reveal'
 import './Page.css'
 import './Catalog.css'
@@ -40,7 +40,12 @@ export default function Catalog() {
     setAttempt((a) => a + 1)
   }
 
-  const meta = (p: Product) => (p.unit === 'cake' ? t('catalog.meta_cake') : t('catalog.meta_box', { category: t(`category.${p.category}`) }))
+  const meta = (p: Product) =>
+    p.unit === 'cake' ? t('catalog.meta_cake') : p.unit === 'piece' ? t('catalog.meta_piece') : t('catalog.meta_box', { category: t(`category.${p.category}`) })
+  const price = (p: Product) => {
+    const [key, lei] = priceOf(p)
+    return t(key, { price: formatLei(lei, lang) })
+  }
 
   return (
     <div className="catalog" ref={page}>
@@ -102,7 +107,7 @@ export default function Catalog() {
                   </div>
                   <h2 lang="ro">{p.name}</h2>
                   <p className="meta italic">{meta(p)}</p>
-                  <p className="price italic">{t('catalog.per_100g', { price: formatLei(p.price_per_100g, lang) })}</p>
+                  <p className="price italic">{price(p)}</p>
                   <Link className="arrow-link" to={`/catalog/${p.id}`} aria-label={t('catalog.order_label', { name: p.name })}>
                     {t('catalog.order')}
                   </Link>

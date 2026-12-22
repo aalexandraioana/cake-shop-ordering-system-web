@@ -18,7 +18,7 @@
 - D-009 · Capacity is counted against daily limits on the production day, the day before delivery
 - D-010 · The site sells standard products only, with a notes field
 - D-011 · Free delivery to Sibiu, Șelimbăr and Cisnădie in fixed windows; pickup in shop hours
-- D-012 · Prices per 100 g, shown as an estimate; figurines or a special design 35 lei; message free
+- D-012 · Prices per 100 g, shown as an estimate, or per piece, exact; figurines or a special design 35 lei; message free
 - D-013 · Customer notifications by email
 - D-014 · The owner can do everything a confectioner can
 - D-015 · Fonts are self-hosted from the @fontsource packages
@@ -44,7 +44,7 @@
 - D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
 - D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 - D-037 · A reference photo stays in the browser until the order is sent, then is shrunk and kept private
-- D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
+- D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight; a piece has a price per piece
 - D-039 · Product photos are public files in a Docker volume, served by Caddy
 - D-040 · Address lookup: only the street and town are sent; a known street in a zone is enough
 - D-041 · How the checkout calendar shows why a day cannot be picked
@@ -134,20 +134,20 @@
 ## D-009 · Capacity is counted against daily limits on the production day, the day before delivery
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Each order uses capacity on its production day: the day before delivery (Tuesday deliveries are made on Monday). Every cake from 1.5 to 4 kg counts as 1 whatever its weight; the default daily limits are 20 cakes, 50 boxes in total for prăjituri, tarts and eclairs together, 50 boxes of sărățele, and 300 single pieces in total (single pieces are plan 20b). The owner blocks closed dates and can raise a day's capacity, up to double. The check runs in a transaction when the order is placed; a full day is refused with the next feasible days offered.
+- **Rule:** Each order uses capacity on its production day: the day before delivery (Tuesday deliveries are made on Monday). Every cake from 1.5 to 4 kg counts as 1 whatever its weight; the default daily limits are 20 cakes, 50 boxes in total for prăjituri, tarts and eclairs together, 50 boxes of sărățele, and 300 single pieces in total. The owner blocks closed dates and can raise a day's capacity, up to double. The check runs in a transaction when the order is placed; a full day is refused with the next feasible days offered.
 - **Why:** INTERVIEW.md Q9: "pregatim in general produsele cu o zi inainte de data livrarii"; Q18: "în jur de 20–30 de torturi", "poate cel puțin 50 de cutii din fiecare"; Q19: "Un tort de 3 kg nu e încă foarte mare, deci ocupă cam cât unul de 1,5 kg"; Q14: "Zilele de concediu, de obicei candva pe timpul verii, plus anumite sarbatori legale"; Q24: "poate capacitatea se poate dubla". 20 is the low end of 20-30. The user (2026-12-21), replacing 50 boxes of each: "shared cake limit max 20, platouri(boxes) - 50 boxes total, shared pool, saratele - 50 boxes and single pieces 300 pieces total, one shared pool" (Q-017).
 - **Rejected:** 30 cakes a day; capacity by weight; 50 boxes for each category (the rule until 2026-12-21).
-- **Evidence:** Q-005, Q-008; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; backend/app/Services/Feasibility.php; backend/database/migrations/2026_12_21_100002_share_capacity_between_categories.php; backend/tests/Feature/CapacityLimitTest.php
+- **Evidence:** Q-005, Q-008; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; backend/app/Services/Feasibility.php; backend/database/migrations/2026_12_21_100002_share_capacity_between_categories.php; backend/database/migrations/2026_12_22_100001_add_single_pieces.php; backend/tests/Feature/CapacityLimitTest.php; backend/tests/Feature/PiecesTest.php
 - **Source:** user (shop interview) · confidence high
 - **Confirmed:** 2026-12-21
 
 ## D-010 · The site sells standard products only, with a notes field
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** The catalog has cakes, prăjituri, tarts, eclairs and sărățele from the shop's standard menu, and single pieces (plan 20b), which take notes only. No candy bars, event cakes, deposits, or flavour or sponge choices. Every product takes free-text notes; a cake also takes a weight, a message, figurines and an optional reference photo. Next to the reference photo upload, the form says the cake may not look exactly like the photo, and that for a design closer to it the shop prefers to talk in person.
+- **Rule:** The catalog has cakes, prăjituri, tarts, eclairs and sărățele from the shop's standard menu, and single pieces, which take notes only. No candy bars, event cakes, deposits, or flavour or sponge choices. Every product takes free-text notes; a cake also takes a weight, a message, figurines and an optional reference photo. Next to the reference photo upload, the form says the cake may not look exactly like the photo, and that for a design closer to it the shop prefers to talk in person.
 - **Why:** INTERVIEW.md Q31: "Doar produsele standard, cu rulaj zilnic; candy bar-urile și torturile pentru evenimente mari se comandă în persoană sau la telefon"; Q32: "Poate doar un câmp de observații ar fi util [...] rețetele sunt standard"; Q3: "Fara avans"; Q6: "Se poate adauga si un mesaj personalizat, eventual diverse figurine pentru copii"; Q34: "Da, însă nu putem promite că torturile vor arăta ca în poză, de aceea preferăm mai degrabă o discuție față în față".
 - **Rejected:** Configurable sponge, cream and colours (the brief's example, not this shop).
-- **Evidence:** Q-017 (sărățele and single pieces: the user, 2026-12-21); user decision 2026-12-09; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
+- **Evidence:** Q-017 (sărățele and single pieces: the user, 2026-12-21); user decision 2026-12-09; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; backend/app/Services/OrderPricing.php; backend/tests/Feature/PiecesTest.php
 - **Source:** user (shop interview) · confidence high
 - **Confirmed:** 2026-12-21
 
@@ -161,15 +161,14 @@
 - **Source:** user (shop interview) · confidence high
 - **Confirmed:** 2026-12-09
 
-## D-012 · Prices per 100 g, shown as an estimate; figurines or a special design 35 lei; message free
+## D-012 · Prices per 100 g, shown as an estimate, or per piece, exact; figurines or a special design 35 lei; message free
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Every product is priced per 100 g. A cake is ordered at any weight from 1.5 to 4 kg, in 100 g steps. The server computes the estimate from the price, weight and extras; the customer sees that the final price is set at delivery by the real weight and may vary slightly. The message is free; figurines or a special design on a regular cake cost 35 lei. Event cakes are not sold online (D-010).
-- **Why:** INTERVIEW.md Q7: "Pret per kilogram, si pe 100g se poate calcula. Personalizarea tortului costa 35 de lei"; Q6: "dimensiunea minima fiind de 1.5kg"; Q18: "maxim 4 kg"; Q26: "E o estimare; clientul e avertizat că prețul poate varia ușor la livrare"; Q27: "Un mesaj simplu e gratuit, figurinele sau un design special costă în plus". The user (2026-12-09): a special design on a regular cake costs 35 lei; only event cakes are separate.
+- **Rule:** Every product is priced per 100 g, except single pieces, priced per piece: 1 to 300 pieces a line, and their price is exact, not an estimate, since nothing is weighed. A cake is ordered at any weight from 1.5 to 4 kg, in 100 g steps. The server computes the estimate from the price, weight and extras; the customer sees that the final price is set at delivery by the real weight and may vary slightly. The message is free; figurines or a special design on a regular cake cost 35 lei. Event cakes are not sold online (D-010).
+- **Why:** INTERVIEW.md Q7: "Pret per kilogram, si pe 100g se poate calcula. Personalizarea tortului costa 35 de lei"; Q6: "dimensiunea minima fiind de 1.5kg"; Q18: "maxim 4 kg"; Q26: "E o estimare; clientul e avertizat că prețul poate varia ușor la livrare"; Q27: "Un mesaj simplu e gratuit, figurinele sau un design special costă în plus". The user (2026-12-09): a special design on a regular cake costs 35 lei; only event cakes are separate. MENU.md prices the single pieces per piece ("18 lei/bucată"); the user approved plan 20b, with an exact total on the piece page, on 2026-12-21.
 - **Rejected:** A fixed price per size.
-- **Evidence:** Q-015, Q-022; user decision 2026-12-09; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
+- **Evidence:** Q-015, Q-022, Q-017; user decision 2026-12-09; plan 20b (2026-12-21); backend/app/Services/OrderPricing.php; backend/tests/Feature/PiecesTest.php; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-09
 
 ## D-013 · Customer notifications by email
 - **Status:** approved
@@ -418,15 +417,15 @@
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-21
 
-## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight
+## D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight; a piece has a price per piece
 - **Status:** approved
 - **Date:** 2026-12-16
-- **Rule:** The owner adds, edits, hides and shows products; a product is never deleted. Its category is chosen when it is added and cannot be changed later: a product in the wrong category is hidden and added again. A box product must have a box weight; a cake has none. A new product goes on sale at once unless the owner unticks "Se vinde pe site", and appears last in its category. Only the owner edits the menu, not the confectioner. Technical limits, not shop rules: name 120 characters, description 1000, price up to 9999.99 lei per 100 g, box weight up to 100 kg.
-- **Why:** Orders keep pointing at their products. Capacity is counted through the product's current category, so moving a product would change the load of days already booked. A box is priced by its weight (D-032). The user approved plan 7 with these answers on 2026-12-16.
+- **Rule:** The owner adds, edits, hides and shows products; a product is never deleted. Its category is chosen when it is added and cannot be changed later: a product in the wrong category is hidden and added again. A box product must have a box weight; a cake and a single piece have none. A single piece has a price per piece instead of one per 100 g; a piece's weight goes in its description. A new product goes on sale at once unless the owner unticks "Se vinde pe site", and appears last in its category. Only the owner edits the menu, not the confectioner. Technical limits, not shop rules: name 120 characters, description 1000, price up to 9999.99 lei per 100 g or per piece, box weight up to 100 kg.
+- **Why:** Orders keep pointing at their products. Capacity is counted through the product's current category, so moving a product would change the load of days already booked. A box is priced by its weight (D-032). The user approved plan 7 with these answers on 2026-12-16, and single pieces, with their weight in the description, with plan 20b on 2026-12-21.
 - **Rejected:** deleting products; moving a product to another category.
-- **Evidence:** user decision 2026-12-16 (plan 7); backend/app/Services/Feasibility.php (load); backend/database/migrations/2026_12_11_100002_create_products_table.php; backend/app/Http/Controllers/MenuController.php; backend/tests/Feature/MenuTest.php; frontend/src/pages/Products.tsx
+- **Evidence:** user decision 2026-12-16 (plan 7); plan 20b (2026-12-21); backend/tests/Feature/PiecesTest.php; backend/app/Services/Feasibility.php (load); backend/database/migrations/2026_12_11_100002_create_products_table.php; backend/app/Http/Controllers/MenuController.php; backend/tests/Feature/MenuTest.php; frontend/src/pages/Products.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-21
 
 ## D-039 · Product photos are public files in a Docker volume, served by Caddy
 - **Status:** approved

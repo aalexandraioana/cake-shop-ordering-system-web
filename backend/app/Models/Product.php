@@ -10,8 +10,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
 
-/** A product from the shop's menu, priced in lei per 100 g (D-012); texts in Romanian (D-030). */
-#[Fillable(['category_id', 'name', 'description', 'price_per_100g', 'box_weight_g', 'photo_path', 'active', 'position'])]
+/** A product from the shop's menu, priced in lei per 100 g (D-012) or, a single piece, per piece; texts in Romanian (D-030). */
+#[Fillable(['category_id', 'name', 'description', 'price_per_100g', 'price_per_piece', 'box_weight_g', 'photo_path', 'active', 'position'])]
 class Product extends Model
 {
     /** @use HasFactory<ProductFactory> */
@@ -19,7 +19,7 @@ class Product extends Model
 
     protected function casts(): array
     {
-        return ['price_per_100g' => 'decimal:2', 'box_weight_g' => 'integer', 'active' => 'boolean'];
+        return ['price_per_100g' => 'decimal:2', 'price_per_piece' => 'decimal:2', 'box_weight_g' => 'integer', 'active' => 'boolean'];
     }
 
     public function category(): BelongsTo
@@ -48,6 +48,7 @@ class Product extends Model
             'name' => $this->name,
             'description' => $this->description,
             'price_per_100g' => $this->price_per_100g,
+            'price_per_piece' => $this->price_per_piece,
             'box_weight_g' => $this->box_weight_g,
             'photo_url' => $this->photo_path === null ? null : Storage::disk('public')->url($this->photo_path),
         ];

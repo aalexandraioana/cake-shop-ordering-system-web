@@ -28,6 +28,29 @@ export function boxesKey(n: number): MessageKey {
   return n % 100 >= 1 && n % 100 <= 19 ? 'product.boxes_few' : 'product.boxes_many'
 }
 
+/** Pieces of one line: the day's limit for all of them (D-009), as on the server. */
+export const MAX_PIECES = 300
+
+/** A whole number of pieces from 1 to 300, as typed. */
+export const piecesOk = (text: string) => /^\d{1,3}$/.test(text) && Number(text) >= 1 && Number(text) <= MAX_PIECES
+
+/** Romanian: 1 bucată, 2-19 bucăți, 20 de bucăți. */
+export function piecesKey(n: number): MessageKey {
+  if (n === 1) return 'product.piece_one'
+  return n % 100 >= 1 && n % 100 <= 19 ? 'product.pieces_few' : 'product.pieces_many'
+}
+
+/** The word after a number of pieces typed in a field: bucată, bucăți, de bucăți. */
+export function pieceWordKey(n: number): MessageKey {
+  if (n === 1) return 'product.piece_word_one'
+  return n % 100 >= 1 && n % 100 <= 19 ? 'product.piece_word_few' : 'product.piece_word_many'
+}
+
+/** A product's price and how it reads: per piece for a single piece (plan 20b), otherwise per 100 g. */
+export function priceOf(p: { price_per_100g: string | null; price_per_piece?: string | null }): [MessageKey, string] {
+  return typeof p.price_per_piece === 'string' ? ['catalog.per_piece', p.price_per_piece] : ['catalog.per_100g', p.price_per_100g ?? '0.00']
+}
+
 /** Romanian: 1 produs, 2-19 produse, 20 de produse (the numbers ending in 01-19 take no "de"). */
 export function productsKey(n: number): MessageKey {
   if (n === 1) return 'products.count_one'

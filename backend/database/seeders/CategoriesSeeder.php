@@ -19,6 +19,8 @@ class CategoriesSeeder extends Seeder
             'tarte' => ['unit' => 'box', 'default_capacity' => 50],
             'eclere' => ['unit' => 'box', 'default_capacity' => 50],
             'saratele' => ['unit' => 'box', 'default_capacity' => 50],
+            // Single pieces, all products together (plan 20b).
+            'bucata' => ['unit' => 'piece', 'default_capacity' => 300],
         ];
 
         $position = 1;

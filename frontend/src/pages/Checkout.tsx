@@ -21,7 +21,8 @@ import { useBasket, type BasketItem } from '../basket'
 import { formatDay, locale } from '../dates'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { bani, boxesKey, formatBani, formatKg, formatLei } from '../money'
+import { bani, boxesKey, formatBani, formatKg, formatLei, MAX_PIECES, piecesKey, piecesOk } from '../money'
+import { PieceCount } from '../PieceCount'
 import { readPhoto } from '../photos'
 import { resizePhoto } from '../resizePhoto'
 import { useReveal } from '../reveal'
@@ -71,8 +72,44 @@ interface Sending {
 /** A basket line as the server takes it (C-007): an empty text is no text. */
 function orderItem(line: BasketItem): OrderItem {
   const notes = line.notes?.trim() || null
+  if (line.pieces !== undefined) return { product_id: line.product_id, pieces: line.pieces, notes }
   if (line.boxes !== undefined) return { product_id: line.product_id, boxes: line.boxes, notes }
   return { product_id: line.product_id, weight_g: line.weight_g ?? 0, figurines: line.figurines ?? false, message: line.message?.trim() || null, notes }
+}
+
+/** How a line is ordered: by weight, by the box or by the piece. */
+function unitOf(line: BasketItem): Product['unit'] {
+  return line.pieces !== undefined ? 'piece' : line.boxes !== undefined ? 'box' : 'cake'
+}
+
+/** The number of pieces of a line, typed or stepped. A possible number counts at once, so Enter sends it; one that is
+ * not possible is brought into 1 to 300 when the field is left, as in the mock. */
+function LinePieces({ id, name, pieces, onPieces }: { id: string; name: string; pieces: number; onPieces: (pieces: number) => void }) {
+  const { t } = useT()
+  const [text, setText] = useState(String(pieces))
+  // Changed elsewhere (another tab, the order loaded again): shown here, without remounting the buttons.
+  const [shown, setShown] = useState(pieces)
+  if (pieces !== shown) {
+    setShown(pieces)
+    if (Number(text) !== pieces) setText(String(pieces))
+  }
+  return (
+    <PieceCount
+      id={id}
+      text={text}
+      label={t('product.pieces_of', { name })}
+      onText={(next) => {
+        setText(next)
+        if (piecesOk(next) && Number(next) !== pieces) onPieces(Number(next))
+      }}
+      onBlur={() => {
+        if (piecesOk(text)) return
+        const fixed = Math.min(MAX_PIECES, Math.max(1, parseInt(text, 10) || 1))
+        setText(String(fixed))
+        if (fixed !== pieces) onPieces(fixed)
+      }}
+    />
+  )
 }
 
 /** The same line in an order being changed: which one it was, and what happens to its photo (C-007). */
@@ -305,7 +342,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   const productOf = (line: BasketItem) => {
     const product = products.get(line.product_id)
     // A line whose product changed unit is not on sale as it was chosen.
-    return product && (product.unit === 'box') === (line.boxes !== undefined) ? product : undefined
+    return product && product.unit === unitOf(line) ? product : undefined
   }
   // Left as it was ordered, a product no longer sold stays, at its price (D-018).
   const kept = (line: BasketItem) => !productOf(line) && untouched(line)
@@ -681,9 +718,13 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
                 const stays = !gone.has(line.key) && kept(line)
                 const boxesText = line.boxes !== undefined ? t(boxesKey(line.boxes), { n: String(line.boxes) }) : ''
                 const options =
-                  line.boxes !== undefined
+                  line.pieces !== undefined
                     ? product
-                      ? `${t('catalog.per_100g', { price: formatLei(priced?.[i]?.price_per_100g ?? product.price_per_100g, lang) })} · ${t('products.box', { n: String(product.box_weight_g) })}`
+                      ? t('catalog.per_piece', { price: formatLei(priced?.[i]?.price_per_piece ?? product.price_per_piece ?? '0.00', lang) })
+                      : t(piecesKey(line.pieces), { n: String(line.pieces) })
+                    : line.boxes !== undefined
+                    ? product
+                      ? `${t('catalog.per_100g', { price: formatLei(priced?.[i]?.price_per_100g ?? product.price_per_100g ?? '0.00', lang) })} · ${t('products.box', { n: String(product.box_weight_g) })}`
                       : boxesText
                     : [
                         formatKg(line.weight_g ?? 0, lang),
@@ -714,7 +755,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
                       </p>
                     )}
                     <div className="acts">
-                      {product && line.boxes === undefined && (
+                      {product && unitOf(line) === 'cake' && (
                         <Link className="label" inert={locked} id={`edit-${line.key}`} to={`/catalog/${line.product_id}?linie=${line.key}`}>
                           {t('checkout.edit')}
                         </Link>
@@ -730,6 +771,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
                           </button>
                         </div>
                       )}
+                      {product && line.pieces !== undefined && <LinePieces id={`pieces-${line.key}`} name={product.name} pieces={line.pieces} onPieces={(pieces) => update(line.key, { pieces })} />}
                       <button type="button" className="linkish label" onClick={() => remove(line.key)}>
                         {t('checkout.remove')}
                       </button>
@@ -911,6 +953,14 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
               const name = product?.name ?? (!gone.has(line.key) && kept(line) ? line.saved?.name : undefined)
               if (name === undefined) return null
               const est = priced?.[i]
+              if (line.pieces !== undefined) {
+                return [
+                  <dt key={`${line.key}-t`}>
+                    <span lang="ro">{name}</span>, {t(piecesKey(line.pieces), { n: String(line.pieces) })}
+                  </dt>,
+                  <dd key={`${line.key}-d`}>{est ? money(bani(est.estimate)) : '— lei'}</dd>,
+                ]
+              }
               if (line.boxes !== undefined) {
                 return [
                   <dt key={`${line.key}-t`}>{t('product.line_box', { name, boxes: t(boxesKey(line.boxes), { n: String(line.boxes) }) })}</dt>,

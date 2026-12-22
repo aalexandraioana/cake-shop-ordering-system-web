@@ -77,6 +77,7 @@ class MyOrdersController extends Controller
                 'name' => $item->product->name,
                 'weight_g' => $item->weight_g,
                 'boxes' => $item->boxes,
+                'pieces' => $item->pieces,
                 'message' => $item->message,
                 'figurines' => $item->figurines,
                 'notes' => $item->notes,

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * The owner's menu: every product, hidden ones too, with its price and photo (contract C-004). A product is
  * hidden, never deleted, because orders point at it, and its category is fixed, because capacity is counted
- * through it (D-038). Orders keep the price they were placed at (order_items.price_per_100g).
+ * through it (D-038). Orders keep the price they were placed at (order_items.price_per_100g or price_per_piece).
  */
 class MenuController extends Controller
 {
@@ -26,10 +26,17 @@ class MenuController extends Controller
         'category.missing' => 'fixed',
         'price_per_100g.regex' => 'price',
         'price_per_100g.not_regex' => 'price',
+        'price_per_100g.prohibited' => 'price',
+        'price_per_100g.string' => 'price',
+        'price_per_piece.regex' => 'price',
+        'price_per_piece.not_regex' => 'price',
+        'price_per_piece.prohibited' => 'price',
+        'price_per_piece.string' => 'price',
         'box_weight_g.regex' => 'box_weight',
         'box_weight_g.integer' => 'box_weight',
         'box_weight_g.between' => 'box_weight',
         'box_weight_g.prohibited' => 'box_weight',
+        'box_weight_g.string' => 'box_weight',
         // "uploaded" fails when the file is over PHP's own limit, 2 MB as well.
         'photo.uploaded' => 'photo_size',
         'photo.max' => 'photo_size',
@@ -94,21 +101,28 @@ class MenuController extends Controller
      */
     private function fields(Request $request, Category $category): array
     {
+        // Lei as a string with a point, up to 9999.99, more than 0: per 100 g, or per piece for a single piece.
+        $price = ['bail', 'required', 'regex:/\A\d{1,4}(\.\d{1,2})?\z/', 'not_regex:/\A0+(\.0+)?\z/'];
+        $piece = $category->unit === CategoryUnit::Piece;
+        $box = $category->unit === CategoryUnit::Box;
+        // A field this kind of product must not have: null or left out. "prohibited" alone lets an empty list through.
+        $none = ['nullable', 'prohibited', 'string'];
         $data = $request->validate([
             'name' => ['bail', 'required', 'string', 'max:120'],
             'description' => ['bail', 'nullable', 'string', 'max:1000'],
-            // Lei as a string with a point, up to 9999.99, more than 0.
-            'price_per_100g' => ['bail', 'required', 'regex:/\A\d{1,4}(\.\d{1,2})?\z/', 'not_regex:/\A0+(\.0+)?\z/'],
+            'price_per_100g' => $piece ? $none : $price,
+            'price_per_piece' => $piece ? $price : $none,
             // A box is priced by its weight (D-032); a cake has none. "integer" alone takes true for 1.
-            'box_weight_g' => $category->unit === CategoryUnit::Box ? ['bail', 'required', 'regex:/\A\d+\z/', 'integer', 'between:1,100000'] : ['prohibited'],
+            'box_weight_g' => $box ? ['bail', 'required', 'regex:/\A\d+\z/', 'integer', 'between:1,100000'] : $none,
             'active' => ['bail', 'required', 'boolean'],
         ], self::ERROR_CODES);
 
         return [
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            'price_per_100g' => $data['price_per_100g'],
-            'box_weight_g' => $data['box_weight_g'] ?? null,
+            'price_per_100g' => $piece ? null : $data['price_per_100g'],
+            'price_per_piece' => $piece ? $data['price_per_piece'] : null,
+            'box_weight_g' => $box ? $data['box_weight_g'] : null,
             'active' => $data['active'],
         ];
     }
