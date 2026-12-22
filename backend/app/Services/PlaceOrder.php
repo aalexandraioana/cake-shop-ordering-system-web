@@ -84,7 +84,7 @@ class PlaceOrder
                     return $already;
                 }
 
-                $this->feasibility->check($date, $fulfilment, $priced['units']);
+                $this->feasibility->check($date, $fulfilment, $priced['units'], point: $place === null ? null : [$place->lat, $place->lng]);
 
                 $placed = new Order($order);
                 $placed->forceFill([

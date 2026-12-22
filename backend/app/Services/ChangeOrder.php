@@ -8,6 +8,7 @@ use App\Exceptions\InvalidOrderItem;
 use App\Exceptions\OrderNotFeasible;
 use App\Mail\OrderEmail;
 use App\Models\CalendarDay;
+use App\Models\Geocode;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
@@ -141,11 +142,13 @@ class ChangeOrder
     {
         $quote = $this->quote($order, $items, array_keys($paths));
         $otherDay = $date !== $order->fulfilment_date->toDateString();
-        if ($quote['changed'] || $fulfilment !== $order->fulfilment || $otherDay) {
-            $this->feasibility->check($date, $fulfilment, $quote['units'], $order->id);
+        $delivery = $fulfilment === Fulfilment::Delivery;
+        $street = $delivery ? Geocode::query()->find($geocode ?? $order->geocode_id) : null;
+        // A new street changes the day's route (plan 15).
+        if ($quote['changed'] || $fulfilment !== $order->fulfilment || $otherDay || ($delivery && $geocode !== null && $geocode !== $order->geocode_id)) {
+            $this->feasibility->check($date, $fulfilment, $quote['units'], $order->id, $street === null ? null : [$street->lat, $street->lng]);
         }
 
-        $delivery = $fulfilment === Fulfilment::Delivery;
         $order->forceFill([
             'fulfilment' => $fulfilment,
             'fulfilment_date' => $date,
