@@ -253,6 +253,21 @@ class OrderEmailsTest extends TestCase
         $this->assertSame('ro', $mail->locale);
     }
 
+    public function test_the_plain_text_shows_what_was_typed_not_html_entities(): void
+    {
+        $this->me->forceFill(['name' => 'Ana & Ion'])->save();
+        $order = $this->placed([$this->cakeItem($this->cake, 2000, ['message' => "Pentru Ion's \"zi\" <3"])]);
+
+        $mail = new OrderEmail($order, 'confirmed');
+
+        $mail->assertSeeInText('Bună, Ana & Ion!', false);
+        $mail->assertSeeInText("mesaj: „Pentru Ion's \"zi\" <3”", false);
+        $mail->assertDontSeeInText('&amp;', false);
+        // The HTML version still escapes it.
+        $mail->assertSeeInHtml('Ana &amp; Ion', false);
+        $mail->assertDontSeeInHtml('<3', false);
+    }
+
     public function test_a_failed_send_is_tried_again_over_twenty_minutes_and_a_gone_order_is_dropped(): void
     {
         $mail = new OrderEmail($this->placed([$this->cakeItem($this->cake, 2000)]), 'confirmed');
