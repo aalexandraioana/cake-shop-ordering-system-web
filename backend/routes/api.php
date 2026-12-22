@@ -3,6 +3,7 @@
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MyOrdersController;
@@ -23,7 +24,12 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:verify-resend');
 });
+
+// The link in the confirmation email (D-021, C-002), sent back by the app's /confirmare-email; the signature is the proof.
+Route::post('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->where(['id' => '[0-9]{1,18}', 'hash' => '[0-9a-f]{40}'])->middleware('throttle:verify-link')->name('verification.verify');
 
 // A customer's delivery address (C-005); POST, so that addresses stay out of URLs and access logs.
 Route::post('/address-check', [AddressController::class, 'check'])->middleware(['auth:sanctum', 'role:customer', 'throttle:address']);
@@ -33,10 +39,13 @@ Route::middleware(['auth:sanctum', 'role:customer'])->prefix('orders')->group(fu
     Route::get('/', [MyOrdersController::class, 'index'])->middleware('throttle:my-orders');
     Route::get('/{id}', [MyOrdersController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware('throttle:my-orders');
     // POST, not PUT: PHP reads uploaded photos only from a POST.
-    Route::post('/{id}', [OrderController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware('throttle:order');
-    Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
-    Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
-    Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');
+    // Ordering needs a confirmed email address (D-021); the list and one order can still be read.
+    Route::middleware('email-confirmed')->group(function () {
+        Route::post('/{id}', [OrderController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware('throttle:order');
+        Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
+        Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
+        Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');
+    });
 });
 
 // The production board (C-008), for the confectioner and the owner (D-014).

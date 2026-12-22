@@ -56,5 +56,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('order', function (Request $request) {
             return Limit::perMinute(5)->by($request->user()->id);
         });
+
+        // D-021: a confirmation link at most once a minute and 5 times a day per customer, so it cannot flood anyone.
+        RateLimiter::for('verify-resend', function (Request $request) {
+            return [Limit::perMinute(1)->by('minute|'.$request->user()->id), Limit::perDay(5)->by('day|'.$request->user()->id)];
+        });
+        // The link itself: 10 tries a minute per IP.
+        RateLimiter::for('verify-link', function (Request $request) {
+            return Limit::perMinute(10)->by($request->ip());
+        });
     }
 }

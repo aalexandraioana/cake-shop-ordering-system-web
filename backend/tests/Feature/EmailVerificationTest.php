@@ -152,6 +152,7 @@ class EmailVerificationTest extends TestCase
     {
         $this->signUp()->assertCreated();
         $this->postJson($this->lastLink())->assertNoContent();
+        $this->app['auth']->forgetGuards(); // as the next request does: the user is read again
 
         $this->getJson('/api/me')->assertJsonPath('email_verified', true);
         $this->sendOrder($this->orderBody())->assertCreated();
@@ -223,6 +224,7 @@ class EmailVerificationTest extends TestCase
             'cineva și-a făcut cont cu această adresă'], false);
         $mail->assertSeeInHtml(e($mail->link()), false);
         $mail->assertSeeInText($mail->link(), false);
-        $this->assertStringNotContainsString('ana@example.test', serialize($mail));
+        // As queued, before anything renders it: only the user's id.
+        $this->assertStringNotContainsString('ana@example.test', serialize(new VerifyEmail(User::sole())));
     }
 }

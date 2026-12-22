@@ -49,6 +49,8 @@ class AuthController extends Controller
         $user = new User(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
         // Every sign-up is a customer; the role never comes from the input.
         $user->forceFill(['role' => Role::Customer])->save();
+        // D-021: the address is confirmed with a link before the customer can order.
+        $user->sendEmailVerificationNotification();
 
         Auth::guard('web')->login($user);
         // New session id after sign-up, as after login: prevents session fixation.
@@ -109,6 +111,7 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role->value,
+            'email_verified' => $user->hasVerifiedEmail(),
         ];
     }
 }
