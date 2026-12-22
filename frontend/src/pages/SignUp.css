@@ -4,3 +4,11 @@
 .signup .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary); }
 .signup .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
 .signup .field-hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+
+/* Plan 10b (D-021), from the mock's states sent, sent-again, limit, confirmed, expired: after sign-up and /confirmare-email. */
+.signup .sent { display: grid; gap: var(--space-5); justify-items: center; }
+.signup .sent .to { font: italic var(--text-lg) var(--font-display); color: var(--color-text); overflow-wrap: anywhere; }
+.signup .sent .steps { color: var(--color-text-muted); font-size: var(--text-lg); }
+.signup .sent .btn { width: 100%; }
+.resend-status { min-height: 1.5em; color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.resend-status.err { color: var(--color-error); }

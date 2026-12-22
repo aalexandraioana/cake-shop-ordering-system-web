@@ -50,10 +50,10 @@ export function mockFetch(routes: Record<string, Handler>) {
   return fetchMock
 }
 
-export const owner = { id: 1, name: 'Ana', email: 'owner@cake.test', role: 'owner' as const }
-export const customer = { id: 2, name: 'Ioana', email: 'customer@cake.test', role: 'customer' as const }
-export const confectioner = { id: 3, name: 'Mihai', email: 'confectioner@cake.test', role: 'confectioner' as const }
-export const courier = { id: 4, name: 'Radu', email: 'courier@cake.test', role: 'courier' as const }
+export const owner = { id: 1, name: 'Ana', email: 'owner@cake.test', role: 'owner' as const, email_verified: true }
+export const customer = { id: 2, name: 'Ioana', email: 'customer@cake.test', role: 'customer' as const, email_verified: true }
+export const confectioner = { id: 3, name: 'Mihai', email: 'confectioner@cake.test', role: 'confectioner' as const, email_verified: true }
+export const courier = { id: 4, name: 'Radu', email: 'courier@cake.test', role: 'courier' as const, email_verified: true }
 
 // Catalog fixtures (C-003): test products only; the real menu comes from the shop (Q-017).
 export const cakeProduct = {
