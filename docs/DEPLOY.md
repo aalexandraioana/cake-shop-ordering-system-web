@@ -181,6 +181,8 @@ orders are placed as usual and their emails fail in the worker (Troubleshooting)
 3. In Brevo: **Senders, domains & dedicated IPs → Senders → Add a sender**: name `Cofetăria Doi Frați`, the address from
    step 1. Open that inbox and confirm with the code or link Brevo sends.
 4. In Brevo: **SMTP & API → SMTP → Generate a new SMTP key**. Copy the key (shown once) and the **Login** on that page.
+   In Brevo's settings for transactional email, turn **open and click tracking off**: otherwise Brevo rewrites the
+   links to its own domain and follows customers' clicks.
 5. On the VM, `nano /opt/cake/.env` and fill in (the rest of the `MAIL_*` lines are already right):
 
 | Variable | Value |
@@ -190,9 +192,14 @@ orders are placed as usual and their emails fail in the worker (Troubleshooting)
 | `MAIL_FROM_ADDRESS` | the address from step 1 |
 
    A server `.env` made before plan 10 has no `MAIL_*` lines: copy all of them from `.env.production.example`.
+   Also check `APP_URL` is `https://<APP_DOMAIN>`: the emails' links are built from it, and the stack will not start without it.
 6. Restart so the containers read it: `cd /opt/cake && docker compose -f docker-compose.prod.yml up -d`.
 7. Check: on the live site, sign up with an address you can read, place an order, and look for
-   "Comanda nr. … e confirmată" (also in Spam). Then cancel it, for the second email.
+   "Comanda nr. … e confirmată" (also in Spam). Check the **From** address that arrived is the one from step 1: Brevo may
+   rewrite a free-mail sender. Then cancel it, for the second email.
+
+Replies go to the project's inbox (step 1); the emails ask customers not to reply. Read it now and then, or forward it
+to the shop.
 
 Without our own domain Brevo cannot sign emails for the sender's domain, so some may land in Spam; a free address
 (such as Gmail) as the sender makes that more likely.
