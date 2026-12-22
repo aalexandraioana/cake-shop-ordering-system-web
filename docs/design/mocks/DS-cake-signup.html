@@ -118,7 +118,7 @@
     replace(`<p class="steps">Ți-am trimis un email la</p><p class="to">ana.popescu@exemplu.ro</p>
       <p class="steps">Apasă butonul „Confirmă adresa” din el ca să poți trimite comenzi. Linkul e valabil 24 de ore. Dacă nu-l găsești, uită-te și în Spam.</p>
       <p class="steps">Până atunci poți răsfoi catalogul și pune produse în comandă.</p>
-      ${st === 'sent-again' ? resend('Ți-am trimis încă un email. Poți cere altul peste un minut.') : st === 'limit' ? resend('Ai cerut deja 5 emailuri azi. Încearcă mâine.', true) : resend()}
+      ${st === 'sent-again' ? resend('Ți-am trimis încă un email. Poți cere altul peste un minut.') : st === 'limit' ? resend('Azi nu-ți mai putem trimite alt email. Încearcă mâine.', true) : resend()}
       <a class="arrow-link" href="DS-cake-catalog.html">Vezi catalogul</a>`)
   }
   if (st === 'confirmed') {

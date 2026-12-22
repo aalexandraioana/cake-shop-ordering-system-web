@@ -142,7 +142,8 @@
     // Plan 10b (Q-029): no order yet; only the button that confirms the address.
     $('subject').textContent = 'Confirmă adresa de email'
     $('title').textContent = 'Confirmă adresa'
-    $('lead').textContent = 'Bună, Ana! Ți-ai făcut cont la Cofetăria Doi Frați. Apasă butonul de mai jos ca să confirmi că adresa e a ta; după aceea poți trimite comenzi.'
+    // No name here: whoever gives the address types it (review of PR #44).
+    $('lead').textContent = 'Bună! Ți-ai făcut cont la Cofetăria Doi Frați. Apasă butonul de mai jos ca să confirmi că adresa e a ta; după aceea poți trimite comenzi.'
     document.querySelectorAll('#where-row, #phone-row, #total-row').forEach(e => e.remove())
     $('when-label').closest('table').closest('tr').remove()
     $('items').closest('table').closest('tr').remove()
@@ -150,6 +151,10 @@
     $('until').remove()
     $('action').textContent = 'Confirmă adresa'
     $('action').href = '#confirmare-email'
+    const copy = document.createElement('p')
+    copy.style.cssText = 'margin:16px 0 0;font:15px/1.5 Georgia,serif;color:#5E6A5B;word-break:break-all;'
+    copy.textContent = 'Sau copiază linkul: https://cake-shop-ordering.swedencentral.cloudapp.azure.com/confirmare-email?id=…'
+    $('action').closest('table').after(copy)
     $('why').textContent = 'Primești acest email pentru că cineva și-a făcut cont cu această adresă la Cofetăria Doi Frați.'
   }
   if (state === 'cancelled') {
