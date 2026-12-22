@@ -92,7 +92,7 @@ class OrderEmailsTest extends TestCase
     {
         $request = (string) Str::uuid();
         $id = $this->sendOrder(['request_id' => $request])->assertCreated()->json('id');
-        $this->sendOrder(['request_id' => $request])->assertCreated();
+        $this->sendOrder(['request_id' => $request])->assertOk(); // the same order, answered again (C-007)
 
         $this->assertCount(1, $this->queued());
         Mail::assertQueued(OrderEmail::class, fn (OrderEmail $mail) => $mail->hasTo('ana@example.test') && $mail->kind === 'confirmed' && $mail->order->id === $id);

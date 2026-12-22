@@ -6,6 +6,7 @@ use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Exceptions\AddressLookupFailed;
 use App\Exceptions\OrderNotFeasible;
+use App\Mail\OrderEmail;
 use App\Models\CalendarDay;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -14,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use RuntimeException;
@@ -116,6 +118,9 @@ class PlaceOrder
 
         if (! $placed->wasRecentlyCreated) {
             Storage::disk('local')->delete($paths);
+        } else {
+            // A repeated request is the same order: it was written about once (D-013).
+            Mail::queue(new OrderEmail($placed, 'confirmed'));
         }
 
         return $placed;

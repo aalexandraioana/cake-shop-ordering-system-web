@@ -14,6 +14,7 @@ use App\Services\Feasibility;
 use App\Services\PlaceOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PlacesOrders;
@@ -31,6 +32,8 @@ class MyOrdersApiTest extends TestCase
         parent::setUp();
         $this->seedShop();
         $this->travelTo(self::TODAY);
+        // Emails are built by the worker on the live site, not in the request (plan 10).
+        Mail::fake();
         $this->me = $this->customer()->fresh();
     }
 
