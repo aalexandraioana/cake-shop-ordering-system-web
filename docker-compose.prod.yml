@@ -5,6 +5,9 @@ name: cake
 x-backend: &backend
   image: ${APP_IMAGE:-ghcr.io/aalexandraioana/cake-shop-ordering-system-web/backend}:${IMAGE_TAG:-latest}
   env_file: ${ENV_FILE:-.env}
+  environment:
+    # Links in emails are built from it (plan 10): never empty.
+    APP_URL: ${APP_URL:?set APP_URL in .env}
   depends_on:
     db:
       condition: service_healthy
@@ -43,7 +46,7 @@ services:
   # Background jobs and the scheduler run on the server (Lab 2, deploy rule 6).
   worker:
     <<: *backend
-    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--timeout=30", "--max-time=3600"]
 
   scheduler:
     <<: *backend

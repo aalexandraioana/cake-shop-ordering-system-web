@@ -56,7 +56,7 @@
       <tr><td style="padding:{{ $loop->first ? 12 : 6 }}px 16px {{ $item['options'] === '' && $loop->last ? 12 : 6 }}px;{{ $value }}" lang="ro">{{ $item['name'] }}</td>
           <td align="right" style="padding:{{ $loop->first ? 12 : 6 }}px 16px {{ $item['options'] === '' && $loop->last ? 12 : 6 }}px;font:italic 18px/1.4 Georgia,serif;color:#2A3329;white-space:nowrap;">{{ $item['price'] }}</td></tr>
       @if ($item['options'] !== '')
-      <tr><td colspan="2" style="padding:0 16px {{ $loop->last ? 12 : 6 }}px;font:italic 15px/1.4 Georgia,serif;color:#5E6A5B;">{{ $item['options'] }}</td></tr>
+      <tr><td colspan="2" style="padding:0 16px {{ $loop->last ? 12 : 6 }}px;font:italic 15px/1.4 Georgia,serif;color:#2A3329;">{{ $item['options'] }}</td></tr>
       @endif
       @endforeach
     </table>

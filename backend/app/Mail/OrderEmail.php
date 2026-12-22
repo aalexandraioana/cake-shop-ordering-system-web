@@ -24,12 +24,23 @@ class OrderEmail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
+    /** A short outage at Brevo is waited out: tried again after 1, 5 and 15 minutes. */
+    public int $tries = 4;
+
+    /** @var list<int> */
+    public array $backoff = [60, 300, 900];
+
+    /** An order that is gone has nobody to write to. */
+    public bool $deleteWhenMissingModels = true;
+
     /** D-026: where a pickup is collected. */
     public const SHOP = 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie';
 
     /** @param  'confirmed'|'changed'|'cancelled'  $kind */
     public function __construct(public Order $order, public string $kind)
     {
+        // Its products are read when it is sent; none travel with the job.
+        $this->order = $order->withoutRelations();
         $this->locale('ro');
         // Only an order that was saved is written about.
         $this->afterCommit();
