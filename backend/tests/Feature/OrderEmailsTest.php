@@ -253,6 +253,22 @@ class OrderEmailsTest extends TestCase
         $this->assertSame('ro', $mail->locale);
     }
 
+    public function test_a_failed_send_is_tried_again_over_twenty_minutes_and_a_gone_order_is_dropped(): void
+    {
+        $mail = new OrderEmail($this->placed([$this->cakeItem($this->cake, 2000)]), 'confirmed');
+
+        $this->assertSame(4, $mail->tries);
+        $this->assertSame([60, 300, 900], $mail->backoff);
+        $this->assertTrue($mail->deleteWhenMissingModels);
+        // Its products are read once, when it is sent; none travel with the job.
+        $this->assertStringNotContainsString('items', serialize($mail));
+    }
+
+    public function test_a_hanging_mail_server_is_given_up_on_after_ten_seconds(): void
+    {
+        $this->assertSame(10, config('mail.mailers.smtp.timeout'));
+    }
+
     public function test_the_sender_is_named_after_the_shop(): void
     {
         $this->assertSame('Cofetăria Doi Frați', config('mail.from.name'));
