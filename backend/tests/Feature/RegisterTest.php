@@ -43,6 +43,7 @@ class RegisterTest extends TestCase
             'name' => 'Ioana Pop',
             'email' => 'ioana@example.ro',
             'role' => 'customer',
+            'email_verified' => false,
         ]);
         $this->assertSame(Role::Customer, $user->role);
         $this->assertNotSame(self::PASSWORD, $user->getRawOriginal('password'));
