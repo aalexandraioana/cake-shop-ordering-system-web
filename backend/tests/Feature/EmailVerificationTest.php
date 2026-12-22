@@ -129,7 +129,7 @@ class EmailVerificationTest extends TestCase
 
     // --- before and after confirming ---
 
-    public function test_an_unconfirmed_customer_cannot_preview_place_change_or_cancel_and_no_order_email_is_queued(): void
+    public function test_an_unconfirmed_customer_sees_prices_and_days_but_cannot_place_change_or_cancel_and_no_order_email_is_queued(): void
     {
         $me = $this->unconfirmed();
         $order = $this->place('2027-01-14', [$this->cakeItem(Product::factory()->create(), 2000)]);
@@ -137,7 +137,8 @@ class EmailVerificationTest extends TestCase
         Mail::fake();
         $this->actingAs($me);
 
-        $this->postJson('/api/orders/preview', ['fulfilment' => 'pickup', 'items' => []])->assertForbidden()->assertJsonPath('message', 'unverified');
+        // The price and the free days, as in the mock (the user, 2026-12-22): nothing is saved or sent.
+        $this->postJson('/api/orders/preview', ['fulfilment' => 'pickup', 'items' => [$this->cakeItem(Product::factory()->create(), 2000)]])->assertOk();
         $this->sendOrder($this->orderBody())->assertForbidden()->assertJsonPath('message', 'unverified');
         $this->post("/api/orders/{$order->id}", ['order' => json_encode(['fulfilment' => 'pickup'])], ['Accept' => 'application/json'])->assertForbidden()->assertJsonPath('message', 'unverified');
         $this->postJson("/api/orders/{$order->id}/cancel")->assertForbidden()->assertJsonPath('message', 'unverified');

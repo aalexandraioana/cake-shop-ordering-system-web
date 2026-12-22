@@ -39,11 +39,12 @@ Route::middleware(['auth:sanctum', 'role:customer'])->prefix('orders')->group(fu
     Route::get('/', [MyOrdersController::class, 'index'])->middleware('throttle:my-orders');
     Route::get('/{id}', [MyOrdersController::class, 'show'])->where('id', '[0-9]{1,18}')->middleware('throttle:my-orders');
     // POST, not PUT: PHP reads uploaded photos only from a POST.
+    // The price and the free days need no confirmed address: nothing is saved or sent.
+    Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
     // Ordering needs a confirmed email address (D-021); the list and one order can still be read.
     Route::middleware('email-confirmed')->group(function () {
         Route::post('/{id}', [OrderController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware('throttle:order');
         Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
-        Route::post('/preview', [OrderController::class, 'preview'])->middleware('throttle:order-preview');
         Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');
     });
 });
