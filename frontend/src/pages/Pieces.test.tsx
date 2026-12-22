@@ -228,6 +228,18 @@ describe('Single pieces elsewhere', () => {
     expect((await screen.findByText('Cannoli cu fistic')).parentElement).toHaveTextContent('Cannoli cu fistic, 6 bucăți')
   })
 
+  it('"Comenzile mele" shows an order of pieces only at its exact total, and keeps a mixed one an estimate (Q-028)', async () => {
+    const piecesLine = { name: 'Cannoli cu fistic', weight_g: null, boxes: null, pieces: 6, message: null, figurines: false, notes: null, photo: false, estimate: '41.40' }
+    const cakeLine = { name: 'Tort de test', weight_g: 2000, boxes: null, pieces: null, message: null, figurines: false, notes: null, photo: false, estimate: '250.00' }
+    const order = { status: 'confirmed', fulfilment: 'pickup', fulfilment_date: '2026-12-24', from: '10:00', to: '18:00', pickup_until: '18:00', address: null, phone: '0722 000 000', recipient_name: null, finished: false, can_change: false, change_until: '2026-12-22' }
+    mockFetch({ 'GET /api/orders': () => json(200, { orders: [{ ...order, id: 127, estimate: '41.40', items: [piecesLine] }, { ...order, id: 128, estimate: '291.40', items: [cakeLine, piecesLine] }] }) })
+    renderAt('/comenzile-mele', <MyOrders />)
+    const only = (await screen.findByText('41,40 lei', { selector: 'dd.total' })).closest('dl')!
+    expect(within(only).getByText(ro['product.total_piece'])).toBeInTheDocument()
+    expect(screen.getByText('≈ 291,40 lei', { selector: 'dd.total' })).toBeInTheDocument()
+    expect(screen.getAllByText(/≈/)).toHaveLength(1)
+  })
+
   it('the board shows the limit for pieces and what to make', async () => {
     const item = { id: 31, category: 'bucata' as const, name: 'Cannoli cu fistic', weight_g: null, boxes: null, pieces: 6, message: null, figurines: false, notes: null, photo_url: null, version: 'v-31', done: { product: false, message: false, figurines: false } }
     const order: BoardOrder = { id: 42, fulfilment: 'pickup', from: '10:00', to: '18:00', zone: null, items: [item] }

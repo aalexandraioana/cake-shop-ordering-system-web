@@ -403,6 +403,52 @@ describe('Checkout, sending (DS-cake-checkout)', () => {
     expect(basket()).toEqual([])
   })
 
+  // Plan 20c (Q-028): an order of pieces only has an exact price; any other order is an estimate.
+  const pieceProduct = { id: 21, category: 'bucata' as const, unit: 'piece' as const, name: 'Cannoli cu fistic', description: null, price_per_100g: null, price_per_piece: '6.90', box_weight_g: null, photo_url: null }
+  const pieceLine = { key: 'piece-1', product_id: 21, pieces: 6, notes: '' }
+  const withPieces = { catalog: () => json(200, catalogBody([...catalogBody().products, pieceProduct])), preview: (body: Sent) => {
+    const items = body.items.map((item) => ('pieces' in item ? { price_per_100g: null, price_per_piece: '6.90', extras: '0.00', estimate: '41.40' } : { price_per_100g: '12.50', price_per_piece: null, extras: '35.00', estimate: '285.00' }))
+    return json(200, { items, estimate: items.reduce((sum, i) => sum + Number(i.estimate), 0).toFixed(2), days: sampleDays(body.fulfilment) })
+  } }
+
+  it('shows an order of pieces only at its exact price: "Preț", "Total", no "≈", no sentence about the weight (Q-028)', async () => {
+    renderCheckout([pieceLine], withPieces)
+    expect(await screen.findByText('41,40 lei', { selector: 'dd.total' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: ro['product.estimate_piece'] })).toBeInTheDocument()
+    expect(screen.getByText(ro['product.total_piece'], { selector: 'dt.total' })).toBeInTheDocument()
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.note_exact'])).toBeInTheDocument()
+    expect(screen.queryByText(/greutatea reală/)).not.toBeInTheDocument()
+  })
+
+  it('keeps an order with a cake and pieces an estimate', async () => {
+    renderCheckout([cakeLine, pieceLine], withPieces)
+    expect(await screen.findByText('≈ 326,40 lei', { selector: 'dd.total' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: ro['checkout.estimate'] })).toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.total'], { selector: 'dt.total' })).toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.note'])).toBeInTheDocument()
+  })
+
+  it('confirms an order of pieces only at its exact price, for a delivery and a pickup (Q-028)', async () => {
+    renderCheckout([pieceLine], { ...withPieces, order: (order) => json(201, { ...placedAnswer(order), estimate: '41.40' }) })
+    const user = await fill()
+    await user.click(send())
+    await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(screen.getByText('41,40 lei')).toBeInTheDocument()
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
+    expect(screen.getByText(ro['product.total_piece'])).toBeInTheDocument()
+    expect(screen.getByText(ro['checkout.placed_note_delivery_exact'])).toBeInTheDocument()
+  })
+
+  it('confirms a pickup of pieces only with the short note (Q-028)', async () => {
+    renderCheckout([pieceLine], { ...withPieces, order: (order) => json(201, { ...placedAnswer(order), estimate: '41.40' }) })
+    const user = await fill('pickup')
+    await user.click(send())
+    await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
+    expect(screen.getByText(ro['checkout.placed_note_pickup_exact'])).toBeInTheDocument()
+    expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
+  })
+
   it('sends a pickup without an address and says where to come', async () => {
     const { orders } = renderCheckout([boxLine])
     const user = await fill('pickup')
