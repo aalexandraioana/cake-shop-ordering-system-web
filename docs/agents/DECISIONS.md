@@ -114,12 +114,12 @@
 ## D-007 · OpenStreetMap for addresses, maps and route distances
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Addresses are geocoded with OpenStreetMap's Nominatim, at most one request per second, and every result is cached so an address is never looked up twice. Route distances are estimated from the straight-line distance between points; no outside routing service. Maps (zone drawing, the courier's route) use OpenStreetMap tiles; the courier's "Navigate" opens the phone's map app.
-- **Why:** The user's choice: free, no account, no API key to keep secret, nothing billed. The brief allows estimated distances and asks for a geocoding cache; estimated distances keep the route heuristic testable offline.
+- **Rule:** Addresses are geocoded with OpenStreetMap's Nominatim, at most one request per second, and every result is cached so an address is never looked up twice. Route distances are estimated from the straight-line distance between points, multiplied by 1.3 for roads that are not straight; no outside routing service. Maps (zone drawing, the courier's route) use OpenStreetMap tiles; the courier's "Navigate" opens the phone's map app.
+- **Why:** The user's choice: free, no account, no API key to keep secret, nothing billed. The brief allows estimated distances and asks for a geocoding cache; estimated distances keep the route heuristic testable offline. The 1.3 road factor (the user, 2026-12-22, plan 15): the straight line alone makes routes look shorter than they are, and the route must keep every cake under 2 hours in the car (D-011).
 - **Rejected:** Google Maps Platform (billing account and a secret API key, though it finds Romanian addresses more reliably).
-- **Evidence:** user decision 2026-12-07; addresses: backend/app/Services/AddressLookup.php (C-006); maps and route distances: no code yet
+- **Evidence:** user decision 2026-12-07; road factor: user decision 2026-12-22; addresses: backend/app/Services/AddressLookup.php (C-006); maps and route distances: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-22
 
 ## D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - **Status:** approved
