@@ -278,3 +278,50 @@ Unealta: Claude Code (prompt liber) și GitHub Actions.
 Ce am cerut: după merge-ul PR #34, am întrebat dacă aplicația e deja live.
 Ce am primit: explicația că testul de pe GitHub picase pentru că un port era deja ocupat pe mașina lor, deci deploy-ul fusese sărit. Claude a rulat din nou jobul eșuat, iar aplicația a ajuns live.
 Ce am făcut cu ea: am verificat în loc să presupun că un merge înseamnă automat o versiune publicată. Eroarea nu venea din codul nostru, ci din mașina GitHub, deci rularea din nou era soluția potrivită.
+
+## 2026-12-21 · Meniul din MENU.md și parola proprietarului
+Unealta: Claude Code (prompt liber).
+Ce am cerut: am adăugat `MENU.md` cu catalogul cofetăriei, ca produsele să intre pe site.
+Ce am primit: primele 10 produse adăugate întâi pe site-ul local, apoi pe cel live. Ca să intre pe site-ul live drept proprietară, unealta avea nevoie de o parolă.
+Ce am făcut cu ea: am ales ca parola să stea în `.env`, nu în conversație sau în cod. Am întrebat unde se află fișierul pe server și am setat-o eu. Unealta o citește din `.env` și nu o afișează niciodată.
+
+## 2026-12-21 · Celelalte 8 produse și limitele de capacitate (Q-017)
+Unealta: Claude Code (prompt liber).
+Ce am cerut: lămurirea produselor rămase din `MENU.md`.
+Ce am primit: întrebări despre fiecare produs și o propunere de limite de capacitate.
+Ce am făcut cu ea: am răspuns la fiecare întrebare. Mini pavlova, choux, amandinele, cannoli și cake pops se vând la bucată, nu la cutie. Platoul de eclere se vinde la 100 g. Platoul asortat intră la Prăjituri. Sărățelele au categoria lor, cu prețul corectat la 16 lei/100 g. Cannoli devin patru produse, câte unul pentru fiecare umplutură. Nu există comandă minimă. Unealta înțelesese greșit limitele, așa că le-am explicat eu: maximum 20 de torturi, 50 de cutii de platouri și 50 de cutii de sărățele, fiecare categorie cu limita ei comună, plus 300 de bucăți în total. Limitele vin de la proprietar și nu era destul de clar ce deducții făcuse unealta, așa că am preferat să rectific încă o dată.
+
+## 2026-12-21 · Împărțirea planului 20
+Unealta: Claude Code (prompt liber).
+Ce am cerut: planul 20, pentru limitele comune și produsele noi.
+Ce am primit: planul împărțit în 20a (limitele comune și sărățelele) și 20b (produsele la bucată).
+Ce am făcut cu ea: am aprobat împărțirea, după ce am confirmat trei lucruri: secțiunea se numește „La bucată”, gramajul unei bucăți apare în descriere, iar la produsele la bucată clientul poate lăsa doar o notă.
+
+## 2026-12-21 · Planul 20a (PR #38, PR #39)
+Unealta: Claude Code (prompt liber) și GitHub Actions.
+Ce am cerut: implementarea planului 20a.
+Ce am primit: la PR #38 (MENU.md), un test a picat pentru că un port era ocupat pe mașina GitHub, aceeași cauză ca la PR #34. La a doua rulare a trecut. După merge-ul lui 20a, unealta a adăugat sărățelele pe site-ul live.
+Ce am făcut cu ea: am recunoscut eroarea de la PR #34. Nu venea din codul nostru, deci rularea din nou era suficientă.
+
+## 2026-12-21 · Mock-ul pentru produsele la bucată (20b)
+Unealta: Claude Code (prompt liber).
+Ce am cerut: mock-ul pentru 20b înainte de implementare.
+Ce am primit: mock-ul, cu câteva variante de ales.
+Ce am făcut cu ea: am aprobat patru alegeri: numărul de bucăți se poate scrie direct sau modifica cu butoane; pagina produsului arată un „Total” exact, fără „≈”; maximum 300 de bucăți pe un rând de comandă; introducerea paginii „Produse” spune „cu prețurile”. Am vrut un total exact aici pentru că prețurile acestor produse sunt pe bucată.
+
+## 2026-12-22 · Implementarea planului 20b
+Unealta: Claude Code (prompt liber).
+Ce am cerut: implementarea planului 20b după mock-ul aprobat.
+Ce am primit: codul și un raport despre felul în care a fost scris:
+- Testele de server au fost salvate înainte să fie văzute picând, pentru că mediul de test era oprit. Unealta a verificat după aceea că picau din motivul corect și mi-a spus.
+- În 10 teste existente au fost extinse verificările, pentru câmpurile noi aprobate. Unealta mi le-a listat.
+- Comparând capturile de ecran cu mock-ul, unealta a găsit „Estimat” acolo unde mock-ul spunea „Total” și a corectat.
+- În aceeași zi a apărut o alertă de securitate pentru league/commonmark, care ar fi făcut CI-ul roșu. Unealta a actualizat doar acel pachet.
+Ce am făcut cu ea: Am citit cele 10 teste schimbate și am fost de acord cu ordinea inversă la testele de server. La league/commonmark, m-a deranjat că s-a actualizat fără să fiu întrebată.
+
+## 2026-12-22 · Review înainte de merge (PR #40)
+Unealta: Claude Code (cei trei agenți de review: performanță, securitate, SEO & GEO).
+Ce am cerut: după deschiderea PR-ului, review înainte de merge.
+Ce am primit: doi dintre cei trei agenți au găsit, independent, aceeași eroare: dacă apăsai Enter la finalizarea comenzii, se trimitea numărul vechi de bucăți. Au mai găsit: focusul tastaturii se pierdea după + sau −; o notă „0” trecea pe un rând cu bucăți sau cu cutii; o listă goală trimisă drept preț dădea eroare de server (500), nu eroare de validare. A rămas și o întrebare deschisă pentru mine: o comandă doar cu bucăți să arate un total exact?
+Ce am făcut cu ea: am aprobat corecturile. Au fost scrise întâi testele, apoi codul, iar merge-ul s-a făcut cu CI verde. La întrebarea deschisă am fost de acord, iar ea a devenit Q-028. După merge, unealta a adăugat cele 8 produse la bucată pe site-ul live, iar eu am acceptat numele alese pentru cele patru cannoli. Faptul că doi agenți au găsit independent aceeași eroare mi-a demonstrat că problema era reală. 
+
