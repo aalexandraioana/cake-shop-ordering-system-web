@@ -103,6 +103,18 @@ describe('ConfirmEmail', () => {
     expect(screen.queryByRole('button', { name: ro['verify.resend'] })).not.toBeInTheDocument()
   })
 
+  // Review of PR #44: the result is announced, and the signed values leave the address bar.
+  it('announces the result once and takes the signed values out of the address bar', async () => {
+    mockFetch({ 'POST /api/email/verify/2/abc123?expires=1700000000&signature=s1g': () => new Response(null, { status: 204 }) })
+    renderAt(link, <ConfirmEmail signedIn onConfirmed={vi.fn()} />)
+
+    expect(screen.getAllByText(ro['verify.checking'])).toHaveLength(1)
+    const heading = await screen.findByRole('heading', { level: 1, name: ro['verify.ok_title'] })
+    expect(heading.closest('[aria-live="polite"]')).not.toBeNull()
+    expect(screen.getByText(ro['verify.ok_text']).closest('[aria-live="polite"]')).not.toBeNull()
+    expect(window.location.pathname + window.location.search).toBe('/confirmare-email')
+  })
+
   it('treats a link with missing values as expired, without asking the server', async () => {
     const fetchMock = mockFetch({})
     renderAt('/confirmare-email?id=2', <ConfirmEmail signedIn={false} onConfirmed={vi.fn()} />)
