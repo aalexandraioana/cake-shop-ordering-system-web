@@ -191,7 +191,7 @@ class SimultaneousOrdersTest extends TestCase
         $production = date('Y-m-d', strtotime("{$date} -1 day"));
         CalendarDay::query()->create(['date' => $production]);
         $zone = DeliveryZone::query()->create(['name' => 'Sibiu', 'polygons' => [[[[24, 45], [25, 45], [25, 46], [24, 46], [24, 45]]]]]);
-        Geocode::query()->create(['query' => 'strada de proba, sibiu', 'lat' => 45.5, 'lng' => 24.5, 'zone_id' => $zone->id]);
+        Geocode::query()->create(['query' => 'strada de proba, sibiu', 'lat' => 45.7973, 'lng' => 24.1519, 'zone_id' => $zone->id]);
         Order::factory()->count(9)->create(['fulfilment' => 'delivery', 'address' => 'Strada Exemplu 1', 'fulfilment_date' => $date, 'production_date' => $production]);
         $product = Product::factory()->create();
         $customers = User::factory()->count(2)->create();
