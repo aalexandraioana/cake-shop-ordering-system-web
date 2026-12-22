@@ -33,13 +33,15 @@ final class RoutePlanner
         $route = self::nearestFirst($stops);
 
         // 2-opt on a path with a fixed start: reverse a stretch while that shortens the drive.
+        $best = self::drive($route, $stops);
         do {
             $better = false;
             for ($i = 0; $i < count($route) - 1; $i++) {
                 for ($j = $i + 1; $j < count($route); $j++) {
                     $tried = [...array_slice($route, 0, $i), ...array_reverse(array_slice($route, $i, $j - $i + 1)), ...array_slice($route, $j + 1)];
-                    if (self::drive($tried, $stops) < self::drive($route, $stops) - 1e-9) {
-                        [$route, $better] = [$tried, true];
+                    $drive = self::drive($tried, $stops);
+                    if ($drive < $best - 1e-9) {
+                        [$route, $best, $better] = [$tried, $drive, true];
                     }
                 }
             }
@@ -94,7 +96,14 @@ final class RoutePlanner
         $at = self::SHOP;
         $route = [];
         while ($left !== []) {
-            $next = array_reduce(array_keys($left), fn ($best, $key) => $best === null || self::minutes($at, $left[$key]) < self::minutes($at, $left[$best]) ? $key : $best);
+            $next = null;
+            $nearest = INF;
+            foreach ($left as $key => $point) {
+                $minutes = self::minutes($at, $point);
+                if ($minutes < $nearest) {
+                    [$next, $nearest] = [$key, $minutes];
+                }
+            }
             $route[] = $next;
             $at = $left[$next];
             unset($left[$next]);

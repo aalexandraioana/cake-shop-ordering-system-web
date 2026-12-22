@@ -83,7 +83,7 @@ class ChangeOrder
                     }
                     $old = $seen->items->pluck('reference_photo_path')->filter()->all();
 
-                    return $this->save($seen, $data, $items, $fulfilment, $date, $paths, $place?->id, $touched);
+                    return $this->save($seen, $data, $items, $fulfilment, $date, $paths, $place, $touched);
                 });
                 // Changed in another tab meanwhile: the day held or the address looked up may be the wrong ones.
             } while ($changed === null && $seen->canChange());
@@ -137,15 +137,16 @@ class ChangeOrder
         ];
     }
 
-    /** $touched: whether anything was different from what was saved. */
-    private function save(Order $order, array $data, array $items, Fulfilment $fulfilment, string $date, array $paths, ?int $geocode, bool &$touched): Order
+    /** $place: the new street, looked up, or null when the address stayed as it was; $touched: whether anything was different from what was saved. */
+    private function save(Order $order, array $data, array $items, Fulfilment $fulfilment, string $date, array $paths, ?Geocode $place, bool &$touched): Order
     {
+        $geocode = $place?->id;
         $quote = $this->quote($order, $items, array_keys($paths));
         $otherDay = $date !== $order->fulfilment_date->toDateString();
         $delivery = $fulfilment === Fulfilment::Delivery;
-        $street = $delivery ? Geocode::query()->find($geocode ?? $order->geocode_id) : null;
         // A new street changes the day's route (plan 15).
         if ($quote['changed'] || $fulfilment !== $order->fulfilment || $otherDay || ($delivery && $geocode !== null && $geocode !== $order->geocode_id)) {
+            $street = $delivery ? ($place ?? Geocode::query()->find($order->geocode_id)) : null;
             $this->feasibility->check($date, $fulfilment, $quote['units'], $order->id, $street === null ? null : [$street->lat, $street->lng]);
         }
 
