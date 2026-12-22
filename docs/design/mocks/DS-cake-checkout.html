@@ -213,6 +213,7 @@
      Plan 9b (approved 2026-12-20): every state but "filled", "empty" and "error" is new; the sentence about changing or cancelling is out
      until "Comenzile mele" exists (plan 11); the calendar's legend says what each reason of C-007 means (D-041).
      A box line shows the price per 100 g and the box weight, as the catalog does: the server gives no price per box (user, 2026-12-20, plan 9c).
+     Plan 20c (plan approved 2026-12-22): "pieces-only" and "pieces-only-placed", an order of pieces only, whose price is exact (Q-028).
      Plan 11b (approved by the user, 2026-12-21): the "edit" states, an order already placed being changed here (D-018), until midnight before its
      production day. Products left as they were keep their price, even when no longer sold (the user, 2026-12-21). -->
 <main class="wrap">
@@ -347,6 +348,8 @@
     <option value="filled">Completată (aprobată)</option>
     <option value="empty">Goală (aprobată)</option>
     <option value="pieces">Cu un produs la bucată (20b)</option>
+    <option value="pieces-only">Doar produse la bucată (20c)</option>
+    <option value="pieces-only-placed">Doar produse la bucată, trimisă (20c)</option>
     <option value="error">Adresă în afara zonei (aprobată)</option>
     <option value="start">La deschidere, fără dată</option>
     <option value="loading">Se încarcă</option>
@@ -396,10 +399,16 @@
   const state = q.get('state') || 'filled';
   $('state').value = state;
   // Plan 20b: a product sold by the piece; the number can be typed.
-  if (state !== 'pieces') { $('it-piece').remove(); document.querySelectorAll('#sum [data-for="it-piece"]').forEach(e => e.remove()); count(); }
+  // Plan 20c (Q-028): an order of pieces only has an exact price: "Preț", "Total", no "≈", no sentence about the cake's weight.
+  const onlyPieces = state.startsWith('pieces-only');
+  if (state !== 'pieces' && !onlyPieces) { $('it-piece').remove(); document.querySelectorAll('#sum [data-for="it-piece"]').forEach(e => e.remove()); count(); }
   else { $('it-piece').hidden = $('sum-piece').hidden = $('sum-piece-lei').hidden = false;
     const word = n => n === 1 ? 'bucată' : n % 100 >= 1 && n % 100 <= 19 ? 'bucăți' : 'de bucăți';
-    const showP = n => { $('p').value = n; $('p-u').textContent = word(n); $('sum-piece').textContent = `Cannoli cu fistic, ${n} ${word(n)}`; $('sum-piece-lei').textContent = (n * 6.9).toFixed(2).replace('.', ',') + ' lei'; $('p-minus').disabled = n <= 1; $('p-plus').disabled = n >= 300; };
+    const showP = n => { $('p').value = n; $('p-u').textContent = word(n); $('sum-piece').textContent = `Cannoli cu fistic, ${n} ${word(n)}`; $('sum-piece-lei').textContent = (n * 6.9).toFixed(2).replace('.', ',') + ' lei'; $('p-minus').disabled = n <= 1; $('p-plus').disabled = n >= 300;
+      if (onlyPieces) document.querySelector('#sum dd.total').textContent = (n * 6.9).toFixed(2).replace('.', ',') + ' lei'; };
+    if (onlyPieces) { ['it-cake', 'it-box'].forEach(id => { $(id).remove(); document.querySelectorAll(`#sum [data-for="${id}"]`).forEach(e => e.remove()); }); count();
+      $('sum-title').textContent = 'Preț'; document.querySelector('#sum dt.total').textContent = 'Total';
+      document.querySelector('.summary > p.note').textContent = 'Plătești la livrare sau la ridicare; nimic online.'; }
     const typed = () => Math.min(300, Math.max(1, parseInt($('p').value, 10) || 1));
     $('p').onchange = () => showP(typed()); $('p-minus').onclick = () => showP(Math.max(1, typed() - 1)); $('p-plus').onclick = () => showP(Math.min(300, typed() + 1)); showP(6); }
   $('state').onchange = () => { q.set('state', $('state').value); location.search = q; };
@@ -476,6 +485,9 @@
     'no-answer'() { fill(); document.querySelectorAll('fieldset').forEach(f => f.disabled = true);
       alertIn('send-alert', 'Nu am primit răspuns', 'S-ar putea ca trimiterea să fi reușit. Verifică internetul și apasă din nou: comanda nu se trimite de două ori.'); $('send').textContent = 'Trimite din nou'; },
     placed() { done('Livrare', 'joi, 10 decembrie, 12:00 – 15:00', 'Adresa', 'Str. Cetatii 10, Cisnadie', 'Plătești la livrare.'); },
+    'pieces-only-placed'() { done('Livrare', 'joi, 10 decembrie, 12:00 – 15:00', 'Adresa', 'Str. Cetatii 10, Cisnadie', 'Plătești la livrare.');
+      const total = document.querySelector('#placed dd.sum'); total.previousElementSibling.textContent = 'Total'; total.textContent = '41,40 lei';
+      $('placed-note').textContent = 'Plătești la livrare.'; },
     'placed-pickup'() { done('Ridicare', 'joi, 10 decembrie, 10:00 – 18:00', 'De unde', 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie', 'Plătești la ridicare.'); },
     edit() { edit(); },
     'edit-kept'() { edit(); show('cake-kept'); $('it-cake').querySelector('a').remove(); },

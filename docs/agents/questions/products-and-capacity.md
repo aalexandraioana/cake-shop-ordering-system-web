@@ -103,4 +103,4 @@
 - **Who answers:** the user
 - **Context:** the piece page shows an exact "Total" (D-012, plan 20b). After it, the checkout still says "Total estimat ≈" and "Prețul final se stabilește după greutatea reală a tortului", and "Comenzile mele" shows "≈", whatever the order holds. With only pieces nothing is weighed, so the price cannot vary. Neither plan 20b nor the mock covers an order of pieces only. Raised by the review of PR #40 (2026-12-22).
 - **Answer (the user, 2026-12-22, "agreed" to the proposed answer):** when every line is a piece, show "Total" without "≈" and leave out the sentence about the cake's weight; an order with a cake or a box stays as it is.
-- **Recorded as:** D-012 (a piece's price is exact); not built yet: the checkout mock needs a state for an order of pieces only first.
+- **Recorded as:** D-012; built by plan 20c (approved 2026-12-22, with the summary heading "Preț" for an order of pieces only).

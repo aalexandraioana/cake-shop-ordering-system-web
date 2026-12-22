@@ -229,6 +229,7 @@
   <select id="state" aria-label="Stare (mock)">
     <option value="filled">Comenzi</option>
     <option value="pieces">Cu un produs la bucată (20b)</option>
+    <option value="pieces-only">O comandă doar cu produse la bucată (20c)</option>
     <option value="open">Încheiată, deschisă</option>
     <option value="statuses">Celelalte stări ale comenzii</option>
     <option value="empty">Nicio comandă</option>
@@ -252,6 +253,10 @@
   document.querySelector('[data-cancel]').onclick = () => $('cancel').showModal();
   ({
     pieces() { document.querySelector('#o128 .what').insertAdjacentHTML('beforeend', '<li><span class="name">Cannoli cu fistic, 6 bucăți</span><span class="sum">41,40 lei</span></li>'); },
+    // Plan 20c (plan approved 2026-12-22, Q-028): an order of pieces only has an exact total; order 128 stays an estimate.
+    'pieces-only'() { document.querySelector('#o128 .what').insertAdjacentHTML('beforeend', '<li><span class="name">Cannoli cu fistic, 6 bucăți</span><span class="sum">41,40 lei</span></li>');
+      document.querySelector('#o127 .what').innerHTML = '<li><span class="name">Mini pavlova, 4 bucăți</span><span class="sum">72,00 lei</span></li><li><span class="name">Cannoli cu fistic, 6 bucăți</span><span class="sum">41,40 lei</span></li>';
+      const total = document.querySelector('#o127 dd.total'); total.previousElementSibling.textContent = 'Total'; total.textContent = '113,40 lei'; },
     open() { document.querySelectorAll('.past details')[1].open = true; },
     statuses() { hide('upcoming', 'done'); show('statuses'); },
     empty() { hide('next', 'done'); show('empty'); },
