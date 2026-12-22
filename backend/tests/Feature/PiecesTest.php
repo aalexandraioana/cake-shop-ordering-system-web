@@ -133,6 +133,38 @@ class PiecesTest extends TestCase
         $this->assertSame(1, DB::table('order_items')->count());
     }
 
+    public function test_a_message_of_0_is_a_message_refused_on_a_piece_and_on_a_box(): void
+    {
+        $piece = $this->piece();
+        $box = Product::factory()->box()->create();
+        $this->as(Role::Customer);
+
+        $this->send([['product_id' => $piece->id, 'pieces' => 2, 'message' => '0']])->assertStatus(422)->assertJsonPath('errors', ['items.0.pieces' => ['piece_options']]);
+        $this->send([['product_id' => $box->id, 'boxes' => 1, 'message' => '0']])->assertStatus(422)->assertJsonPath('errors', ['items.0.boxes' => ['box_options']]);
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_an_empty_list_as_the_price_or_box_weight_a_product_must_not_have_is_refused_not_a_server_error(): void
+    {
+        $this->as(Role::Owner);
+        $piece = ['category' => 'bucata', 'name' => 'Mini pavlova', 'description' => null, 'price_per_piece' => '18', 'active' => true];
+
+        $this->postJson('/api/menu', ['price_per_100g' => []] + $piece)->assertStatus(422)->assertJsonPath('errors', ['price_per_100g' => ['price']]);
+        $this->postJson('/api/menu', ['box_weight_g' => []] + $piece)->assertStatus(422)->assertJsonPath('errors', ['box_weight_g' => ['box_weight']]);
+        $this->postJson('/api/menu', ['category' => 'cake', 'name' => 'Tort', 'price_per_100g' => '12.50', 'price_per_piece' => [], 'active' => true])
+            ->assertStatus(422)->assertJsonPath('errors', ['price_per_piece' => ['price']]);
+        $this->assertSame(0, Product::query()->count());
+    }
+
+    public function test_a_line_has_the_kind_of_price_of_its_amount(): void
+    {
+        $piece = $this->piece();
+        $cake = Product::factory()->create();
+        $this->assertRejected(fn () => DB::table('order_items')->insert($this->itemRow(['product_id' => $piece->id, 'weight_g' => null, 'pieces' => 6, 'units' => 6, 'price_per_100g' => '6.90', 'price_per_piece' => null, 'estimate' => '41.40'])), self::CHECK_VIOLATION, 'pieces priced per 100 g');
+        $this->assertRejected(fn () => DB::table('order_items')->insert($this->itemRow(['product_id' => $cake->id, 'price_per_100g' => null, 'price_per_piece' => '12.50'])), self::CHECK_VIOLATION, 'a cake priced per piece');
+        $this->assertSame(0, DB::table('order_items')->count());
+    }
+
     public function test_an_order_with_pieces_is_placed_priced_by_the_server(): void
     {
         $piece = $this->piece();
