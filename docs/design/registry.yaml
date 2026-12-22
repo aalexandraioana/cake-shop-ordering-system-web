@@ -95,7 +95,7 @@ designs:
     status: implemented
   - id: DS-cake-email
     kind: screen
-    source: none yet (plan 10)
-    screenshots: []
+    source: backend/app/Mail/OrderEmail.php, backend/resources/views/emails/order.blade.php, order-text.blade.php
+    screenshots: [docs/design/screens/DS-cake-email.light.png, docs/design/screens/DS-cake-email.light.mobile.png, docs/design/screens/DS-cake-email-changed.light.png, docs/design/screens/DS-cake-email-changed.light.mobile.png, docs/design/screens/DS-cake-email-cancelled.light.png, docs/design/screens/DS-cake-email-cancelled.light.mobile.png, docs/design/screens/DS-cake-email-pieces-only.light.png, docs/design/screens/DS-cake-email-pieces-only.light.mobile.png]
     design_ref: docs/design/mocks/DS-cake-email.html
-    status: draft # plan 10, drawn 2026-12-22: the emails for an order confirmed (delivery, pickup, pieces only), changed and cancelled; light only, inline styles and system fonts, since email clients ignore dark mode, web fonts and <style>
+    status: implemented # plan 10, approved 2026-12-22: the emails for an order confirmed (delivery, pickup, pieces only), changed and cancelled; light only, inline styles and system fonts, since email clients ignore dark mode, web fonts and <style>

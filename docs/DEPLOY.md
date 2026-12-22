@@ -170,6 +170,33 @@ Then:
 - Reboot test: `ssh -i ~/.ssh/cake_azure azureuser@<APP_DOMAIN> sudo reboot`, wait two minutes, then
   `TEST_PASSWORD_OWNER=… scripts/smoke.sh https://<APP_DOMAIN>` from the repo: all PASS.
 
+## 10. Emails through Brevo (D-023)
+
+The worker sends the customers' emails (an order confirmed, changed, cancelled) through Brevo. Until this step is done,
+orders are placed as usual and their emails fail in the worker (Troubleshooting).
+
+1. Create the project's own email address (for example a new Gmail account). It is the sender customers see; nobody
+   else needs its password.
+2. Create a free Brevo account at brevo.com (300 emails a day) with that address.
+3. In Brevo: **Senders, domains & dedicated IPs → Senders → Add a sender**: name `Cofetăria Doi Frați`, the address from
+   step 1. Open that inbox and confirm with the code or link Brevo sends.
+4. In Brevo: **SMTP & API → SMTP → Generate a new SMTP key**. Copy the key (shown once) and the **Login** on that page.
+5. On the VM, `nano /opt/cake/.env` and fill in (the rest of the `MAIL_*` lines are already right):
+
+| Variable | Value |
+|---|---|
+| `MAIL_USERNAME` | the SMTP **Login** from step 4 (not your Brevo account email) |
+| `MAIL_PASSWORD` | the SMTP key from step 4 |
+| `MAIL_FROM_ADDRESS` | the address from step 1 |
+
+   A server `.env` made before plan 10 has no `MAIL_*` lines: copy all of them from `.env.production.example`.
+6. Restart so the containers read it: `cd /opt/cake && docker compose -f docker-compose.prod.yml up -d`.
+7. Check: on the live site, sign up with an address you can read, place an order, and look for
+   "Comanda nr. … e confirmată" (also in Spam). Then cancel it, for the second email.
+
+Without our own domain Brevo cannot sign emails for the sender's domain, so some may land in Spam; a free address
+(such as Gmail) as the sender makes that more likely.
+
 ---
 
 ## Day to day
@@ -195,3 +222,4 @@ Then:
 | smoke: login FAIL, everything else PASS | `TEST_PASSWORD_*` differ between GitHub and the server `.env` |
 | browser: certificate error right after the first deploy | Caddy is still getting the certificate; wait a minute (ports 80 and 443 must be open) |
 | login works, then `/api/me` is 401 | `SANCTUM_STATEFUL_DOMAINS` is not exactly `APP_DOMAIN` |
+| no email arrives | worker log: `docker compose -f docker-compose.prod.yml logs --tail 50 worker`; `Expected response code` or `authentication failed`: the `MAIL_*` values from step 10; `failed_jobs`: `docker compose -f docker-compose.prod.yml exec app php artisan queue:failed`, then `queue:retry all` once fixed |

@@ -13,6 +13,7 @@
 - PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file · candidate
 - PATTERN-006 · A screen enters the app through the route table, replacing its placeholder · candidate
 - PATTERN-007 · Screenshots of screens without real data answer the API in the browser with labelled samples · candidate
+- PATTERN-008 · An email about a record is queued by the service after the commit, with only the record's id · candidate
 
 ---
 
@@ -97,3 +98,13 @@
 - **Evidence:** scripts/screenshots.js, docs/design/screens/DS-cake-catalog.light.png
 - **Source:** agent · confidence medium
 - **Confirmed:** 2026-12-20
+## PATTERN-008 · An email about a record is queued by the service after the commit, with only the record's id
+- **Status:** candidate
+- **Date:** 2026-12-22
+- **Rule:** A service that saves something a customer must hear about queues a Mailable after its transaction, only when something was really saved (a new row, a changed one, a status that moved now), never for a repeated or refused request. The Mailable implements `ShouldQueue`, uses `SerializesModels` and `afterCommit()`, takes the model and a kind, and reads the recipient and every fact again when the worker sends it, so the job holds no personal data.
+- **How:** `Mail::queue(new OrderEmail($order, 'kind'))` after `DB::transaction(...)`; the recipient goes in `envelope(to: ...)`, not `Mail::to()`; a test serialises the Mailable and checks no phone, message or email is in it. Tests that count a request's queries use `Mail::fake()`, since the test queue runs jobs at once.
+- **Example:** `backend/app/Mail/OrderEmail.php`; `PlaceOrder::place`, `ChangeOrder::change`, `CancelOrder::cancel`
+- **Why:** The worker sends after the answer, so a slow mail server never holds an order; a job without data keeps addresses and phones out of the jobs table and failed_jobs.
+- **Evidence:** backend/tests/Feature/OrderEmailsTest.php (plan 10)
+- **Source:** agent · confidence medium
+
