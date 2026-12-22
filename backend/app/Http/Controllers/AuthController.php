@@ -36,6 +36,10 @@ class AuthController extends Controller
         // Like login: only from our SPA, which gets a session.
         abort_unless($request->hasSession(), 403, 'Sign up from the app.');
         $this->normaliseEmail($request);
+        // An account never confirmed in its 24 hours does not keep the address from its owner (the user, 2026-12-22).
+        // It could not order, so it has no orders.
+        User::query()->where('email', $request->input('email'))->whereNull('email_verified_at')->where('role', Role::Customer)
+            ->where('created_at', '<', now()->subDay())->whereDoesntHave('orders')->delete();
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],

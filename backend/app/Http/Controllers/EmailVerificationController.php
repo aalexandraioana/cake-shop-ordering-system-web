@@ -27,8 +27,9 @@ class EmailVerificationController extends Controller
     /** A new link for the logged-in customer; nothing for an address already confirmed. */
     public function resend(Request $request): Response
     {
-        if (! $request->user()->hasVerifiedEmail()) {
-            $request->user()->sendEmailVerificationNotification();
+        // Today's links for the whole shop are used up: try again after midnight.
+        if (! $request->user()->hasVerifiedEmail() && ! $request->user()->sendEmailVerificationNotification()) {
+            return response()->noContent(429)->header('Retry-After', (string) now()->diffInSeconds(now()->addDay()->startOfDay(), true));
         }
 
         return response()->noContent();

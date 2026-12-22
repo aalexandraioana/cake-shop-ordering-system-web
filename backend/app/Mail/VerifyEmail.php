@@ -35,12 +35,13 @@ class VerifyEmail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(to: [new Address($this->user->email, $this->user->name)], subject: 'Confirmă adresa de email');
+        // No name: it is typed at sign-up by whoever gives the address (PR #44 review).
+        return new Envelope(to: [new Address($this->user->email)], subject: 'Confirmă adresa de email');
     }
 
     public function content(): Content
     {
-        return new Content(view: 'emails.verify', text: 'emails.verify-text', with: ['name' => $this->user->name, 'link' => $this->link()]);
+        return new Content(view: 'emails.verify', text: 'emails.verify-text', with: ['link' => $this->link()]);
     }
 
     /** The app's page with the API's signed values: /confirmare-email?id=…&hash=…&expires=…&signature=… */

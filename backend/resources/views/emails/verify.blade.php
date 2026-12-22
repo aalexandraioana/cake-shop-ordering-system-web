@@ -29,7 +29,7 @@
 
   <tr><td style="padding:28px 32px 8px;">
     <h1 style="margin:0;font:500 28px/1.2 Georgia,'Times New Roman',serif;letter-spacing:.06em;text-transform:uppercase;color:#2A3329;">Confirmă adresa</h1>
-    <p style="margin:12px 0 0;font:19px/1.5 Georgia,'Times New Roman',serif;color:#2A3329;">Bună, {{ $name }}! Ți-ai făcut cont la Cofetăria Doi Frați. Apasă butonul de mai jos ca să confirmi că adresa e a ta; după aceea poți trimite comenzi.</p>
+    <p style="margin:12px 0 0;font:19px/1.5 Georgia,'Times New Roman',serif;color:#2A3329;">Bună! Ți-ai făcut cont la Cofetăria Doi Frați. Apasă butonul de mai jos ca să confirmi că adresa e a ta; după aceea poți trimite comenzi.</p>
   </td></tr>
 
   <tr><td style="padding:16px 32px 0;">
@@ -42,6 +42,7 @@
         <a href="{{ $link }}" style="display:block;padding:16px 24px;font:600 12px/1 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#FFFCF5;text-decoration:none;">Confirmă adresa</a>
       </td>
     </tr></table>
+    <p style="margin:16px 0 0;font:15px/1.5 Georgia,serif;color:#5E6A5B;word-break:break-all;">Sau copiază linkul: {{ $link }}</p>
   </td></tr>
 
   <tr><td style="padding:24px 32px 32px;">

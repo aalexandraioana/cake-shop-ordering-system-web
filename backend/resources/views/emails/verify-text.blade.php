@@ -1,7 +1,7 @@
 {{-- Plain text: nothing is escaped, since nothing here is read as HTML. --}}
 Confirmă adresa
 
-Bună, {!! $name !!}! Ți-ai făcut cont la Cofetăria Doi Frați. Apasă linkul de mai jos ca să confirmi că adresa e a ta; după aceea poți trimite comenzi.
+Bună! Ți-ai făcut cont la Cofetăria Doi Frați. Apasă linkul de mai jos ca să confirmi că adresa e a ta; după aceea poți trimite comenzi.
 
 Confirmă adresa: {!! $link !!}
 
