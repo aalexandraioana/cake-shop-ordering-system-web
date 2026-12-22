@@ -57,7 +57,7 @@ class OrderPricing
                 throw new InvalidArgumentException('box_count');
             }
             // A box takes notes only (D-010).
-            if (! empty($item['message']) || ! empty($item['figurines'])) {
+            if (($item['message'] ?? '') !== '' || ! empty($item['figurines'])) {
                 throw new InvalidArgumentException('box_options');
             }
             if ($product->box_weight_g === null) {
@@ -84,7 +84,7 @@ class OrderPricing
             throw new InvalidArgumentException('piece_count');
         }
         // A piece takes notes only (D-010).
-        if (! empty($item['message']) || ! empty($item['figurines'])) {
+        if (($item['message'] ?? '') !== '' || ! empty($item['figurines'])) {
             throw new InvalidArgumentException('piece_options');
         }
         $price = $this->bani($product->price_per_piece);

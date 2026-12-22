@@ -36,7 +36,7 @@ class MigrationRollbackTest extends TestCase
         $migration = ['--path' => 'database/migrations/2026_12_21_100002_share_capacity_between_categories.php'];
         $this->assertSame(0, Artisan::call('migrate'));
         // The migrations after it go back too: each one sets the whole list of categories.
-        $since = ['--path' => [$migration['--path'], 'database/migrations/2026_12_22_100001_add_single_pieces.php']];
+        $since = ['--path' => [$migration['--path'], 'database/migrations/2026_12_22_100001_add_single_pieces.php', 'database/migrations/2026_12_22_100002_tie_line_price_to_amount.php']];
         $this->assertSame(0, Artisan::call('migrate:rollback', $since), Artisan::output());
         try {
             foreach (['cake' => 'cake', 'prajituri' => 'box', 'tarte' => 'box', 'eclere' => 'box'] as $key => $unit) {
