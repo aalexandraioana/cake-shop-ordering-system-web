@@ -91,7 +91,7 @@ class ChangeOrderApiTest extends TestCase
     private function deliverable(string $street): void
     {
         $zone = DeliveryZone::query()->firstOrCreate(['name' => 'Sibiu'], ['polygons' => [[[[24, 45], [25, 45], [25, 46], [24, 46], [24, 45]]]]]);
-        Geocode::query()->create(['query' => $street, 'lat' => 45.5, 'lng' => 24.5, 'zone_id' => $zone->id]);
+        Geocode::query()->create(['query' => $street, 'lat' => 45.7973, 'lng' => 24.1519, 'zone_id' => $zone->id]);
     }
 
     public function test_guests_staff_and_other_customers_are_refused(): void
@@ -277,6 +277,28 @@ class ChangeOrderApiTest extends TestCase
         $this->assertSame('too_soon', $dayOf($fewer));
         $this->change($order, $this->body($order, $fewer))->assertUnprocessable()->assertJsonPath('errors.fulfilment_date', ['too_soon']);
         $this->assertSame('too_soon', $dayOf(['fulfilment' => 'delivery']));
+    }
+
+    // Plan 15 (W-03, W-04): a new address or a move to delivery must still leave a route within 2 hours.
+    public function test_a_change_the_route_cannot_reach_within_two_hours_is_refused(): void
+    {
+        $this->deliverable('strada de proba, sibiu');
+        $zone = DeliveryZone::query()->sole();
+        $far = Geocode::query()->create(['query' => 'departe', 'lat' => 45.760752, 'lng' => 24.6, 'zone_id' => $zone->id]);
+        $near = Geocode::query()->create(['query' => 'strada langa, cisnadie', 'lat' => 45.760752, 'lng' => 24.146758, 'zone_id' => $zone->id]);
+        Order::factory()->create(['fulfilment' => 'delivery', 'address' => 'Strada Departe 1', 'geocode_id' => $far->id,
+            'fulfilment_date' => self::DAY, 'production_date' => '2027-01-13']);
+
+        $order = $this->order();
+        $this->change($order, $this->body($order, ['fulfilment' => 'delivery', 'address' => 'Strada de Probă 10, Sibiu']))
+            ->assertUnprocessable()->assertJsonPath('errors.fulfilment_date', ['window_full']);
+
+        $this->change($order, $this->body($order, ['fulfilment' => 'delivery', 'address' => 'Strada Lângă 2, Cisnădie']))->assertOk();
+        $this->assertSame($near->id, $order->fresh()->geocode_id);
+        $order = $order->fresh('items');
+        $this->change($order, $this->body($order, ['address' => 'Strada de Probă 10, Sibiu']))
+            ->assertUnprocessable()->assertJsonPath('errors.fulfilment_date', ['window_full']);
+        $this->assertSame($near->id, $order->fresh()->geocode_id);
     }
 
     public function test_pickup_becomes_delivery_and_back_and_a_new_address_must_be_in_a_zone(): void

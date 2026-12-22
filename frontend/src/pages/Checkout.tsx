@@ -56,7 +56,8 @@ const FREE_DAYS = 3
 
 type Field = 'address' | 'phone' | 'date'
 /** Why the chosen day has to be chosen again; `days`: the nearest ones the server offers. */
-type DateError = { reason: 'missing' | 'gone' } | { reason: 'filled'; day: string; days: string[] }
+// `route`: window_full, the 10 places or the route (plan 15), so said for the address.
+type DateError = { reason: 'missing' | 'gone' } | { reason: 'filled'; day: string; days: string[]; route: boolean }
 /** Said above the button. `focus`: the id of the element the customer goes to. */
 interface Refusal {
   title?: MessageKey
@@ -129,6 +130,7 @@ const EDIT_TEXT: Partial<Record<MessageKey, MessageKey>> = {
   'checkout.gone_text': 'edit.gone_text',
   'checkout.not_sent': 'edit.not_saved',
   'checkout.filled_text': 'edit.filled_text',
+  'checkout.route_text': 'edit.route_text',
   'checkout.day_gone_text': 'edit.day_gone_text',
   'checkout.no_answer_text': 'edit.no_answer_text',
   'checkout.send': 'edit.save',
@@ -593,7 +595,7 @@ function OrderForm({ onChanged, unconfirmed }: { onChanged: (confirmed: Confirme
     if (notFeasible) {
       const reason = fields.fulfilment_date?.[0]
       const filled = reason === 'full' || reason === 'window_full'
-      setDateError(filled ? { reason: 'filled', day: sent.order.fulfilment_date, days: notFeasible.alternatives.slice(0, FREE_DAYS) } : { reason: 'gone' })
+      setDateError(filled ? { reason: 'filled', day: sent.order.fulfilment_date, days: notFeasible.alternatives.slice(0, FREE_DAYS), route: reason === 'window_full' } : { reason: 'gone' })
       setPicked(null)
       setAttempt((a) => a + 1)
       setRefusal({ focus: 'date-alert' })
@@ -926,7 +928,7 @@ function OrderForm({ onChanged, unconfirmed }: { onChanged: (confirmed: Confirme
                   {dateError.reason === 'gone' && t(say('checkout.day_gone_text'))}
                   {dateError.reason === 'filled' && (
                     <>
-                      {t(say('checkout.filled_text'), { day: sentence(formatDay(dateError.day, lang)), old: editing ? formatDay(editing.fulfilment_date, lang) : '' })}
+                      {t(say(dateError.route ? 'checkout.route_text' : 'checkout.filled_text'), { day: dateError.route ? formatDay(dateError.day, lang) : sentence(formatDay(dateError.day, lang)), old: editing ? formatDay(editing.fulfilment_date, lang) : '' })}
                       {dateError.days.length > 0 && (
                         <>
                           {' '}

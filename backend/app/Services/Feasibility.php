@@ -6,13 +6,14 @@ use App\Enums\Fulfilment;
 use App\Exceptions\OrderNotFeasible;
 use App\Models\Category;
 use App\Models\ShopSetting;
+use App\Support\RoutePlanner;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Which fulfilment dates the shop can take, decided on the server (AGENTS.md section 4): the notice
  * (D-008), the 60-day horizon (D-026), no Mondays (D-011), closed and no-delivery days (D-008), the delivery
- * window's 10 places (D-011), and
+ * window's 10 places and a route reaching every stop within 2 hours (D-011, plan 15), and
  * each category's capacity on the production day, the day before (D-009). Dates are plain Y-m-d strings
  * in Romanian time (D-029); days are calendar days, both ends inclusive, with no hour cut-off (D-034).
  */
@@ -21,7 +22,7 @@ class Feasibility
     /** Customers order up to 60 days ahead (D-026). */
     private const HORIZON_DAYS = 60;
 
-    /** Deliveries in a window, so in a day: each day has one window (D-011). The route's own limit is plan 15. */
+    /** Deliveries in a window, so in a day: each day has one window (D-011). The route is checked too, with the address. */
     private const WINDOW_DELIVERIES = 10;
 
     /**
@@ -30,20 +31,21 @@ class Feasibility
      *
      * @param  array<string, int>  $units  capacity units per category key
      * @param  int|null  $except  an order being changed: its own units and delivery count as free
+     * @param  array{0: float, 1: float}|null  $point  a delivery's street [lat, lng]: the day's route must still fit (plan 15)
      *
      * @throws OrderNotFeasible
      */
-    public function check(string $date, Fulfilment $fulfilment, array $units, ?int $except = null): void
+    public function check(string $date, Fulfilment $fulfilment, array $units, ?int $except = null, ?array $point = null): void
     {
         $day = CarbonImmutable::parse($date);
-        $refusal = $this->refusal($day, $fulfilment, $units, $this->load($day->subDay(), $day, $except));
+        $refusal = $this->refusal($day, $fulfilment, $units, $this->load($day->subDay(), $day, $except, $point));
         if ($refusal === null) {
             return;
         }
 
         [$reason, $categories] = $refusal;
         $alternatives = in_array($reason, ['full', 'window_full'], true)
-            ? array_values(array_filter($this->feasibleDates($fulfilment, $units, $except), fn (string $d) => $d > $day->toDateString()))
+            ? array_values(array_filter($this->feasibleDates($fulfilment, $units, $except, $point), fn (string $d) => $d > $day->toDateString()))
             : [];
 
         throw new OrderNotFeasible($reason, $categories, $alternatives);
@@ -86,15 +88,16 @@ class Feasibility
 
     /**
      * Every day from today to the end of the horizon: why an order cannot be made for it, or null when it can,
-     * and its hours. Six queries whatever the horizon.
+     * and its hours. Six queries whatever the horizon, seven with a delivery's street.
      *
      * @param  array<string, int>  $units  capacity units per category key
+     * @param  array{0: float, 1: float}|null  $point  a delivery's street [lat, lng]; the preview has none (C-007)
      * @return list<array{date: string, reason: string|null, from: string|null, to: string|null}>
      */
-    public function days(Fulfilment $fulfilment, array $units, ?int $except = null): array
+    public function days(Fulfilment $fulfilment, array $units, ?int $except = null, ?array $point = null): array
     {
         $today = today()->toImmutable();
-        $context = $this->load($today->subDay(), $today->addDays(self::HORIZON_DAYS), $except);
+        $context = $this->load($today->subDay(), $today->addDays(self::HORIZON_DAYS), $except, $point);
 
         $days = [];
         for ($day = $today; $day->lte($today->addDays(self::HORIZON_DAYS)); $day = $day->addDay()) {
@@ -114,9 +117,9 @@ class Feasibility
      * @param  array<string, int>  $units  capacity units per category key
      * @return list<string>
      */
-    public function feasibleDates(Fulfilment $fulfilment, array $units, ?int $except = null): array
+    public function feasibleDates(Fulfilment $fulfilment, array $units, ?int $except = null, ?array $point = null): array
     {
-        return array_column(array_filter($this->days($fulfilment, $units, $except), fn (array $day) => $day['reason'] === null), 'date');
+        return array_column(array_filter($this->days($fulfilment, $units, $except, $point), fn (array $day) => $day['reason'] === null), 'date');
     }
 
     /**
@@ -168,6 +171,10 @@ class Feasibility
         if ($fulfilment === Fulfilment::Delivery && ($context['deliveries'][$date] ?? 0) >= self::WINDOW_DELIVERIES) {
             return ['window_full', []];
         }
+        // The day's route with this street must reach every stop within 2 hours (D-011); a full route is a full window.
+        if ($fulfilment === Fulfilment::Delivery && $context['point'] !== null && ! RoutePlanner::fits([...($context['stops'][$date] ?? []), $context['point']])) {
+            return ['window_full', []];
+        }
 
         $remaining = $this->remainingOn($production, $context);
         $needed = [];
@@ -195,8 +202,8 @@ class Feasibility
         return $remaining;
     }
 
-    /** The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries. */
-    private function load(CarbonImmutable $from, CarbonImmutable $to, ?int $except = null): array
+    /** The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries; with a street, the stops too. */
+    private function load(CarbonImmutable $from, CarbonImmutable $to, ?int $except = null, ?array $point = null): array
     {
         $range = [$from->toDateString(), $to->toDateString()];
 
@@ -243,6 +250,29 @@ class Feasibility
                 ->selectRaw('fulfilment_date, count(*) as deliveries')
                 ->pluck('deliveries', 'fulfilment_date')
                 ->all(),
+            'point' => $point,
+            'stops' => $point === null ? [] : $this->stops($range, $except),
         ];
+    }
+
+    /**
+     * Each day's delivery streets, [lat, lng]. A delivery whose street left the cache has no point and is not routed.
+     *
+     * @return array<string, list<array{0: float, 1: float}>> by fulfilment date
+     */
+    private function stops(array $range, ?int $except): array
+    {
+        $stops = [];
+        $rows = DB::table('orders')->join('geocodes', 'geocodes.id', '=', 'orders.geocode_id')
+            ->where('orders.fulfilment', Fulfilment::Delivery->value)
+            ->where('orders.status', '<>', 'cancelled')
+            ->when($except, fn ($orders) => $orders->where('orders.id', '<>', $except))
+            ->whereBetween('orders.fulfilment_date', $range)
+            ->get(['orders.fulfilment_date', 'geocodes.lat', 'geocodes.lng']);
+        foreach ($rows as $row) {
+            $stops[$row->fulfilment_date][] = [(float) $row->lat, (float) $row->lng];
+        }
+
+        return $stops;
     }
 }

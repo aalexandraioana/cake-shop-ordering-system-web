@@ -58,7 +58,7 @@ class OrdersApiTest extends TestCase
         $zone = DeliveryZone::query()->create(['name' => 'Sibiu', 'polygons' => [[[[24, 45], [25, 45], [25, 46], [24, 46], [24, 45]]]]]);
 
         return Geocode::query()->create([
-            'query' => 'strada de proba, sibiu', 'lat' => 45.5, 'lng' => 24.5, 'label' => 'Strada de Probă, Sibiu', 'zone_id' => $inZone ? $zone->id : null,
+            'query' => 'strada de proba, sibiu', 'lat' => 45.7973, 'lng' => 24.1519, 'label' => 'Strada de Probă, Sibiu', 'zone_id' => $inZone ? $zone->id : null,
         ]);
     }
 
@@ -246,6 +246,36 @@ class OrdersApiTest extends TestCase
 
         $this->assertSame('2027-01-14', $refused->json('alternatives.0'));
         $this->send($this->order(['items' => [$this->cakeItem($cake)]]))->assertCreated();
+    }
+
+    // Plan 15 (W-03, W-04): only as many deliveries as a route reaching every stop within 2 hours.
+    public function test_a_delivery_the_route_cannot_reach_within_two_hours_is_refused_with_the_dates_where_it_fits(): void
+    {
+        $this->as(Role::Customer);
+        $street = $this->knownStreet();
+        $cake = Product::factory()->create();
+        // 35 km east of the shop in a straight line: 110 minutes, so the order in Sibiu cannot also be reached in time.
+        $far = Geocode::query()->create(['query' => 'departe', 'lat' => 45.760752, 'lng' => 24.6, 'zone_id' => $street->zone_id]);
+        $this->deliveries('2027-01-13', 1, ['geocode_id' => $far->id]);
+        $this->deliveries('2027-01-13', 2, ['geocode_id' => $far->id, 'status' => 'cancelled', 'cancelled_at' => now()]);
+        $delivery = fn () => $this->order(['fulfilment' => 'delivery', 'address' => self::ADDRESS, 'items' => [$this->cakeItem($cake)]]);
+
+        $refused = $this->send($delivery())->assertUnprocessable()
+            ->assertJsonPath('errors', ['fulfilment_date' => ['window_full']])->assertJsonPath('categories', []);
+
+        $this->assertSame('2027-01-14', $refused->json('alternatives.0'));
+        $this->send($this->order(['items' => [$this->cakeItem($cake)]]))->assertCreated();
+        $this->send(['fulfilment_date' => '2027-01-14'] + $delivery())->assertCreated();
+    }
+
+    public function test_a_delivery_near_the_others_still_fits_the_route(): void
+    {
+        $this->as(Role::Customer);
+        $street = $this->knownStreet();
+        $cake = Product::factory()->create();
+        $this->deliveries('2027-01-13', 8, ['geocode_id' => $street->id]);
+
+        $this->send($this->order(['fulfilment' => 'delivery', 'address' => self::ADDRESS, 'items' => [$this->cakeItem($cake)]]))->assertCreated();
     }
 
     public function test_a_day_that_filled_up_is_refused_with_the_full_categories_and_later_dates(): void
