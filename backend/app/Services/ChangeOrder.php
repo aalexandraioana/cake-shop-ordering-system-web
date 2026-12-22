@@ -25,7 +25,10 @@ use Throwable;
 class ChangeOrder
 {
     /** What the customer chooses for a line, apart from its photo. */
-    private const OPTIONS = ['product_id', 'weight_g', 'boxes', 'message', 'figurines', 'notes'];
+    private const OPTIONS = ['product_id', 'weight_g', 'boxes', 'pieces', 'message', 'figurines', 'notes'];
+
+    /** A line has one kind of price: the one it no longer has is emptied. */
+    private const NO_PRICE = ['price_per_100g' => null, 'price_per_piece' => null];
 
     private const NO_TICKS = ['produced_at' => null, 'message_done_at' => null, 'figurines_done_at' => null];
 
@@ -158,7 +161,7 @@ class ChangeOrder
             $line->forceFill($this->options($item) + [
                 'order_id' => $order->id,
                 'reference_photo_path' => $paths[$index] ?? ($keepsPhoto ? $line->reference_photo_path : null),
-            ] + self::NO_TICKS + $quote['items'][$index])->save();
+            ] + self::NO_TICKS + $quote['items'][$index] + self::NO_PRICE)->save();
         }
 
         if ($otherDay) {

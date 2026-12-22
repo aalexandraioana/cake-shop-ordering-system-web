@@ -17,12 +17,16 @@ class OrderPricing
     /** Figurines or a special design on a cake: 35 lei, once per cake (D-012, Q-022). */
     private const FIGURINES_BANI = 3500;
 
+    /** Pieces of one line: the day's limit for all of them (D-009). */
+    private const MOST_PIECES = 300;
+
     /**
      * A cake: price per 100 g × weight, 1.5–4 kg in 100 g steps, 1 unit (D-009, D-012).
      * A box: price per 100 g × the product's box weight × boxes, 1 unit a box (D-032).
+     * A single piece: price per piece × pieces, 1 to 300, 1 unit a piece (D-009, plan 20b).
      *
-     * @param  array<string, mixed>  $item  weight_g or boxes, message, figurines
-     * @return array{price_per_100g: string, extras: string, estimate: string, units: int}
+     * @param  array<string, mixed>  $item  weight_g, boxes or pieces, message, figurines
+     * @return array{price_per_100g?: string, price_per_piece?: string, extras: string, estimate: string, units: int}
      */
     public function itemEstimate(Product $product, array $item): array
     {
@@ -32,6 +36,13 @@ class OrderPricing
 
         $weight = $item['weight_g'] ?? null;
         $boxes = $item['boxes'] ?? null;
+        $pieces = $item['pieces'] ?? null;
+        if ($product->category->unit === CategoryUnit::Piece) {
+            return $this->piecesEstimate($product, $item);
+        }
+        if ($pieces !== null) {
+            throw new InvalidArgumentException($product->category->unit === CategoryUnit::Cake ? 'cake_weight' : 'box_count');
+        }
         $price = $this->bani($product->price_per_100g);
 
         if ($product->category->unit === CategoryUnit::Cake) {
@@ -65,6 +76,22 @@ class OrderPricing
         ];
     }
 
+    /** @return array{price_per_piece: string, extras: string, estimate: string, units: int} */
+    private function piecesEstimate(Product $product, array $item): array
+    {
+        $pieces = $item['pieces'] ?? null;
+        if (isset($item['weight_g']) || isset($item['boxes']) || ! is_int($pieces) || $pieces < 1 || $pieces > self::MOST_PIECES) {
+            throw new InvalidArgumentException('piece_count');
+        }
+        // A piece takes notes only (D-010).
+        if (! empty($item['message']) || ! empty($item['figurines'])) {
+            throw new InvalidArgumentException('piece_options');
+        }
+        $price = $this->bani($product->price_per_piece);
+
+        return ['price_per_piece' => $this->lei($price), 'extras' => $this->lei(0), 'estimate' => $this->lei($price * $pieces), 'units' => $pieces];
+    }
+
     /**
      * Every item of an order, with the total and the capacity units per category (D-009).
      *
@@ -84,7 +111,7 @@ class OrderPricing
             $product = $products->get($item['product_id'] ?? null);
             try {
                 $values = isset($kept[$index])
-                    ? $kept[$index]->only(['price_per_100g', 'extras', 'estimate', 'units'])
+                    ? $kept[$index]->only(['price_per_100g', 'price_per_piece', 'extras', 'estimate', 'units'])
                     : $this->itemEstimate($product ?? throw new InvalidArgumentException('product_missing'), $item);
             } catch (InvalidArgumentException $e) {
                 throw new InvalidOrderItem($index, $e->getMessage());

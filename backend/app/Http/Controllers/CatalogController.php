@@ -16,7 +16,7 @@ use InvalidArgumentException;
 class CatalogController extends Controller
 {
     /** OrderPricing's refusals, as the field they are about (codes, never sentences: D-005). */
-    private const FIELD_BY_CODE = ['cake_weight' => 'weight_g', 'box_count' => 'boxes', 'box_options' => 'boxes'];
+    private const FIELD_BY_CODE = ['cake_weight' => 'weight_g', 'box_count' => 'boxes', 'box_options' => 'boxes', 'piece_count' => 'pieces', 'piece_options' => 'pieces'];
 
     public function index(): JsonResponse
     {
@@ -37,6 +37,7 @@ class CatalogController extends Controller
         $item = [
             'weight_g' => $this->integer($request->query('weight_g')),
             'boxes' => $this->integer($request->query('boxes')),
+            'pieces' => $this->integer($request->query('pieces')),
             'figurines' => $request->boolean('figurines'),
         ];
 
@@ -48,20 +49,21 @@ class CatalogController extends Controller
         }
 
         return response()->json([
-            'price_per_100g' => $estimate['price_per_100g'],
+            'price_per_100g' => $estimate['price_per_100g'] ?? null,
+            'price_per_piece' => $estimate['price_per_piece'] ?? null,
             'extras' => $estimate['extras'],
             'estimate' => $estimate['estimate'],
         ]);
     }
 
-    /** Active products a customer can order: a box product needs its weight (D-032). */
+    /** Active products a customer can order: a box product needs its weight (D-032); cakes and pieces have none. */
     private function onSale(): Builder
     {
         return Product::query()
             ->where('products.active', true)
             ->where(fn (Builder $q) => $q
                 ->whereNotNull('products.box_weight_g')
-                ->orWhereHas('category', fn (Builder $c) => $c->where('unit', CategoryUnit::Cake->value)));
+                ->orWhereHas('category', fn (Builder $c) => $c->whereIn('unit', [CategoryUnit::Cake->value, CategoryUnit::Piece->value])));
     }
 
     /** "2000" → 2000; absent → null; anything else stays as given, so OrderPricing refuses it. */

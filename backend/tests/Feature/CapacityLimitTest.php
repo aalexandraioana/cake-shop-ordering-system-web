@@ -86,7 +86,7 @@ class CapacityLimitTest extends TestCase
 
         $this->place('2027-01-13', [$this->boxItem($savoury, 50), $this->cakeItem(Product::factory()->create())]);
         $this->assertSame(
-            ['cake' => ['used' => 1, 'capacity' => 20], 'prajituri' => ['used' => 50, 'capacity' => 50], 'saratele' => ['used' => 50, 'capacity' => 50]],
+            ['cake' => ['used' => 1, 'capacity' => 20], 'prajituri' => ['used' => 50, 'capacity' => 50], 'saratele' => ['used' => 50, 'capacity' => 50], 'bucata' => ['used' => 0, 'capacity' => 300]],
             app(Feasibility::class)->usage('2027-01-12'),
         );
     }

@@ -26,6 +26,10 @@ class MenuController extends Controller
         'category.missing' => 'fixed',
         'price_per_100g.regex' => 'price',
         'price_per_100g.not_regex' => 'price',
+        'price_per_100g.prohibited' => 'price',
+        'price_per_piece.regex' => 'price',
+        'price_per_piece.not_regex' => 'price',
+        'price_per_piece.prohibited' => 'price',
         'box_weight_g.regex' => 'box_weight',
         'box_weight_g.integer' => 'box_weight',
         'box_weight_g.between' => 'box_weight',
@@ -94,11 +98,14 @@ class MenuController extends Controller
      */
     private function fields(Request $request, Category $category): array
     {
+        // Lei as a string with a point, up to 9999.99, more than 0: per 100 g, or per piece for a single piece.
+        $price = ['bail', 'required', 'regex:/\A\d{1,4}(\.\d{1,2})?\z/', 'not_regex:/\A0+(\.0+)?\z/'];
+        $piece = $category->unit === CategoryUnit::Piece;
         $data = $request->validate([
             'name' => ['bail', 'required', 'string', 'max:120'],
             'description' => ['bail', 'nullable', 'string', 'max:1000'],
-            // Lei as a string with a point, up to 9999.99, more than 0.
-            'price_per_100g' => ['bail', 'required', 'regex:/\A\d{1,4}(\.\d{1,2})?\z/', 'not_regex:/\A0+(\.0+)?\z/'],
+            'price_per_100g' => $piece ? ['prohibited'] : $price,
+            'price_per_piece' => $piece ? $price : ['prohibited'],
             // A box is priced by its weight (D-032); a cake has none. "integer" alone takes true for 1.
             'box_weight_g' => $category->unit === CategoryUnit::Box ? ['bail', 'required', 'regex:/\A\d+\z/', 'integer', 'between:1,100000'] : ['prohibited'],
             'active' => ['bail', 'required', 'boolean'],
@@ -107,7 +114,8 @@ class MenuController extends Controller
         return [
             'name' => $data['name'],
             'description' => $data['description'] ?? null,
-            'price_per_100g' => $data['price_per_100g'],
+            'price_per_100g' => $data['price_per_100g'] ?? null,
+            'price_per_piece' => $data['price_per_piece'] ?? null,
             'box_weight_g' => $data['box_weight_g'] ?? null,
             'active' => $data['active'],
         ];

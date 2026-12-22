@@ -125,6 +125,7 @@ class MenuTest extends TestCase
             'name' => 'Produs cake',
             'description' => 'Blat de cacao.',
             'price_per_100g' => '12.50',
+            'price_per_piece' => null,
             'box_weight_g' => null,
             'photo_url' => null,
             'active' => true,
@@ -170,7 +171,7 @@ class MenuTest extends TestCase
             ->assertOk()
             ->assertExactJson([
                 'id' => $box->id, 'category' => 'tarte', 'unit' => 'box', 'name' => 'Tarte noi', 'description' => null,
-                'price_per_100g' => '10.25', 'box_weight_g' => 750, 'photo_url' => null, 'active' => true,
+                'price_per_100g' => '10.25', 'price_per_piece' => null, 'box_weight_g' => 750, 'photo_url' => null, 'active' => true,
             ]);
     }
 

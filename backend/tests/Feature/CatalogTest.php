@@ -48,6 +48,7 @@ class CatalogTest extends TestCase
             'name' => 'Tort A',
             'description' => null,
             'price_per_100g' => '14.00',
+            'price_per_piece' => null,
             'box_weight_g' => null,
             'photo_url' => null,
         ]);
@@ -88,11 +89,11 @@ class CatalogTest extends TestCase
 
         $this->getJson("/api/catalog/{$cake->id}/estimate?weight_g=2000")
             ->assertOk()
-            ->assertExactJson(['price_per_100g' => '12.50', 'extras' => '0.00', 'estimate' => '250.00']);
+            ->assertExactJson(['price_per_100g' => '12.50', 'price_per_piece' => null, 'extras' => '0.00', 'estimate' => '250.00']);
 
         $this->getJson("/api/catalog/{$cake->id}/estimate?weight_g=1500&figurines=1")
             ->assertOk()
-            ->assertExactJson(['price_per_100g' => '12.50', 'extras' => '35.00', 'estimate' => '222.50']);
+            ->assertExactJson(['price_per_100g' => '12.50', 'price_per_piece' => null, 'extras' => '35.00', 'estimate' => '222.50']);
     }
 
     /** D-032: price per 100 g × the box weight × boxes. */
@@ -102,7 +103,7 @@ class CatalogTest extends TestCase
 
         $this->getJson("/api/catalog/{$box->id}/estimate?boxes=3")
             ->assertOk()
-            ->assertExactJson(['price_per_100g' => '9.00', 'extras' => '0.00', 'estimate' => '162.00']);
+            ->assertExactJson(['price_per_100g' => '9.00', 'price_per_piece' => null, 'extras' => '0.00', 'estimate' => '162.00']);
     }
 
     public function test_options_that_do_not_fit_the_product_are_refused_with_codes(): void

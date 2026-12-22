@@ -86,8 +86,8 @@ class MyOrdersApiTest extends TestCase
             // Made on Wednesday the 13th: through Tuesday (D-008).
             'finished' => false, 'can_change' => true, 'change_until' => '2027-01-12',
             'items' => [
-                ['name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null, 'message' => 'La mulți ani!', 'figurines' => true, 'notes' => 'Fără nuci.', 'photo' => true, 'estimate' => '322.50'],
-                ['name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 2, 'message' => null, 'figurines' => false, 'notes' => null, 'photo' => false, 'estimate' => '90.00'],
+                ['name' => 'Tort de test', 'weight_g' => 2300, 'boxes' => null, 'pieces' => null, 'message' => 'La mulți ani!', 'figurines' => true, 'notes' => 'Fără nuci.', 'photo' => true, 'estimate' => '322.50'],
+                ['name' => 'Cutie de test', 'weight_g' => null, 'boxes' => 2, 'pieces' => null, 'message' => null, 'figurines' => false, 'notes' => null, 'photo' => false, 'estimate' => '90.00'],
             ],
         ]]], $response->json());
         $this->assertStringNotContainsString('reference-photos', $response->getContent());
