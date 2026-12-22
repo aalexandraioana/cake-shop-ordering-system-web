@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\PlacesOrders;
@@ -221,11 +222,60 @@ class EmailVerificationTest extends TestCase
         $mail = new VerifyEmail($this->unconfirmed());
 
         $mail->assertHasSubject('Confirmă adresa de email');
-        $mail->assertSeeInOrderInHtml(['Confirmă adresa', 'Bună, ', 'Apasă butonul de mai jos', 'Linkul e valabil 24 de ore', 'Confirmă adresa',
-            'cineva și-a făcut cont cu această adresă'], false);
+        $mail->assertSeeInOrderInHtml(['Confirmă adresa', 'Bună!', 'Apasă butonul de mai jos', 'Linkul e valabil 24 de ore', 'Confirmă adresa',
+            'Sau copiază linkul', 'cineva și-a făcut cont cu această adresă'], false);
         $mail->assertSeeInHtml(e($mail->link()), false);
         $mail->assertSeeInText($mail->link(), false);
         // As queued, before anything renders it: only the user's id.
         $this->assertStringNotContainsString('ana@example.test', serialize(new VerifyEmail(User::sole())));
+    }
+
+    // --- review of PR #44 (the user, 2026-12-22) ---
+
+    public function test_the_email_never_shows_the_name_typed_at_sign_up(): void
+    {
+        $user = User::factory()->unverified()->create(['name' => 'Contul e blocat, sună la 0700 000 000']);
+        $mail = new VerifyEmail($user);
+
+        $mail->assertDontSeeInHtml('0700', false);
+        $mail->assertDontSeeInText('0700', false);
+        $this->assertSame([], array_filter(array_map(fn ($to) => $to->name, $mail->envelope()->to)));
+    }
+
+    public function test_at_most_100_links_a_day_go_out_for_the_whole_shop(): void
+    {
+        foreach (range(1, 100) as $_) {
+            User::factory()->unverified()->create()->sendEmailVerificationNotification();
+        }
+        $this->actingAs($this->unconfirmed());
+
+        $this->postJson('/api/email/resend')->assertTooManyRequests()->assertHeader('Retry-After');
+        $this->assertCount(100, Mail::queued(VerifyEmail::class));
+        $this->signUp('alt@example.test')->assertCreated();
+        $this->assertCount(100, Mail::queued(VerifyEmail::class));
+
+        // A new day in Romania: links go out again.
+        $this->travelTo(now()->addDay()->startOfDay()->addMinute());
+        $this->postJson('/api/email/resend')->assertNoContent();
+        $this->assertCount(101, Mail::queued(VerifyEmail::class));
+    }
+
+    public function test_an_address_held_by_an_account_never_confirmed_for_a_day_can_be_signed_up_again(): void
+    {
+        $stale = User::factory()->unverified()->create(['email' => 'ana@example.test', 'created_at' => now()->subHours(25)]);
+
+        $this->signUp()->assertCreated()->assertJsonPath('email_verified', false);
+
+        $this->assertNull($stale->fresh());
+        $this->assertSame(1, User::query()->where('email', 'ana@example.test')->count());
+    }
+
+    public function test_an_address_stays_taken_while_its_account_is_confirmed_or_less_than_a_day_old(): void
+    {
+        User::factory()->unverified()->create(['email' => 'ana@example.test', 'created_at' => now()->subHours(23)]);
+        User::factory()->create(['email' => 'old@example.test', 'created_at' => now()->subYear()]);
+
+        $this->signUp()->assertUnprocessable()->assertJsonPath('errors.email.0', 'taken');
+        $this->signUp('old@example.test')->assertUnprocessable()->assertJsonPath('errors.email.0', 'taken');
     }
 }
