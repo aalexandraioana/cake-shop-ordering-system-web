@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureEmailConfirmed;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Sanctum SPA mode: session cookies + CSRF for requests from our frontend (D-004).
         $middleware->statefulApi();
-        $middleware->alias(['role' => EnsureRole::class]);
+        $middleware->alias(['role' => EnsureRole::class, 'email-confirmed' => EnsureEmailConfirmed::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

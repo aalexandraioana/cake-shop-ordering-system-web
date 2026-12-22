@@ -26,7 +26,8 @@ class TestAccountsSeeder extends Seeder
                 ['email' => "{$role->value}@cake.test"],
                 ['name' => 'Test '.ucfirst($role->value), 'password' => $password],
             );
-            $user->forceFill(['role' => $role])->save();
+            // The demo accounts can order at once (D-021).
+            $user->forceFill(['role' => $role, 'email_verified_at' => $user->email_verified_at ?? now()])->save();
         }
     }
 }

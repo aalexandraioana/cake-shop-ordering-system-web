@@ -36,6 +36,10 @@ class AuthController extends Controller
         // Like login: only from our SPA, which gets a session.
         abort_unless($request->hasSession(), 403, 'Sign up from the app.');
         $this->normaliseEmail($request);
+        // An account never confirmed in its 24 hours does not keep the address from its owner (the user, 2026-12-22).
+        // It could not order, so it has no orders.
+        User::query()->where('email', $request->input('email'))->whereNull('email_verified_at')->where('role', Role::Customer)
+            ->where('created_at', '<', now()->subDay())->whereDoesntHave('orders')->delete();
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -49,6 +53,8 @@ class AuthController extends Controller
         $user = new User(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);
         // Every sign-up is a customer; the role never comes from the input.
         $user->forceFill(['role' => Role::Customer])->save();
+        // D-021: the address is confirmed with a link before the customer can order.
+        $user->sendEmailVerificationNotification();
 
         Auth::guard('web')->login($user);
         // New session id after sign-up, as after login: prevents session fixation.
@@ -109,6 +115,7 @@ class AuthController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'role' => $user->role->value,
+            'email_verified' => $user->hasVerifiedEmail(),
         ];
     }
 }

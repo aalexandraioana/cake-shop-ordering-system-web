@@ -19,6 +19,7 @@ import {
 } from '../api'
 import { useBasket, type BasketItem } from '../basket'
 import { formatDay, locale } from '../dates'
+import ResendLink from '../components/ResendLink'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
 import { bani, boxesKey, formatBani, formatKg, formatLei, MAX_PIECES, piecesKey, piecesOk } from '../money'
@@ -147,7 +148,8 @@ function unavailable(error: unknown, keys: string[]): string[] {
 /** A line the order no longer has: it was changed in another tab or on another device. */
 const isStale = (fields: object) => Object.keys(fields).some((field) => /^items\.\d+\.id$/.test(field))
 
-export default function Checkout() {
+/** `unconfirmed`: the customer's address, while it is still to be confirmed; the order cannot be sent then (D-021). */
+export default function Checkout({ unconfirmed }: { unconfirmed?: string } = {}) {
   const { editing, stopEditing } = useBasket()
   const [search] = useSearchParams()
   const [saved, setSaved] = useState<Confirmed | null>(null)
@@ -165,6 +167,7 @@ export default function Checkout() {
   return (
     <OrderForm
       key={editing?.id ?? 'new'}
+      unconfirmed={unconfirmed}
       onChanged={(confirmed) => {
         setSaved(confirmed)
         stopEditing()
@@ -270,7 +273,7 @@ function TooLate({ title = 'edit.late_title', text }: { title?: MessageKey; text
 }
 
 /** The order being built, or a placed one being changed: the same page, sent to its own address. */
-function OrderForm({ onChanged }: { onChanged: (confirmed: Confirmed) => void }) {
+function OrderForm({ onChanged, unconfirmed }: { onChanged: (confirmed: Confirmed) => void; unconfirmed?: string }) {
   const { t, lang } = useT()
   const { items: lines, requestId, editing, setSaving, keepForm, update, remove, clear } = useBasket()
   const form = editing?.form
@@ -1000,9 +1003,23 @@ function OrderForm({ onChanged }: { onChanged: (confirmed: Confirmed) => void })
               </span>
             </div>
           )}
+          {unconfirmed !== undefined && (
+            <div className="verify" id="verify">
+              <p>
+                <strong>{t('checkout.verify_title')}</strong>
+                {t('checkout.verify_text', { email: unconfirmed })}
+              </p>
+              <ResendLink look="link" />
+            </div>
+          )}
           {/* An order is sent only with its estimate on the screen; a product off sale is said on submit. */}
           {!late && (
-            <button className="btn btn-primary" type="submit" disabled={sending || (!unanswered && !preview && gone.size === 0)}>
+            <button
+              className="btn btn-primary"
+              type="submit"
+              disabled={unconfirmed !== undefined || sending || (!unanswered && !preview && gone.size === 0)}
+              aria-describedby={unconfirmed !== undefined ? 'verify' : undefined}
+            >
               {t(say(sending ? 'checkout.sending' : unanswered ? 'checkout.send_again' : 'checkout.send'))}
             </button>
           )}

@@ -7,6 +7,7 @@ import EditingStrip from './components/EditingStrip'
 import { useT } from './i18n'
 import Catalog from './pages/Catalog'
 import Checkout from './pages/Checkout'
+import ConfirmEmail from './pages/ConfirmEmail'
 import Login from './pages/Login'
 import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
@@ -15,13 +16,14 @@ import Production from './pages/Production'
 import Product from './pages/Product'
 import Products from './pages/Products'
 import SignUp from './pages/SignUp'
-import { BASKET_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute, type Viewer } from './routes'
+import { BASKET_PATH, CONFIRM_EMAIL_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute, type Viewer } from './routes'
 
 // The screens built so far; every other route shows its placeholder (PATTERN-006).
-const screensFor = (viewer: Viewer): Record<string, ReactNode> => ({
+const screensFor = (viewer: Viewer, user: User | null): Record<string, ReactNode> => ({
   '/catalog': <Catalog />,
   '/catalog/:id': <Product />,
-  [BASKET_PATH]: <Checkout />,
+  // An address still to confirm cannot send the order (D-021).
+  [BASKET_PATH]: <Checkout unconfirmed={user && !user.email_verified ? user.email : undefined} />,
   '/comenzile-mele': <MyOrders />,
   '/produse': <Products />,
   '/productie': <Production owner={viewer === 'owner'} />,
@@ -60,7 +62,7 @@ export default function App() {
 
   const user = session.status === 'user' ? session.user : null
   const viewer = user?.role ?? 'guest'
-  const screens = screensFor(viewer)
+  const screens = screensFor(viewer, user)
 
   function handleLogin(next: User) {
     setError(null)
@@ -106,6 +108,11 @@ export default function App() {
             </>
           )
         }
+      />
+      {/* The confirmation email's link (D-021): for a guest too, as it may be opened on another device. */}
+      <Route
+        path={CONFIRM_EMAIL_PATH}
+        element={<ConfirmEmail signedIn={user !== null} onConfirmed={() => user && setSession({ status: 'user', user: { ...user, email_verified: true } })} />}
       />
       <Route
         path={SIGNUP_PATH}

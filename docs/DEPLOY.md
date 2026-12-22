@@ -172,8 +172,9 @@ Then:
 
 ## 10. Emails through Brevo (D-023)
 
-The worker sends the customers' emails (an order confirmed, changed, cancelled) through Brevo. Until this step is done,
-orders are placed as usual and their emails fail in the worker (Troubleshooting).
+The worker sends the customers' emails (the sign-up's confirmation link; an order confirmed, changed, cancelled) through
+Brevo. Until this step is done, a new customer gets no confirmation link and so cannot order (D-021); accounts made
+before plan 10b are confirmed already, and their order emails fail in the worker (Troubleshooting).
 
 1. Create the project's own email address (for example a new Gmail account). It is the sender customers see; nobody
    else needs its password.
@@ -194,7 +195,7 @@ orders are placed as usual and their emails fail in the worker (Troubleshooting)
    A server `.env` made before plan 10 has no `MAIL_*` lines: copy all of them from `.env.production.example`.
    Also check `APP_URL` is `https://<APP_DOMAIN>`: the emails' links are built from it, and the stack will not start without it.
 6. Restart so the containers read it: `cd /opt/cake && docker compose -f docker-compose.prod.yml up -d`.
-7. Check: on the live site, sign up with an address you can read, place an order, and look for
+7. Check: on the live site, sign up with an address you can read, open "Confirmă adresa" from the email it gets, place an order, and look for
    "Comanda nr. … e confirmată" (also in Spam). Check the **From** address that arrived is the one from step 1: Brevo may
    rewrite a free-mail sender. Then cancel it, for the second email.
 

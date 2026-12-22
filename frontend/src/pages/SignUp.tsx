@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ApiError, register, type ApiErrorKind, type FieldErrors, type User } from '../api'
 import CakeArt from '../components/CakeArt'
+import { EmailSent } from './ConfirmEmail'
 import ShopLogo from '../components/ShopLogo'
 import { LanguageToggle, useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
@@ -35,18 +36,24 @@ export default function SignUp({ onSignUp }: { onSignUp: (user: User) => void })
   const [age, setAge] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [problems, setProblems] = useState<Problems>({})
+  const [sent, setSent] = useState<User | null>(null)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitting(true)
     setProblems({})
     try {
-      onSignUp(await register({ name, email, password, age_confirmed: age }))
+      const user = await register({ name, email, password, age_confirmed: age })
+      // D-021: an address still to confirm is said first; the customer goes on from there.
+      if (user.email_verified) onSignUp(user)
+      else setSent(user)
     } catch (e) {
       setProblems(e instanceof ApiError ? problemsOf(e.kind, e.fields) : { general: 'error.server' })
       setSubmitting(false)
     }
   }
+
+  if (sent) return <EmailSent user={sent} onContinue={() => onSignUp(sent)} />
 
   return (
     <div className="login signup">

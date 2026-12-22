@@ -10,6 +10,8 @@ export interface User {
   name: string
   email: string
   role: Role
+  /** The address was confirmed with the emailed link; always true for staff (D-021, plan 10b). */
+  email_verified: boolean
 }
 
 /** Error cases the UI translates itself (D-005): server texts are never shown. */
@@ -129,6 +131,26 @@ export async function register(form: SignUpForm): Promise<User> {
     body: JSON.stringify(form),
   })
   return (await response.json()) as User
+}
+
+/** The values of the confirmation email's link, as /confirmare-email received them (C-002). */
+export interface EmailLink {
+  id: string
+  hash: string
+  expires: string
+  signature: string
+}
+
+/** Confirms the address with the link's values; no login needed. A 403 is an expired or wrong link. */
+export async function verifyEmail(link: EmailLink): Promise<void> {
+  await csrf()
+  const query = new URLSearchParams({ expires: link.expires, signature: link.signature })
+  await request(`/api/email/verify/${encodeURIComponent(link.id)}/${encodeURIComponent(link.hash)}?${query.toString()}`, { method: 'POST' })
+}
+
+/** A new confirmation link for the logged-in customer: at most once a minute and 5 times a day (429). */
+export async function resendEmailLink(): Promise<void> {
+  await request('/api/email/resend', { method: 'POST' })
 }
 
 /** The logged-in user, or null for a guest. */

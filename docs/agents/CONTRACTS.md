@@ -39,16 +39,18 @@
 - **Consumers:** the React SPA (`frontend/src/api.ts`), `scripts/smoke.sh` (plan 5)
 - **Shape:**
   - `GET /sanctum/csrf-cookie` → 204, sets the `XSRF-TOKEN` cookie. Send it back as the `X-XSRF-TOKEN` header on every POST.
-  - `POST /api/register` `{name, email, password, age_confirmed}` → 201 `{id, name, email, role: "customer"}`, logged in at once with a new session id (no email confirmation) | 422 `{message, errors: {field: [code]}}` with codes, never sentences (D-005): `required`, `email`, `max`, `taken` (email), `accepted` (age_confirmed, D-021), and for the password `min`, `mixed`, `numbers`, `symbols` (D-036) | 429 (more than 5 sign-ups per minute per IP) | 403 (not from the SPA's origin) | 419 (CSRF token missing or wrong). The role is always `customer`; a `role` in the input is ignored.
-  - `POST /api/login` `{email, password}` → 200 `{id, name, email, role}` | 422 `{message, errors}` (same message for an unknown email and a wrong password) | 429 (more than 5 attempts per minute per email and IP) | 403 (not from the SPA's origin) | 419 (CSRF token missing or wrong).
-  - `GET /api/me` → 200 `{id, name, email, role}` | 401.
+  - `POST /api/register` `{name, email, password, age_confirmed}` → 201 `{id, name, email, role: "customer", email_verified: false}`, logged in at once with a new session id; a confirmation email is queued (D-021) unless the shop's 100 of the day are used up; an address held by an account never confirmed for 24 hours is free again | 422 `{message, errors: {field: [code]}}` with codes, never sentences (D-005): `required`, `email`, `max`, `taken` (email), `accepted` (age_confirmed, D-021), and for the password `min`, `mixed`, `numbers`, `symbols` (D-036) | 429 (more than 5 sign-ups per minute per IP) | 403 (not from the SPA's origin) | 419 (CSRF token missing or wrong). The role is always `customer`; a `role` in the input is ignored.
+  - `POST /api/login` `{email, password}` → 200 `{id, name, email, role, email_verified}` | 422 `{message, errors}` (same message for an unknown email and a wrong password) | 429 (more than 5 attempts per minute per email and IP) | 403 (not from the SPA's origin) | 419 (CSRF token missing or wrong).
+  - `GET /api/me` → 200 `{id, name, email, role, email_verified}` | 401. `email_verified` is always true for staff.
+  - `POST /api/email/verify/{id}/{hash}?expires=…&signature=…` (the email's link, opened by the SPA at `/confirmare-email`; no login needed) → 204, the address is confirmed (again: 204) | 403 `{message: "invalid_link"}` (expired, altered, or not this account's address) | 429 (more than 10 a minute per IP).
+  - `POST /api/email/resend` (a logged-in customer) → 204, a new link is queued; nothing is sent when the address is already confirmed | 429 (more than 1 a minute or 5 a day per customer, or the shop's 100 links of the day are used up; Retry-After says how long).
   - `POST /api/logout` → 204 | 401.
   - `role` is one of `customer`, `confectioner`, `courier`, `owner`.
   - The email is trimmed and lowercased at sign-up and at login.
 - **Rules:** requests must come from an origin in SANCTUM_STATEFUL_DOMAINS and send cookies (`credentials: include`). Routes for one role use the `role:<roles>` middleware and return 403 to others.
 - **Evidence:** backend/routes/api.php:9, backend/app/Http/Controllers/AuthController.php, backend/tests/Feature/AuthTest.php
 - **Source:** user (plan 3 approved 2026-12-05; sign-up with plan 5, 2026-12-14) · confidence high
-- **Confirmed:** 2026-12-16
+- **Confirmed:** 2026-12-22
 
 ### C-003 · Catalog API — the products on sale and the estimate of one item
 - **Status:** approved
@@ -101,10 +103,11 @@
   - `POST /api/orders/{id}/cancel`, no body → 200 with the *order*, now `cancelled`; one already cancelled → 200, nothing changes. 409 `{message: "too_late"}` when `can_change` is false; 404 for an order that does not exist or is someone else's. All answers with an *order* are `Cache-Control: private, no-store`.
   - Field codes: `required`, `invalid`, `max`, `phone` (not 10 to 15 digits, with spaces and a leading `+`), `not_found` and `outside_zone` (`address`), `unavailable` (`items.N.product_id`: not on sale), `cake_weight`, `box_count`, `box_options`, `piece_count` (not 1 to 300 pieces), `piece_options`, `photo_type`, `photo_size`, `photo_item` (`photos.N`: not a cake of this order).
   - A date that is not possible: 422 `{message: "not_feasible", errors: {fulfilment_date: [reason]}, categories, alternatives}`; for `full` and `window_full`, `alternatives` are the later possible dates and `categories` the full ones.
-  - 503 `{message: "unavailable"}`: the address could not be checked (C-005); nothing is saved, send it again later. 413: the photos together are over PHP's 8 MB. 401 | 403 | 429 (60 previews, 5 orders placed or changed, 60 lists or single orders and 60 cancellations a minute per customer).
+  - 503 `{message: "unavailable"}`: the address could not be checked (C-005); nothing is saved, send it again later. 413: the photos together are over PHP's 8 MB. 401 | 403 | 403 `{message: "unverified"}` on placing, changing and cancelling, for a customer whose email is not confirmed (D-021, plan 10b; the preview stays open, the user 2026-12-22) | 429 (60 previews, 5 orders placed or changed, 60 lists or single orders and 60 cancellations a minute per customer).
 - **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, 300 pieces an item (the day's limit for all pieces, D-009: 301 to 1000 get `piece_count`, more than 1000 `max`), message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, opened only by the staff through C-008.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Http/Controllers/MyOrdersController.php, backend/app/Services/PlaceOrder.php, backend/app/Services/ChangeOrder.php, backend/app/Services/CancelOrder.php, backend/tests/Feature/OrdersApiTest.php, backend/tests/Feature/MyOrdersApiTest.php, backend/tests/Feature/ChangeOrderApiTest.php, backend/tests/Feature/PiecesTest.php
 - **Source:** user (plan 9 approved 2026-12-16; who opens the photos with plan 13, the list, changing and cancelling with plan 11, single pieces with plan 20b, 2026-12-21) · confidence high
+- **Confirmed:** 2026-12-22
 
 ### C-008 · Production API — the board and the day's pickups
 - **Status:** approved

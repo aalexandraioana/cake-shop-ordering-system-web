@@ -47,6 +47,7 @@ class AuthTest extends TestCase
                 'name' => $user->name,
                 'email' => 'ana@cake.test',
                 'role' => 'owner',
+                'email_verified' => true,
             ]);
 
         $this->assertAuthenticatedAs($user);

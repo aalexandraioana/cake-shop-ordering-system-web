@@ -38,6 +38,15 @@
   .field-hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
   .switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); color: var(--color-text-muted); font-size: var(--text-lg); }
   .foot { text-align: center; color: var(--color-text-muted); }
+
+  /* Plan 10b (Q-029): after sign-up, and the page the email's link opens (/confirmare-email) */
+  .sent { display: grid; gap: var(--space-5); justify-items: center; }
+  .sent .to { font: italic var(--text-lg) var(--font-display); color: var(--color-text); overflow-wrap: anywhere; }
+  .sent .steps { color: var(--color-text-muted); font-size: var(--text-lg); }
+  .sent .btn { width: 100%; }
+  .sent .status { min-height: 1.5em; color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .sent .status.err { color: var(--color-error); }
+  .mail-art { width: 76px; }
 </style>
 </head>
 <body>
@@ -45,6 +54,7 @@
   <div class="photo ph ambient" data-label="fotografie produs — de la cofetărie" aria-hidden="true"><div class="img"></div></div>
 
   <!-- Sign-up (D-021): name, email and password, and "Am cel puțin 16 ani" (required; no birth date is stored); the phone is given with each order, not here. Linked from the login page.
+     Plan 10b (Q-029, drafted 2026-12-22): ?state=sent after the account is made (check your email); sent-again after "Trimite din nou"; limit when 5 were sent today; confirmed and expired are the page the email's link opens, /confirmare-email, with the same layout (expired: a guest gets "Intră în cont" instead of the button).
      ?state=error shows an email that already has an account; ?state=age shows the checkbox left unticked; ?state=password shows a password that breaks the rule (8+ characters, lower and upper case, a digit, a symbol). -->
   <main class="side">
     <div class="side-top">
@@ -98,6 +108,29 @@
   // Mock only: ?theme=dark and ?state=error for review and screenshots.
   const q = new URLSearchParams(location.search), root = document.documentElement;
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  // Plan 10b: the states after sign-up and on /confirmare-email replace the form.
+  const st = q.get('state') || ''
+  const title = (script, h1) => { document.querySelector('.title .script').textContent = script; document.querySelector('.title h1').textContent = h1 }
+  const replace = (html) => { document.querySelector('.lead').remove(); document.querySelector('form').remove(); document.querySelector('.switch').remove(); document.querySelector('.title').insertAdjacentHTML('afterend', `<div class="sent">${html}</div>`) }
+  const resend = (status = '', err = false) => `<button class="btn btn-outline" type="button"${err ? ' disabled aria-describedby="status"' : ''}>Trimite din nou</button><p class="status${err ? ' err' : ''}" id="status" role="status">${status}</p>`
+  if (st.startsWith('sent') || st === 'limit') {
+    title('aproape gata', 'Verifică emailul')
+    replace(`<p class="steps">Ți-am trimis un email la</p><p class="to">ana.popescu@exemplu.ro</p>
+      <p class="steps">Apasă butonul „Confirmă adresa” din el ca să poți trimite comenzi. Linkul e valabil 24 de ore. Dacă nu-l găsești, uită-te și în Spam.</p>
+      <p class="steps">Până atunci poți răsfoi catalogul și pune produse în comandă.</p>
+      ${st === 'sent-again' ? resend('Ți-am trimis încă un email. Poți cere altul peste un minut.') : st === 'limit' ? resend('Azi nu-ți mai putem trimite alt email. Încearcă mâine.', true) : resend()}
+      <a class="arrow-link" href="DS-cake-catalog.html">Vezi catalogul</a>`)
+  }
+  if (st === 'confirmed') {
+    title('mulțumim', 'Adresa e confirmată')
+    replace(`<p class="steps">Acum poți trimite comenzi. Ce ai pus deja în comandă te așteaptă.</p>
+      <a class="btn btn-primary" href="DS-cake-catalog.html">Vezi catalogul</a>`)
+  }
+  if (st === 'expired') {
+    title('hopa', 'Linkul a expirat')
+    replace(`<p class="steps">Linkul era valabil 24 de ore. Îți trimitem altul la adresa contului.</p>
+      ${resend()}`)
+  }
   if (q.get('state') === 'error') document.querySelectorAll('[data-state="error"]').forEach(e => e.hidden = false);
   if (q.get('state') === 'age') { document.querySelectorAll('[data-state="age"]').forEach(e => e.hidden = false); document.getElementById('age').setAttribute('aria-invalid', 'true'); }
   if (q.get('state') === 'password') { document.querySelector('[data-hint]').hidden = true; document.querySelectorAll('[data-state="password"]').forEach(e => e.hidden = false); const i = document.getElementById('password'); i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', 'password-error'); }

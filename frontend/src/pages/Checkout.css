@@ -117,3 +117,7 @@
 .checkout-page .placed .note { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
 @media (max-width: 599px) { .checkout-page .placed dl { grid-template-columns: 1fr; gap: 0; } .checkout-page .placed dd { margin-bottom: var(--space-4); } .checkout-page .placed dd:last-child { margin-bottom: 0; } }
 .checkout-page .item .kept { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }
+/* Plan 10b (D-021), mock ?state=unverified: an address still to confirm, a soft panel like the delivery box. */
+.checkout-page .verify { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-4) var(--space-5); background: var(--color-surface-soft); }
+.checkout-page .verify strong { display: block; margin-bottom: var(--space-1); font: 600 var(--text-xs)/1.4 var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.checkout-page .verify .resend-status:empty { display: none; }

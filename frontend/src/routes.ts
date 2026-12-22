@@ -15,6 +15,8 @@ export interface AppRoute {
 
 export const LOGIN_PATH = '/autentificare'
 export const SIGNUP_PATH = '/cont-nou'
+/** The confirmation email's link opens it (D-021, C-002); the path is fixed, so old emails keep working (D-035). */
+export const CONFIRM_EMAIL_PATH = '/confirmare-email'
 export const BASKET_PATH = '/comanda'
 /** /comanda?modifica=<number>: the placed order to change there (D-018). */
 export const CHANGE_PARAM = 'modifica'

@@ -48,7 +48,7 @@ const placedAnswer = (order: NewOrder) => ({
   estimate: '108.00',
 })
 
-function renderCheckout(lines: unknown[], routes: { preview?: Answer; catalog?: () => Response | Promise<Response>; address?: () => Response | Promise<Response>; order?: (order: NewOrder) => Response | Promise<Response> } = {}) {
+function renderCheckout(lines: unknown[], routes: { preview?: Answer; catalog?: () => Response | Promise<Response>; address?: () => Response | Promise<Response>; order?: (order: NewOrder) => Response | Promise<Response> } = {}, unconfirmed?: string) {
   localStorage.setItem(KEY, JSON.stringify(lines))
   const sent: Sent[] = []
   const orders: { order: NewOrder; photos: string[] }[] = []
@@ -66,11 +66,12 @@ function renderCheckout(lines: unknown[], routes: { preview?: Answer; catalog?: 
       return routes.order ? routes.order(order) : json(201, placedAnswer(order))
     },
     'POST /api/address-check': routes.address ?? (() => json(200, { in_zone: true, zone: 'Cisnădie', matched: 'Strada Cetății, Cisnădie' })),
+    'POST /api/email/resend': () => new Response(null, { status: 204 }),
   })
   renderAt(
     '/comanda',
     <Routes>
-      <Route path="/comanda" element={<Checkout />} />
+      <Route path="/comanda" element={<Checkout unconfirmed={unconfirmed} />} />
     </Routes>,
   )
   const calls = (path: string) => fetchMock.mock.calls.filter(([url]) => url === path).length
@@ -447,6 +448,27 @@ describe('Checkout, sending (DS-cake-checkout)', () => {
     await screen.findByRole('heading', { level: 1, name: ro['checkout.placed_title'] })
     expect(screen.getByText(ro['checkout.placed_note_pickup_exact'])).toBeInTheDocument()
     expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
+  })
+
+  // Plan 10b (D-021): an address still to confirm sees the price and the days, but cannot send.
+  it('keeps an unconfirmed customer from sending, says why and sends the link again', async () => {
+    const { calls } = renderCheckout([cakeLine], {}, 'ioana@example.ro')
+    const user = userEvent.setup()
+    // The price and the days still come (C-007): the customer can choose everything.
+    await user.click(await screen.findByLabelText(new RegExp(ro['checkout.pickup'])))
+    await user.type(screen.getByLabelText(ro['checkout.phone']), '0722 000 000')
+    await user.click(await screen.findByRole('button', { name: /^miercuri, 23 decembrie/ }))
+
+    const box = await screen.findByText(ro['checkout.verify_title'])
+    expect(box.closest('.verify')).toHaveTextContent(ro['checkout.verify_text'].replace('{email}', 'ioana@example.ro'))
+    expect(send()).toBeDisabled()
+    expect(send()).toHaveAccessibleDescription(new RegExp(ro['checkout.verify_title']))
+    expect(await screen.findByText(/^≈ \d/, { selector: 'dd.total' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: ro['verify.resend'] }))
+    expect(await screen.findByText(ro['verify.resent'])).toBeInTheDocument()
+    expect(calls('/api/email/resend')).toBe(1)
+    expect(calls('/api/orders')).toBe(0)
   })
 
   it('sends a pickup without an address and says where to come', async () => {
