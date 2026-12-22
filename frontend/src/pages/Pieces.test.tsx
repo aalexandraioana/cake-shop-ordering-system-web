@@ -52,6 +52,7 @@ describe('A single piece (DS-cake-piece)', () => {
     expect(await screen.findByText('Cannoli cu fistic, 1 bucată')).toBeInTheDocument()
     expect(await screen.findAllByText('6,90 lei')).toHaveLength(2)
     expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
+    expect(screen.getByText(ro['product.total_piece'], { selector: 'dt.total' })).toBeInTheDocument()
     expect(screen.queryByText(ro['product.note_box'])).not.toBeInTheDocument()
 
     const count = screen.getByRole('textbox', { name: ro['product.pieces'] })

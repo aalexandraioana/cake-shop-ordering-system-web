@@ -66,17 +66,27 @@ const SAMPLE = [
   { id: 5, category: 'eclere', unit: 'box', name: 'Eclere de probă', description: null, price_per_100g: '11.00', box_weight_g: 500, photo_url: null },
   { id: 6, category: 'saratele', unit: 'box', name: 'Sărățele de probă', description: null, price_per_100g: '12.00', box_weight_g: 250, photo_url: null },
 ]
+// Single pieces (DS-cake-piece, plan 20b): priced each, shown only in the screens' "pieces" states.
+const PIECES = [
+  { id: 7, category: 'bucata', unit: 'piece', name: 'Bucată de probă', description: 'Text de probă: ce conține o bucată. O bucată: 40 g.', price_per_100g: null, price_per_piece: '6.90', box_weight_g: null, photo_url: null },
+  { id: 8, category: 'bucata', unit: 'piece', name: 'Altă bucată de probă', description: null, price_per_100g: null, price_per_piece: '18.00', box_weight_g: null, photo_url: null },
+]
+const WITH_PIECES = [...SAMPLE, ...PIECES]
 async function sampleApi(p, products = SAMPLE) {
   await p.route('**/api/catalog', (r) => r.fulfill({ json: { notice_days: 2, busy_notice_days: 4, products } }))
   await p.route('**/api/catalog/*/estimate?*', (r) => {
     const q = new URL(r.request().url()).searchParams
     const id = Number(r.request().url().match(/catalog\/(\d+)/)[1])
-    const product = SAMPLE.find((x) => x.id === id)
+    const product = WITH_PIECES.find((x) => x.id === id)
+    const lei = (b) => (b / 100).toFixed(2)
+    if (q.has('pieces')) {
+      const each = Math.round(Number(product.price_per_piece) * 100)
+      return r.fulfill({ json: { price_per_100g: null, price_per_piece: product.price_per_piece, extras: '0.00', estimate: lei(each * Number(q.get('pieces'))) } })
+    }
     const price = Math.round(Number(product.price_per_100g) * 100)
     const grams = q.has('boxes') ? product.box_weight_g * Number(q.get('boxes')) : Number(q.get('weight_g'))
     const extras = q.get('figurines') === '1' ? 3500 : 0
-    const lei = (b) => (b / 100).toFixed(2)
-    r.fulfill({ json: { price_per_100g: product.price_per_100g, extras: lei(extras), estimate: lei(Math.round((price * grams) / 100) + extras) } })
+    r.fulfill({ json: { price_per_100g: product.price_per_100g, price_per_piece: null, extras: lei(extras), estimate: lei(Math.round((price * grams) / 100) + extras) } })
   })
 }
 // Brings every .on-scroll element in (they appear as they enter the screen), then goes back to the top.
@@ -142,6 +152,31 @@ async function catalog(browser, theme) {
   }, passwords.customer ? await sessionOf(browser, 'customer') : undefined)
   await shoot(browser, 'DS-cake-box', theme, product(3))
   await shoot(browser, 'DS-cake-box-added', theme, product(3, add))
+  // Single pieces: last in the catalog; the piece page with its exact price, after adding 6, and with a number not possible.
+  await shoot(browser, 'DS-cake-catalog-pieces', theme, async (p) => {
+    await sampleApi(p, WITH_PIECES)
+    await p.goto(`${base}/catalog`)
+    await p.getByRole('heading', { level: 2, name: 'Bucată de probă', exact: true }).waitFor()
+    await scrollThrough(p)
+  })
+  const piece = (after) => async (p) => {
+    await sampleApi(p, WITH_PIECES)
+    await p.goto(`${base}/catalog/7`)
+    await p.locator('dd.total', { hasText: '6,90 lei' }).waitFor()
+    if (after) await after(p)
+    await scrollThrough(p)
+  }
+  const pieces = (p, n) => p.getByRole('textbox', { name: 'Câte bucăți' }).fill(n)
+  await shoot(browser, 'DS-cake-piece', theme, piece())
+  await shoot(browser, 'DS-cake-piece-added', theme, piece(async (p) => {
+    await pieces(p, '6')
+    await p.locator('dd.total', { hasText: '41,40 lei' }).waitFor()
+    await add(p)
+  }))
+  await shoot(browser, 'DS-cake-piece-error', theme, piece(async (p) => {
+    await pieces(p, '0')
+    await p.getByRole('alert').waitFor()
+  }))
 }
 
 // One login per role per run (the login allows 5 attempts a minute, C-002); the shots reuse its session.
@@ -179,7 +214,7 @@ async function shell(browser, theme) {
 // DS-cake-products: the owner's menu, every state of the mock. As for the catalog, the browser answers /api/menu with
 // the samples (PATTERN-007); the photo is a plain drawing, not one of the shop's.
 const SAMPLE_PHOTO = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#f1e6d6"/><stop offset="1" stop-color="#c9a46a"/></linearGradient></defs><rect width="400" height="500" fill="url(#g)"/></svg>'
-const MENU = SAMPLE.map((p) => ({ ...p, active: p.id !== 4, photo_url: p.id === 2 ? null : '/storage/products/proba.svg' }))
+const MENU = WITH_PIECES.map((p) => ({ ...p, active: p.id !== 4, photo_url: p.id === 2 ? null : '/storage/products/proba.svg' }))
 async function products(browser, theme) {
   if (!passwords.owner) return
   const owner = await sessionOf(browser, 'owner')
@@ -202,6 +237,11 @@ async function products(browser, theme) {
   await state('-new', (p) => p.getByRole('button', { name: 'Adaugă un produs' }).click())
   await state('-edit', (p) => open(p, 'Tort de probă'))
   await state('-box', (p) => open(p, 'Prăjituri de probă'))
+  await state('-piece', (p) => open(p, 'Bucată de probă'))
+  await state('-piece-new', async (p) => {
+    await p.getByRole('button', { name: 'Adaugă un produs' }).click()
+    await p.getByRole('combobox', { name: 'Categorie' }).selectOption('bucata')
+  })
   await state('-errors', async (p) => {
     await answer(p, 3, (r) => r.fulfill({ status: 422, json: { message: 'required', errors: { name: ['required'], price_per_100g: ['price'], box_weight_g: ['required'] } } }))
     await open(p, 'Prăjituri de probă')
@@ -274,7 +314,10 @@ async function checkout(browser, theme) {
       if (api.catalog) await p.route('**/api/catalog', api.catalog)
       await p.route('**/api/orders/preview', api.preview ?? ((r) => {
         const { fulfilment, items } = r.request().postDataJSON()
-        const priced = items.map((i) => (i.boxes ? { price_per_100g: '9.00', extras: '0.00', estimate: (54 * i.boxes).toFixed(2) } : { price_per_100g: '12.50', extras: '35.00', estimate: '285.00' }))
+        const priced = items.map((i) =>
+          i.pieces ? { price_per_100g: null, price_per_piece: '6.90', extras: '0.00', estimate: (6.9 * i.pieces).toFixed(2) }
+            : i.boxes ? { price_per_100g: '9.00', price_per_piece: null, extras: '0.00', estimate: (54 * i.boxes).toFixed(2) }
+              : { price_per_100g: '12.50', price_per_piece: null, extras: '35.00', estimate: '285.00' })
         const reasonOf = api.full ? () => 'full' : (d) => (filled && d === '2026-12-23' ? 'full' : null)
         r.fulfill({ json: { items: priced, estimate: priced.reduce((sum, i) => sum + Number(i.estimate), 0).toFixed(2), days: checkoutDays(fulfilment, reasonOf) } })
       }))
@@ -327,6 +370,7 @@ async function checkout(browser, theme) {
     state('-sending', async (p) => { await filled(p); await wait(p, 'Se trimite…') }, { order: never }),
     state('-no-answer', async (p) => { await filled(p); await p.getByText('Nu am primit răspuns').waitFor() }, { order: (r) => r.abort() }),
     state('-placed', async (p) => { await filled(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }),
+    state('-pieces', (p) => p.getByText('≈ 434,40 lei').waitFor(), { products: WITH_PIECES, lines: [...CHECKOUT_LINES, { key: 'bucata-de-proba', product_id: 7, pieces: 6, notes: '' }] }),
     state('-placed-pickup', async (p) => { await fill(p, true); await send(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }),
   ]
   // Five at a time: there are many states, and each waits for the entrance animations.
@@ -336,10 +380,11 @@ async function checkout(browser, theme) {
 // DS-cake-production: every state of the mock, with its placeholder orders (PATTERN-007); no real order or customer.
 const none = { product: false, message: false, figurines: false }
 const boardItem = (id, category, name, amount, over = {}) =>
-  ({ id, category, name, weight_g: null, boxes: null, ...amount, message: null, figurines: false, notes: null, photo_url: null, ...over, done: { ...none, ...over.done } })
+  ({ id, category, name, weight_g: null, boxes: null, pieces: null, ...amount, message: null, figurines: false, notes: null, photo_url: null, ...over, done: { ...none, ...over.done } })
 const boardOrder = (id, fulfilment, zone, items) =>
   ({ id, fulfilment, from: fulfilment === 'pickup' ? '10:00' : '12:00', to: fulfilment === 'pickup' ? '18:00' : '15:00', zone, items })
-const capacityOf = (...used) => ['cake', 'prajituri', 'saratele'].map((category, i) => ({ category, used: used[i], capacity: i ? 50 : 20 }))
+const LIMITS = { cake: 20, prajituri: 50, saratele: 50, bucata: 300 }
+const capacityOf = (...used) => Object.entries(LIMITS).map(([category, capacity], i) => ({ category, used: used[i], capacity }))
 const BOARD_PHOTO = '/api/production/items/3/photo'
 const TODAYS = [
   boardOrder(1041, 'pickup', null, [boardItem(1, 'cake', 'Nume tort', { weight_g: 2500 }, { message: 'La mulți ani!', done: { product: true } })]),
@@ -351,21 +396,22 @@ const SEVERAL = boardOrder(1042, 'delivery', 'Cisnădie', [
   boardItem(5, 'cake', 'Nume tort', { weight_g: 2000 }, { message: 'La mulți ani!', figurines: true, notes: 'Fără nuci, vă rog.', photo_url: BOARD_PHOTO, done: { product: true } }),
   boardItem(6, 'eclere', 'Nume ecler', { boxes: 2 }, { done: { product: true } }),
   boardItem(7, 'tarte', 'Nume tartă', { boxes: 1 }, { notes: 'Jumătate cu fructe de pădure.' }),
+  boardItem(10, 'bucata', 'Nume bucată', { pieces: 6 }),
 ])
 const TOMORROWS = [
   boardOrder(1045, 'pickup', null, [boardItem(8, 'cake', 'Nume tort', { weight_g: 1500 }, { figurines: true })]),
   boardOrder(1044, 'delivery', 'Cisnădie', [boardItem(9, 'prajituri', 'Nume prăjitură', { boxes: 3 }, { notes: 'Pentru o aniversare la birou.' })]),
 ]
 const boardOf = (today = TODAYS, tomorrow = TOMORROWS) => ({ days: [
-  { date: '2026-12-08', fulfilment_date: '2026-12-09', capacity: today.length ? capacityOf(14, 50, 12) : capacityOf(0, 0, 0), orders: today },
-  { date: '2026-12-09', fulfilment_date: '2026-12-10', capacity: tomorrow.length ? capacityOf(6, 18, 0) : capacityOf(0, 0, 0), orders: tomorrow },
+  { date: '2026-12-08', fulfilment_date: '2026-12-09', capacity: today.length ? capacityOf(14, 50, 12, 126) : capacityOf(0, 0, 0, 0), orders: today },
+  { date: '2026-12-09', fulfilment_date: '2026-12-10', capacity: tomorrow.length ? capacityOf(6, 18, 0, 6) : capacityOf(0, 0, 0, 0), orders: tomorrow },
 ] })
 const pickupOf = (id, over) => ({ id, failed_delivery: false, picked_up_at: null, customer: 'Nume Client', recipient: null, email: 'client@example.ro', phone: '0722 000 000', items: [{ name: 'Nume tort', weight_g: 2000, boxes: null }], ...over })
 const PICKUPS = { date: '2026-12-08', from: '10:00', to: '18:00', orders: [
   pickupOf(1025, { picked_up_at: '10:20' }),
   pickupOf(1029),
   pickupOf(1031, { customer: 'Nume Client cu un nume mai lung', recipient: 'Nume Destinatar', phone: '0733 000 000', email: 'o.adresa.de.email.mai.lunga@example.ro',
-    items: [{ name: 'Nume tort', weight_g: 3000, boxes: null }, { name: 'Nume ecler', weight_g: null, boxes: 2 }, { name: 'Nume tartă', weight_g: null, boxes: 1 }] }),
+    items: [{ name: 'Nume tort', weight_g: 3000, boxes: null }, { name: 'Nume ecler', weight_g: null, boxes: 2 }, { name: 'Nume tartă', weight_g: null, boxes: 1 }, { name: 'Nume bucată', weight_g: null, boxes: null, pieces: 6 }] }),
   pickupOf(1027, { failed_delivery: true, phone: '0744 000 000', email: 'alt.client@example.ro', items: [{ name: 'Nume prăjitură', weight_g: null, boxes: 3 }] }),
 ] }
 async function boardApi(p, board = (r) => r.fulfill({ json: boardOf() }), pickups = PICKUPS) {
@@ -436,6 +482,7 @@ async function production(browser, theme) {
 // The browser answers the list and the cancelling with samples in C-007's shapes (PATTERN-007): no order is cancelled.
 const MY_CAKE = { name: 'Tort de probă', weight_g: 2000, boxes: null, message: 'La mulți ani!', figurines: true, notes: null, photo: true, estimate: '285.00' }
 const MY_BOX = { name: 'Prăjituri de probă', weight_g: null, boxes: 2, message: null, figurines: false, notes: null, photo: false, estimate: '108.00' }
+const MY_PIECE = { name: 'Bucată de probă', weight_g: null, boxes: null, pieces: 6, message: null, figurines: false, notes: null, photo: false, estimate: '41.40' }
 const MY_PICKUP = { id: 127, status: 'confirmed', fulfilment: 'pickup', fulfilment_date: '2026-12-22', from: '10:00', to: '18:00', pickup_until: '18:00', address: null, phone: '0722 000 000', recipient_name: null, estimate: '108.00', finished: false, can_change: false, change_until: '2026-12-20', items: [MY_BOX] }
 const MY_DELIVERY = { ...MY_PICKUP, id: 128, fulfilment: 'delivery', fulfilment_date: '2026-12-24', from: '12:00', to: '15:00', address: 'Strada de probă 10, Cisnădie', recipient_name: 'Destinatar de probă', estimate: '393.00', can_change: true, change_until: '2026-12-22', items: [MY_CAKE, MY_BOX] }
 const MY_FINISHED = [
@@ -483,6 +530,7 @@ async function myOrders(browser, theme) {
     state('-cancelling', send, { cancel: () => {} }),
     state('-cancel-error', refused, { cancel: (r) => r.abort() }),
     state('-cancel-late', refused, { cancel: (r) => r.fulfill({ status: 409, json: { message: 'too_late' } }) }),
+    state('-pieces', shown, orders([MY_PICKUP, { ...MY_DELIVERY, estimate: '434.40', items: [MY_CAKE, MY_BOX, MY_PIECE] }, ...MY_FINISHED])),
     state('-cancelled', async (p) => {
       await send(p)
       await p.getByRole('status').waitFor()

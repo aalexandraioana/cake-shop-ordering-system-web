@@ -359,7 +359,7 @@ export default function Product() {
                       <dd>{est ? money(bani(est.extras)) : '— lei'}</dd>
                     </>
                   )}
-                  <dt className="total">{t('product.total')}</dt>
+                  <dt className="total">{t(piece ? 'product.total_piece' : 'product.total')}</dt>
                   <dd className="total">{total}</dd>
                 </dl>
                 {!piece && <p className="note">{t(cake ? 'product.note_cake' : 'product.note_box')}</p>}

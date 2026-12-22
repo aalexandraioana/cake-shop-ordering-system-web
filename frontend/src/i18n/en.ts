@@ -107,6 +107,7 @@ export const en: Record<MessageKey, string> = {
   'product.line_cake': 'Cake, {weight}',
   'product.line_box': '{name}, {boxes}',
   'product.total': 'Estimated',
+  'product.total_piece': 'Total',
   'product.lei': '{amount} lei',
   'product.note_cake': "The final price is set at delivery, by the cake's real weight, and may vary slightly.",
   'product.note_box': 'The final price is set at delivery and may vary slightly.',

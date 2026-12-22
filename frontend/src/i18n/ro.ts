@@ -105,6 +105,7 @@ export const ro = {
   'product.line_cake': 'Tort, {weight}',
   'product.line_box': '{name}, {boxes}',
   'product.total': 'Estimat',
+  'product.total_piece': 'Total',
   'product.lei': '{amount} lei',
   'product.note_cake': 'Prețul final se stabilește la livrare, după greutatea reală a tortului, și poate varia ușor.',
   'product.note_box': 'Prețul final se stabilește la livrare și poate varia ușor.',
