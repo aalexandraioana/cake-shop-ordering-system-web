@@ -371,6 +371,15 @@ async function checkout(browser, theme) {
     state('-no-answer', async (p) => { await filled(p); await p.getByText('Nu am primit răspuns').waitFor() }, { order: (r) => r.abort() }),
     state('-placed', async (p) => { await filled(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }),
     state('-pieces', (p) => p.getByText('≈ 434,40 lei').waitFor(), { products: WITH_PIECES, lines: [...CHECKOUT_LINES, { key: 'bucata-de-proba', product_id: 7, pieces: 6, notes: '' }] }),
+    // An order of pieces only has an exact price (Q-028, plan 20c).
+    state('-pieces-only', (p) => p.locator('dd.total', { hasText: '41,40 lei' }).waitFor(), { products: WITH_PIECES, lines: [{ key: 'bucata-de-proba', product_id: 7, pieces: 6, notes: '' }] }),
+    state('-pieces-only-placed', async (p) => { await filled(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }, {
+      products: WITH_PIECES, lines: [{ key: 'bucata-de-proba', product_id: 7, pieces: 6, notes: '' }],
+      order: (r) => {
+        const order = JSON.parse(r.request().postData().match(/\{"request_id".*\}/)[0])
+        return r.fulfill({ status: 201, json: { id: 128, status: 'confirmed', fulfilment: order.fulfilment, fulfilment_date: order.fulfilment_date, from: '12:00', to: '15:00', address: order.address, estimate: '41.40' } })
+      },
+    }),
     state('-placed-pickup', async (p) => { await fill(p, true); await send(p); await p.getByRole('heading', { name: 'Comanda e confirmată' }).waitFor() }),
   ]
   // Five at a time: there are many states, and each waits for the entrance animations.
@@ -531,6 +540,7 @@ async function myOrders(browser, theme) {
     state('-cancel-error', refused, { cancel: (r) => r.abort() }),
     state('-cancel-late', refused, { cancel: (r) => r.fulfill({ status: 409, json: { message: 'too_late' } }) }),
     state('-pieces', shown, orders([MY_PICKUP, { ...MY_DELIVERY, estimate: '434.40', items: [MY_CAKE, MY_BOX, MY_PIECE] }, ...MY_FINISHED])),
+    state('-pieces-only', shown, orders([{ ...MY_PICKUP, estimate: '113.40', items: [{ ...MY_PIECE, name: 'Altă bucată de probă', pieces: 4, estimate: '72.00' }, MY_PIECE] }, { ...MY_DELIVERY, estimate: '434.40', items: [MY_CAKE, MY_BOX, MY_PIECE] }, ...MY_FINISHED])),
     state('-cancelled', async (p) => {
       await send(p)
       await p.getByRole('status').waitFor()

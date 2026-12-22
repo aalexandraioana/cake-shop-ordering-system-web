@@ -148,7 +148,7 @@ describe('Single pieces elsewhere', () => {
     expect(await screen.findByRole('heading', { level: 3, name: 'Cannoli cu fistic' })).toBeInTheDocument()
     expect(screen.getByText('6,90 lei / bucată')).toBeInTheDocument()
     expect(await screen.findByText(line('Cannoli cu fistic, 6 bucăți'))).toBeInTheDocument()
-    expect(await screen.findByText('41,40 lei')).toBeInTheDocument()
+    expect(await screen.findByText('41,40 lei', { selector: 'dd:not(.total)' })).toBeInTheDocument()
 
     const count = screen.getByRole('textbox', { name: 'Câte bucăți: Cannoli cu fistic' })
     await user.clear(count)

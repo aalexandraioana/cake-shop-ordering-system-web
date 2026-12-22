@@ -117,6 +117,12 @@ function changedItem(line: BasketItem): OrderItem {
   return { ...(line.saved && { id: line.saved.id }), ...orderItem(line), photo: line.photo ? 'new' : line.saved?.photo ? 'keep' : null }
 }
 
+/** An order placed or changed, and whether its price is exact: an order of pieces only, which nothing weighs (Q-028). */
+interface Confirmed {
+  order: PlacedOrder
+  exact: boolean
+}
+
 /** What is said differently while a placed order is being changed. */
 const EDIT_TEXT: Partial<Record<MessageKey, MessageKey>> = {
   'checkout.gone_text': 'edit.gone_text',
@@ -144,7 +150,7 @@ const isStale = (fields: object) => Object.keys(fields).some((field) => /^items\
 export default function Checkout() {
   const { editing, stopEditing } = useBasket()
   const [search] = useSearchParams()
-  const [saved, setSaved] = useState<PlacedOrder | null>(null)
+  const [saved, setSaved] = useState<Confirmed | null>(null)
   const asked = Number(search.get(CHANGE_PARAM))
   // Coming here again, as from the header, goes on to the basket.
   const { key } = useLocation()
@@ -154,13 +160,13 @@ export default function Checkout() {
     setSaved(null)
   }
 
-  if (saved) return <Placed order={saved} changed />
+  if (saved) return <Placed {...saved} changed />
   if (asked) return <OpenOrder key={asked} id={asked} />
   return (
     <OrderForm
       key={editing?.id ?? 'new'}
-      onChanged={(order) => {
-        setSaved(order)
+      onChanged={(confirmed) => {
+        setSaved(confirmed)
         stopEditing()
       }}
     />
@@ -264,7 +270,7 @@ function TooLate({ title = 'edit.late_title', text }: { title?: MessageKey; text
 }
 
 /** The order being built, or a placed one being changed: the same page, sent to its own address. */
-function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
+function OrderForm({ onChanged }: { onChanged: (confirmed: Confirmed) => void }) {
   const { t, lang } = useT()
   const { items: lines, requestId, editing, setSaving, keepForm, update, remove, clear } = useBasket()
   const form = editing?.form
@@ -287,7 +293,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   const [sending, setSending] = useState(false)
   // Sent without an answer: it may have been saved, so only the very same order can be sent again (C-007).
   const [unanswered, setUnanswered] = useState<Sending | null>(null)
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null)
+  const [placed, setPlaced] = useState<Confirmed | null>(null)
   // The order's last day for changes passed meanwhile; `unknown`: an earlier try may have been saved.
   const [late, setLate] = useState<'late' | 'unknown' | null>(null)
   const checking = useRef(0)
@@ -537,18 +543,19 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   }
 
   async function send(sent: Sending) {
+    const exact = sent.order.items.every((item) => 'pieces' in item)
     try {
       if (editing) {
         const { request_id: _, ...order } = sent.order
         const answer = await changeOrder(editing.id, order, sent.photos)
         // Left meanwhile: the changes stay, and saving them again gives this same order (C-007).
-        if (mounted.current) onChanged(answer)
+        if (mounted.current) onChanged({ order: answer, exact })
         return
       }
       const answer = await placeOrder(sent.order, sent.photos)
       // Left meanwhile: the basket stays, and sending it again shows this same order (C-007).
       if (!mounted.current) return
-      setPlaced(answer)
+      setPlaced({ order: answer, exact })
       clear()
     } catch (e) {
       refused(e, sent)
@@ -629,7 +636,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
     else setRefusal({ title: say('checkout.not_sent'), text: t('error.server') })
   }
 
-  if (placed) return <Placed order={placed} />
+  if (placed) return <Placed {...placed} />
 
   if (lines.length === 0) {
     return (
@@ -691,7 +698,10 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
   const { notice_days, busy_notice_days } = load.catalog
   const money = (b: number) => t('product.lei', { amount: formatBani(b, lang) })
   const priced = preview && lines.length === preview.items.length ? preview.items : null
-  const total = priced && preview ? `≈ ${money(bani(preview.estimate))}` : gone.size || failed ? '≈ — lei' : '≈ … lei'
+  // An order of pieces only has an exact price (Q-028); any other is an estimate.
+  const exact = lines.length > 0 && lines.every((line) => line.pieces !== undefined)
+  const about = exact ? '' : '≈ '
+  const total = priced && preview ? `${about}${money(bani(preview.estimate))}` : gone.size || failed ? `${about}— lei` : `${about}… lei`
   const locked = sending || unanswered !== null || late !== null
   const addressError = check.status === 'outside' || check.status === 'not_found' || check.status === 'down'
   const addressNote = missing.address ? 'addr-missing' : check.status === 'idle' ? 'addr-hint' : check.status === 'checking' ? 'addr-wait' : check.status === 'ok' ? 'addr-ok' : 'addr-error'
@@ -945,7 +955,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
 
         <section className="summary on-scroll" aria-labelledby="sum-title">
           <h2 id="sum-title" className="label">
-            {t('checkout.estimate')}
+            {t(exact ? 'product.estimate_piece' : 'checkout.estimate')}
           </h2>
           <dl aria-busy={!preview}>
             {lines.map((line, i) => {
@@ -976,10 +986,10 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
             })}
             <dt>{t(fulfilment === 'delivery' ? 'checkout.delivery' : 'checkout.pickup')}</dt>
             <dd>{t('checkout.free')}</dd>
-            <dt className="total">{t('checkout.total')}</dt>
+            <dt className="total">{t(exact ? 'product.total_piece' : 'checkout.total')}</dt>
             <dd className="total">{total}</dd>
           </dl>
-          <p className="note">{t('checkout.note')}</p>
+          <p className="note">{t(exact ? 'checkout.note_exact' : 'checkout.note')}</p>
           {editing && !late && <p className="note">{t('edit.note', { day: formatDay(editing.change_until, lang) })}</p>}
           {late && <TooLate text={late === 'unknown' ? 'edit.late_unknown_text' : 'edit.late_text'} />}
           {!late && refusal?.text && (
@@ -1011,7 +1021,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** The order was placed, or changed: what the server saved, never what the form says. */
-function Placed({ order, changed = false }: { order: PlacedOrder; changed?: boolean }) {
+function Placed({ order, exact, changed = false }: Confirmed & { changed?: boolean }) {
   const { t, lang } = useT()
   useEffect(() => document.getElementById('placed-title')?.focus(), [])
   const delivery = order.fulfilment === 'delivery'
@@ -1035,10 +1045,15 @@ function Placed({ order, changed = false }: { order: PlacedOrder; changed?: bool
           <dd>{order.from && order.to ? t('calendar.hours', { day, from: order.from, to: order.to }) : day}</dd>
           <dt className="label">{t(delivery ? 'checkout.placed_address' : 'checkout.placed_where')}</dt>
           <dd>{delivery ? order.address : t('checkout.shop')}</dd>
-          <dt className="label">{t('checkout.total')}</dt>
-          <dd className="sum">≈ {t('product.lei', { amount: formatBani(bani(order.estimate), lang) })}</dd>
+          <dt className="label">{t(exact ? 'product.total_piece' : 'checkout.total')}</dt>
+          <dd className="sum">
+            {exact ? '' : '≈ '}
+            {t('product.lei', { amount: formatBani(bani(order.estimate), lang) })}
+          </dd>
         </dl>
-        <p className="note">{t(delivery ? 'checkout.placed_note_delivery' : 'checkout.placed_note_pickup')}</p>
+        <p className="note">
+          {t(delivery ? (exact ? 'checkout.placed_note_delivery_exact' : 'checkout.placed_note_delivery') : exact ? 'checkout.placed_note_pickup_exact' : 'checkout.placed_note_pickup')}
+        </p>
         <Link className="arrow-link" to={changed ? '/comenzile-mele' : '/catalog'}>
           {t(changed ? 'nav.orders' : 'checkout.placed_back')}
         </Link>
