@@ -62,7 +62,7 @@ export const en: Record<MessageKey, string> = {
   'verify.resending': 'Sending…',
   'verify.resent': 'We sent you another email. You can ask for another in a minute.',
   'verify.wait': 'We sent you an email less than a minute ago. You can ask for another a little later.',
-  'verify.limit': 'You have already asked for 5 emails today. Try again tomorrow.',
+  'verify.limit': 'We cannot send you another email today. Try again tomorrow.',
   'verify.checking': 'Confirming your address…',
   'verify.ok_script': 'thank you',
   'verify.ok_title': 'Address confirmed',

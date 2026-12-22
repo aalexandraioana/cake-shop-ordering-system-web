@@ -60,7 +60,7 @@ export const ro = {
   'verify.resending': 'Se trimite…',
   'verify.resent': 'Ți-am trimis încă un email. Poți cere altul peste un minut.',
   'verify.wait': 'Ți-am trimis un email acum mai puțin de un minut. Poți cere altul puțin mai târziu.',
-  'verify.limit': 'Ai cerut deja 5 emailuri azi. Încearcă mâine.',
+  'verify.limit': 'Azi nu-ți mai putem trimite alt email. Încearcă mâine.',
   'verify.checking': 'Confirmăm adresa…',
   'verify.ok_script': 'mulțumim',
   'verify.ok_title': 'Adresa e confirmată',

@@ -23,6 +23,10 @@
 		file_server
 	}
 
+	# Pages with nothing to find in a search, and the confirmation link's page (review of PR #44).
+	@private path /confirmare-email /autentificare /cont-nou /comanda /comanda/*
+	header @private X-Robots-Tag "noindex, nofollow"
+
 	handle {
 		root * /srv/spa
 		try_files {path} /index.html

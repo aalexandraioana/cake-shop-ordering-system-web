@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { verifyEmail, type User } from '../api'
 import CakeArt from '../components/CakeArt'
 import ResendLink from '../components/ResendLink'
 import ShopLogo from '../components/ShopLogo'
 import { LanguageToggle, useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { LOGIN_PATH, startPath } from '../routes'
+import { CONFIRM_EMAIL_PATH, LOGIN_PATH, startPath } from '../routes'
 import './Login.css'
 import './SignUp.css'
 
@@ -15,7 +15,8 @@ import './SignUp.css'
 
 const CATALOG = '/catalog'
 
-function Frame({ script, title, children }: { script: MessageKey; title: MessageKey; children: ReactNode }) {
+/** `live`: the heading and text are announced when they change (the link's result). */
+function Frame({ script, title, live, children }: { script: MessageKey; title: MessageKey; live?: boolean; children: ReactNode }) {
   const { t } = useT()
   return (
     <div className="login signup">
@@ -27,7 +28,7 @@ function Frame({ script, title, children }: { script: MessageKey; title: Message
           <ShopLogo to={startPath('guest')} />
           <LanguageToggle />
         </div>
-        <div className="content">
+        <div className="content" aria-live={live ? 'polite' : undefined}>
           <div className="title">
             <CakeArt />
             <span className="script write" aria-hidden="true">
@@ -67,7 +68,12 @@ export function EmailSent({ user, onContinue }: { user: User; onContinue: () => 
 export default function ConfirmEmail({ signedIn, onConfirmed }: { signedIn: boolean; onConfirmed: () => void }) {
   const { t } = useT()
   const [search] = useSearchParams()
-  const link = { id: search.get('id') ?? '', hash: search.get('hash') ?? '', expires: search.get('expires') ?? '', signature: search.get('signature') ?? '' }
+  const navigate = useNavigate()
+  // Read once: the signed values then leave the address bar and the history (review of PR #44).
+  const [link] = useState(() => ({ id: search.get('id') ?? '', hash: search.get('hash') ?? '', expires: search.get('expires') ?? '', signature: search.get('signature') ?? '' }))
+  useEffect(() => {
+    if (search.size > 0) navigate(CONFIRM_EMAIL_PATH, { replace: true })
+  }, [search, navigate])
   const complete = Object.values(link).every((value) => value !== '')
   const [state, setState] = useState<'checking' | 'ok' | 'bad'>(complete ? 'checking' : 'bad')
   const asked = JSON.stringify(link)
@@ -93,15 +99,13 @@ export default function ConfirmEmail({ signedIn, onConfirmed }: { signedIn: bool
 
   if (state === 'checking')
     return (
-      <Frame script="verify.sent_script" title="verify.checking">
-        <p className="steps" role="status">
-          {t('verify.checking')}
-        </p>
+      <Frame script="verify.sent_script" title="verify.checking" live>
+        {null}
       </Frame>
     )
   if (state === 'ok')
     return (
-      <Frame script="verify.ok_script" title="verify.ok_title">
+      <Frame script="verify.ok_script" title="verify.ok_title" live>
         <p className="steps">{t('verify.ok_text')}</p>
         <Link className="btn btn-primary" to={CATALOG}>
           {t('verify.to_catalog')}
@@ -109,7 +113,7 @@ export default function ConfirmEmail({ signedIn, onConfirmed }: { signedIn: bool
       </Frame>
     )
   return (
-    <Frame script="verify.bad_script" title="verify.bad_title">
+    <Frame script="verify.bad_script" title="verify.bad_title" live>
       {signedIn ? (
         <>
           <p className="steps">{t('verify.bad_text')}</p>
