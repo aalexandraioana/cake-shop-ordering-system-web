@@ -639,7 +639,8 @@ describe('Checkout, sending (DS-cake-checkout)', () => {
     await user.click(send())
 
     const alert = (await screen.findByText(ro['checkout.filled_title'])).closest<HTMLElement>('[role=alert]')!
-    expect(alert).toHaveTextContent('Miercuri, 23 decembrie nu mai are loc.')
+    // window_full: the 10 places or the route (plan 15), so said for this address (PR #45 review).
+    expect(alert).toHaveTextContent(reason === 'full' ? 'Miercuri, 23 decembrie nu mai are loc.' : 'Pe miercuri, 23 decembrie nu mai putem livra la această adresă.')
     expect(alert).toHaveFocus()
     expect(within(alert).getAllByRole('button').map((b) => b.textContent)).toEqual(['vineri, 25 decembrie', 'marți, 29 decembrie', 'miercuri, 30 decembrie'])
     await user.click(within(alert).getByRole('button', { name: 'marți, 29 decembrie' }))
