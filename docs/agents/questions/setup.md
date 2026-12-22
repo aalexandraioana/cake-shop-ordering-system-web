@@ -72,3 +72,11 @@
 - **Interview detail (2026-12-06, relayed by the user 2026-12-07):** "yes, the owner who also bakes".
 - **Answer:** yes: the owner also works as a confectioner. The one-role column built in plan 3 must change or the owner role must include the confectioner's screens.
 - **Recorded as:** D-014
+
+## Q-029 · How is an order email kept from reaching an address that is not the customer's?
+- **Status:** answered 2026-12-22
+- **Blocks:** turning the emails on at the live site (Brevo, `docs/DEPLOY.md` step 10); the sign-up flow (D-021)
+- **Who answers:** the user
+- **Context:** sign-up accepts any free address and never checks it (D-021). The security review of PR #43 (plan 10): someone can sign up with a stranger's address, then place and cancel orders, so the shop's verified sender emails that stranger text the attacker typed (name, cake message), about 10 a minute within the order limits, and Brevo's 300 a day run out. Offered: (a) a daily cap on order emails per customer, or (b) verifying the address at sign-up, with no order email before it is verified.
+- **Answer (the user, 2026-12-22):** "i would go with b honestly": verify the email address.
+- **Recorded as:** to be planned (a change to D-021 and the sign-up screen, with a mock); until it is built, the live site is not given its Brevo login.

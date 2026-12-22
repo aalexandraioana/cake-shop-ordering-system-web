@@ -3,10 +3,12 @@
 namespace App\Services;
 
 use App\Enums\OrderStatus;
+use App\Mail\OrderEmail;
 use App\Models\CalendarDay;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Cancels a customer's order until midnight before its production day (D-008, D-020), which gives its place back. It
@@ -19,7 +21,7 @@ class CancelOrder
     {
         $production = $customer->orders()->findOrFail($id)->production_date->toDateString();
 
-        return DB::transaction(function () use ($customer, $id, $production) {
+        $order = DB::transaction(function () use ($customer, $id, $production) {
             CalendarDay::hold($production);
 
             $order = $customer->orders()->lockForUpdate()->findOrFail($id);
@@ -34,5 +36,11 @@ class CancelOrder
 
             return $order;
         });
+        // Cancelled now, not before (D-013).
+        if ($order?->wasChanged('status')) {
+            Mail::queue(new OrderEmail($order, 'cancelled'));
+        }
+
+        return $order;
     }
 }

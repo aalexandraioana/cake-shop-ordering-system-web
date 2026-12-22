@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-email · Emailurile pentru comenzi (mock, draft)</title>
+<!--
+  Mock of the customer emails (plan 10, D-013, D-023, D-030), drafted 2026-12-22.
+  ?state= confirmed (a delivery) · pickup · pieces-only · changed · cancelled.
+  An email is not a page: many clients ignore dark mode, web fonts and <style>, so the email
+  itself is a 600 px table with inline styles, fixed light colours from the tokens
+  The options line under a product uses the text colour: muted on the vernil panel is under 4.5:1 (review of PR #43).
+  (bg #F6F1E7, surface #FFFCF5, soft #D7E6C3, text #2A3329, muted #5E6A5B, primary #4E6A4C,
+  gold #B8955A as hairlines only, gold-strong #84652A) and system fonts: Georgia for
+  Cormorant Garamond, Helvetica/Arial for Montserrat. Flat: no shadows, no rounded corners.
+  The grey frame above it (sender, subject) only shows what the inbox shows; it is not sent.
+-->
+<style>
+  body { margin: 0; background: #E9E4DA; font-family: Helvetica, Arial, sans-serif; }
+  .inbox { max-width: 600px; margin: 0 auto; padding: 16px 12px 8px; color: #3B3B3B; font-size: 13px; line-height: 1.6; }
+  .inbox b { color: #111; }
+  .inbox .tag { display: inline-block; margin-bottom: 6px; padding: 2px 8px; background: #fff; border: 1px solid #ccc; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="inbox" aria-label="Ce arată căsuța de email (nu face parte din email)">
+  <span class="tag">mock · ce vede clientul în căsuță</span><br>
+  De la: <b>Cofetăria Doi Frați</b> &lt;adresa proiectului, din .env-ul serverului&gt;<br>
+  Subiect: <b id="subject">Comanda nr. 128 e confirmată</b>
+</div>
+
+<!-- The email, as sent: everything below is inline-styled. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F1E7;">
+<tr><td align="center" style="padding:24px 12px 40px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFCF5;border:1px solid #E3D9C6;">
+
+  <tr><td align="center" style="padding:32px 24px 8px;">
+    <div style="font:italic 26px/1.2 Georgia,'Times New Roman',serif;color:#84652A;">Cofetăria Doi Frați</div>
+    <div style="padding-top:10px;font:600 11px/1 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#5E6A5B;">Comenzi cofetărie</div>
+  </td></tr>
+  <tr><td align="center" style="padding:16px 24px 0;">
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+      <td width="56" style="border-top:1px solid #B8955A;font-size:0;line-height:0;">&nbsp;</td>
+      <td style="padding:0 10px;font:10px/1 Georgia,serif;color:#B8955A;">&#9670;</td>
+      <td width="56" style="border-top:1px solid #B8955A;font-size:0;line-height:0;">&nbsp;</td>
+    </tr></table>
+  </td></tr>
+
+  <tr><td style="padding:28px 32px 8px;">
+    <h1 id="title" style="margin:0;font:500 28px/1.2 Georgia,'Times New Roman',serif;letter-spacing:.06em;text-transform:uppercase;color:#2A3329;">Comanda e confirmată</h1>
+    <p id="lead" style="margin:12px 0 0;font:19px/1.5 Georgia,'Times New Roman',serif;color:#2A3329;">Bună, Ana! Am primit comanda ta și o pregătim pentru ziua aleasă.</p>
+  </td></tr>
+
+  <!-- the order's facts -->
+  <tr><td style="padding:20px 32px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #E3D9C6;">
+      <tr><td width="38%" style="padding:12px 0 6px;font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#5E6A5B;">Numărul comenzii</td>
+          <td style="padding:12px 0 6px;font:18px/1.4 Georgia,serif;color:#2A3329;">128</td></tr>
+      <tr><td id="when-label" style="padding:6px 0;font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#5E6A5B;">Livrare</td>
+          <td id="when" style="padding:6px 0;font:18px/1.4 Georgia,serif;color:#2A3329;">joi, 24 decembrie, 12:00 – 15:00</td></tr>
+      <tr id="where-row"><td id="where-label" style="padding:6px 0;font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#5E6A5B;">Adresa</td>
+          <td id="where" style="padding:6px 0;font:18px/1.4 Georgia,serif;color:#2A3329;">Strada de probă 10, Cisnădie</td></tr>
+      <tr id="phone-row"><td style="padding:6px 0 14px;font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#5E6A5B;">Telefon</td>
+          <td style="padding:6px 0 14px;font:18px/1.4 Georgia,serif;color:#2A3329;">0722 000 000</td></tr>
+    </table>
+  </td></tr>
+
+  <!-- the products, on the soft panel as in "Comenzile mele" -->
+  <tr><td style="padding:4px 32px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#D7E6C3;">
+      <tbody id="items">
+      <tr><td style="padding:12px 16px 6px;font:18px/1.4 Georgia,serif;color:#2A3329;">Tort de probă, 2,0 kg</td>
+          <td align="right" style="padding:12px 16px 6px;font:italic 18px/1.4 Georgia,serif;color:#2A3329;white-space:nowrap;">285,00 lei</td></tr>
+      <tr><td colspan="2" style="padding:0 16px 6px;font:italic 15px/1.4 Georgia,serif;color:#2A3329;">mesaj: „La mulți ani!” · figurine sau design special · cu fotografie</td></tr>
+      <tr><td style="padding:6px 16px;font:18px/1.4 Georgia,serif;color:#2A3329;">Prăjituri de probă, 2 cutii</td>
+          <td align="right" style="padding:6px 16px;font:italic 18px/1.4 Georgia,serif;color:#2A3329;white-space:nowrap;">108,00 lei</td></tr>
+      <tr><td style="padding:6px 16px 12px;font:18px/1.4 Georgia,serif;color:#2A3329;">Bucată de probă, 6 bucăți</td>
+          <td align="right" style="padding:6px 16px 12px;font:italic 18px/1.4 Georgia,serif;color:#2A3329;white-space:nowrap;">41,40 lei</td></tr>
+      </tbody>
+    </table>
+  </td></tr>
+
+  <tr id="total-row"><td style="padding:16px 32px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #E3D9C6;">
+      <tr><td id="total-label" style="padding:8px 0 16px;font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#2A3329;">Total estimat</td>
+          <td id="total" align="right" style="padding:8px 0 16px;font:italic 26px/1.2 Georgia,serif;color:#84652A;white-space:nowrap;">≈ 434,40 lei</td></tr>
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:16px 32px 0;">
+    <p id="note" style="margin:0;font:italic 16px/1.5 Georgia,serif;color:#5E6A5B;">Plătești la livrare. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.</p>
+    <p id="until" style="margin:10px 0 0;font:italic 16px/1.5 Georgia,serif;color:#5E6A5B;">O poți modifica sau anula până marți, 22 decembrie, inclusiv.</p>
+  </td></tr>
+
+  <!-- the one action: a full-width button made of a table cell, so it works without CSS -->
+  <tr><td style="padding:28px 32px 8px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr>
+      <td align="center" style="background:#4E6A4C;">
+        <a id="action" href="https://cake-shop-ordering.swedencentral.cloudapp.azure.com/comenzile-mele" style="display:block;padding:16px 24px;font:600 12px/1 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#FFFCF5;text-decoration:none;">Vezi comenzile mele</a>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  <tr><td style="padding:24px 32px 32px;border-top:0;">
+    <p style="margin:0;font:15px/1.5 Georgia,serif;color:#5E6A5B;">Cofetăria Doi Frați · Strada Octav Doicescu nr. 2, Cisnădie</p>
+    <p style="margin:6px 0 0;font:15px/1.5 Georgia,serif;color:#5E6A5B;">Primești acest email pentru că ai o comandă la noi. Nu răspunde la el pentru modificări: folosește „Comenzile mele”.</p>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+
+<script>
+  // Mock only: ?state= picks the email. The real emails are built on the server (plan 10).
+  const $ = (id) => document.getElementById(id)
+  const state = new URLSearchParams(location.search).get('state') || 'confirmed'
+  const row = (name, price, top = 6, bottom = 6) => `<tr><td style="padding:${top}px 16px ${bottom}px;font:18px/1.4 Georgia,serif;color:#2A3329;">${name}</td><td align="right" style="padding:${top}px 16px ${bottom}px;font:italic 18px/1.4 Georgia,serif;color:#2A3329;white-space:nowrap;">${price}</td></tr>`
+  const pickup = () => {
+    $('when-label').textContent = 'Ridicare'
+    $('when').textContent = 'joi, 24 decembrie, 10:00 – 18:00'
+    $('where-label').textContent = 'De unde'
+    $('where').textContent = 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie'
+  }
+  if (state === 'pickup') {
+    pickup()
+    $('note').textContent = 'Plătești la ridicare. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.'
+  }
+  if (state === 'pieces-only') {
+    // An order of pieces only has an exact total (D-012, Q-028).
+    pickup()
+    $('items').innerHTML = row('Mini pavlova, 4 bucăți', '72,00 lei', 12) + row('Cannoli cu fistic, 6 bucăți', '41,40 lei', 6, 12)
+    $('total-label').textContent = 'Total'
+    $('total').textContent = '113,40 lei'
+    $('note').textContent = 'Plătești la ridicare.'
+  }
+  if (state === 'changed') {
+    $('subject').textContent = 'Comanda nr. 128 a fost modificată'
+    $('title').textContent = 'Comanda e modificată'
+    $('lead').textContent = 'Bună, Ana! Am salvat modificările. Așa arată comanda acum:'
+  }
+  if (state === 'cancelled') {
+    $('subject').textContent = 'Comanda nr. 128 a fost anulată'
+    $('title').textContent = 'Comanda e anulată'
+    $('lead').textContent = 'Bună, Ana! Am anulat comanda, cum ai cerut. Nu ai nimic de plătit.'
+    $('where-row').remove(); $('phone-row').remove(); $('total-row').remove(); $('until').remove()
+    $('note').textContent = 'Dacă te răzgândești, poți face oricând o comandă nouă.'
+    $('action').textContent = 'Vezi catalogul'
+    $('action').href = 'https://cake-shop-ordering.swedencentral.cloudapp.azure.com/catalog'
+  }
+</script>
+</body>
+</html>

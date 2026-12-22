@@ -174,12 +174,11 @@
 ## D-013 · Customer notifications by email
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Customers get an email when an order is confirmed, when it goes into production (sent automatically on the morning of the production day) and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
+- **Rule:** Customers get an email when an order is confirmed, when they change it, when they cancel it, when it goes into production (sent automatically on the morning of the production day) and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
 - **Why:** The user: "via e-mail".
 - **Rejected:** SMS, WhatsApp (cost, provider accounts).
-- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; no code yet
+- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; the change and cancel emails: user decision 2026-12-22 (plan 10); code: `backend/app/Mail/OrderEmail.php`, queued by `PlaceOrder`, `ChangeOrder`, `CancelOrder` (plan 10); the production and courier emails: no code yet
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-10
 
 ## D-014 · The owner can do everything a confectioner can
 - **Status:** approved
@@ -274,12 +273,11 @@
 ## D-023 · Emails go through Brevo
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** On the live site the queue worker sends emails through Brevo's SMTP. Its login lives only in the server's .env (MAIL_* in .env.production.example, left empty). Locally and in tests emails go to the log or Mail::fake; no real email is sent.
+- **Rule:** On the live site the queue worker sends emails through Brevo's SMTP. Its login lives only in the server's .env (MAIL_* in .env.production.example, left empty). The sender is an address created for the project and verified in Brevo, named "Cofetăria Doi Frați"; the address too lives only in the server's .env. Locally and in tests emails go to the log or Mail::fake; no real email is sent.
 - **Why:** The user (2026-12-10) chose an email-sending service, Brevo, over the shop's own mailbox.
 - **Rejected:** the shop's own email account.
-- **Evidence:** user decision 2026-12-10; D-013; docs/PLAN.md plan 10; no code yet
+- **Evidence:** user decision 2026-12-10; the sender: user decision 2026-12-22 (plan 10); D-013; `backend/config/mail.php` (smtp by default, so the live site never writes emails to the log), `.env.production.example`, `docker-compose.yml` (log and sync locally), `docs/DEPLOY.md` step 10 (plan 10)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
 
 ## D-024 · When a day is over capacity, the orders placed last move
 - **Status:** approved

@@ -42,5 +42,6 @@
 - Q-012 · How do we take screenshots of the app? · _answered_
 - Q-013 · What visual identity does the app use (the shop's brand colors and fonts, or our own)? · _answered_
 - Q-014 · Does any person at the shop need more than one role (for example owner and confectioner)? · _answered_
+- Q-029 · How is an order email kept from reaching an address that is not the customer's? · _answered_
 
 ---

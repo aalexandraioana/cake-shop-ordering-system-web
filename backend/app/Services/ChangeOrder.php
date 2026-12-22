@@ -6,6 +6,7 @@ use App\Enums\Fulfilment;
 use App\Exceptions\AddressLookupFailed;
 use App\Exceptions\InvalidOrderItem;
 use App\Exceptions\OrderNotFeasible;
+use App\Mail\OrderEmail;
 use App\Models\CalendarDay;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -13,6 +14,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Throwable;
@@ -60,6 +62,7 @@ class ChangeOrder
 
         $paths = [];
         $old = [];
+        $touched = false;
         try {
             foreach ($photos as $index => $photo) {
                 $paths[$index] = $photo->store('reference-photos', 'local')
@@ -70,7 +73,7 @@ class ChangeOrder
                 $place = $fulfilment === Fulfilment::Delivery && $data['address'] !== $seen->address
                     ? $this->addresses->inAZone($data['address'], $customer) : null;
                 $before = $seen;
-                $changed = DB::transaction(function () use ($customer, $id, $data, $items, $fulfilment, $date, $paths, $place, $before, &$seen, &$old) {
+                $changed = DB::transaction(function () use ($customer, $id, $data, $items, $fulfilment, $date, $paths, $place, $before, &$seen, &$old, &$touched) {
                     CalendarDay::hold($before->production_date->toDateString(), CarbonImmutable::parse($date)->subDay()->toDateString());
                     // Its lines too: a tick given meanwhile must be seen, or it would stay on a changed product.
                     $seen = $customer->orders()->with(['items' => fn ($lines) => $lines->lockForUpdate()])->lockForUpdate()->findOrFail($id);
@@ -79,7 +82,7 @@ class ChangeOrder
                     }
                     $old = $seen->items->pluck('reference_photo_path')->filter()->all();
 
-                    return $this->save($seen, $data, $items, $fulfilment, $date, $paths, $place?->id);
+                    return $this->save($seen, $data, $items, $fulfilment, $date, $paths, $place?->id, $touched);
                 });
                 // Changed in another tab meanwhile: the day held or the address looked up may be the wrong ones.
             } while ($changed === null && $seen->canChange());
@@ -90,6 +93,10 @@ class ChangeOrder
 
         $unused = $changed === null ? $paths : array_diff($old, $changed->items->pluck('reference_photo_path')->all());
         Storage::disk('local')->delete(array_values($unused));
+        // The same change sent again saves nothing new: it was written about once (D-013).
+        if ($changed !== null && $touched) {
+            Mail::queue(new OrderEmail($changed, 'changed'));
+        }
 
         return $changed;
     }
@@ -129,7 +136,8 @@ class ChangeOrder
         ];
     }
 
-    private function save(Order $order, array $data, array $items, Fulfilment $fulfilment, string $date, array $paths, ?int $geocode): Order
+    /** $touched: whether anything was different from what was saved. */
+    private function save(Order $order, array $data, array $items, Fulfilment $fulfilment, string $date, array $paths, ?int $geocode, bool &$touched): Order
     {
         $quote = $this->quote($order, $items, array_keys($paths));
         $otherDay = $date !== $order->fulfilment_date->toDateString();
@@ -147,9 +155,11 @@ class ChangeOrder
             'phone' => $data['phone'],
             'recipient_name' => $data['recipient_name'] ?? null,
             'estimate' => $quote['estimate'],
-        ])->save();
+        ]);
+        $touched = $order->isDirty();
+        $order->save();
 
-        $order->items()->whereNotIn('id', array_column($quote['lines'], 'id'))->delete();
+        $touched = $order->items()->whereNotIn('id', array_column($quote['lines'], 'id'))->delete() > 0 || $touched;
         foreach ($items as $index => $item) {
             if (isset($quote['kept'][$index])) {
                 continue;
@@ -161,7 +171,9 @@ class ChangeOrder
             $line->forceFill($this->options($item) + [
                 'order_id' => $order->id,
                 'reference_photo_path' => $paths[$index] ?? ($keepsPhoto ? $line->reference_photo_path : null),
-            ] + self::NO_TICKS + $quote['items'][$index] + self::NO_PRICE)->save();
+            ] + self::NO_TICKS + $quote['items'][$index] + self::NO_PRICE);
+            $touched = $line->isDirty() || $touched;
+            $line->save();
         }
 
         if ($otherDay) {
