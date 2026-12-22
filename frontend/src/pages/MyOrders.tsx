@@ -210,12 +210,17 @@ function Products({ items }: { items: MyOrder['items'] }) {
   )
 }
 
-function Total({ estimate }: { estimate: string }) {
+/** An order of pieces only has an exact total (Q-028); any other is an estimate. */
+function Total({ estimate, items }: { estimate: string; items: MyOrder['items'] }) {
   const { t, lang } = useT()
+  const exact = items.length > 0 && items.every((item) => typeof item.pieces === 'number')
   return (
     <>
-      <dt className="label">{t('checkout.total')}</dt>
-      <dd className="total">≈ {t('product.lei', { amount: formatLei(estimate, lang) })}</dd>
+      <dt className="label">{t(exact ? 'product.total_piece' : 'checkout.total')}</dt>
+      <dd className="total">
+        {exact ? '' : '≈ '}
+        {t('product.lei', { amount: formatLei(estimate, lang) })}
+      </dd>
     </>
   )
 }
@@ -252,7 +257,7 @@ function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }
             <dd>{order.recipient_name}</dd>
           </>
         )}
-        <Total estimate={order.estimate} />
+        <Total estimate={order.estimate} items={order.items} />
       </dl>
       {order.can_change ? (
         <div className="acts">
@@ -285,7 +290,7 @@ function FinishedOrder({ order }: { order: MyOrder }) {
           <When order={order} />
           <Products items={order.items} />
           <dl>
-            <Total estimate={order.estimate} />
+            <Total estimate={order.estimate} items={order.items} />
           </dl>
         </div>
       </details>
