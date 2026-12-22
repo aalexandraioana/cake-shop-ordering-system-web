@@ -312,9 +312,9 @@ export default function Product() {
                   </>
                 ) : piece ? (
                   <div className="field">
-                    <span className="label-text" aria-hidden="true">
+                    <label className="label-text" htmlFor="pieces">
                       {t('product.pieces')}
-                    </span>
+                    </label>
                     <PieceCount id="pieces" text={pieces} errorId="pieces-error" invalid={piecesWrong} onText={(text) => changed(setPieces)(text)} />
                     {piecesWrong && (
                       <p className="field-error" id="pieces-error" role="alert">
@@ -351,7 +351,18 @@ export default function Product() {
                   {t(cake ? 'product.estimate_cake' : piece ? 'product.estimate_piece' : 'product.estimate_box')}
                 </h2>
                 <dl aria-busy={!quoted && !piecesWrong}>
-                  <dt>{cake ? t('product.line_cake', { weight: formatKg(weight, lang) }) : t('product.line_box', { name: product.name, boxes: amountText }).replace(/, $/, '')}</dt>
+                  <dt>
+                    {cake ? (
+                      t('product.line_cake', { weight: formatKg(weight, lang) })
+                    ) : !piece ? (
+                      t('product.line_box', { name: product.name, boxes: boxesText })
+                    ) : (
+                      <>
+                        <span lang="ro">{product.name}</span>
+                        {amountText && `, ${amountText}`}
+                      </>
+                    )}
+                  </dt>
                   <dd>{piecesWrong ? '— lei' : base}</dd>
                   {cake && figurines && (
                     <>

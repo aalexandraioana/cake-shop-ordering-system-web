@@ -21,7 +21,7 @@ import { useBasket, type BasketItem } from '../basket'
 import { formatDay, locale } from '../dates'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { bani, boxesKey, formatBani, formatKg, formatLei, piecesKey, piecesOk } from '../money'
+import { bani, boxesKey, formatBani, formatKg, formatLei, MAX_PIECES, piecesKey, piecesOk } from '../money'
 import { PieceCount } from '../PieceCount'
 import { readPhoto } from '../photos'
 import { resizePhoto } from '../resizePhoto'
@@ -82,18 +82,32 @@ function unitOf(line: BasketItem): Product['unit'] {
   return line.pieces !== undefined ? 'piece' : line.boxes !== undefined ? 'box' : 'cake'
 }
 
-/** The number of pieces of a line, typed or stepped; a typed one counts once it is possible and the field is left. */
-function LinePieces({ id, pieces, onPieces }: { id: string; pieces: number; onPieces: (pieces: number) => void }) {
+/** The number of pieces of a line, typed or stepped. A possible number counts at once, so Enter sends it; one that is
+ * not possible is brought into 1 to 300 when the field is left, as in the mock. */
+function LinePieces({ id, name, pieces, onPieces }: { id: string; name: string; pieces: number; onPieces: (pieces: number) => void }) {
+  const { t } = useT()
   const [text, setText] = useState(String(pieces))
+  // Changed elsewhere (another tab, the order loaded again): shown here, without remounting the buttons.
+  const [shown, setShown] = useState(pieces)
+  if (pieces !== shown) {
+    setShown(pieces)
+    if (Number(text) !== pieces) setText(String(pieces))
+  }
   return (
     <PieceCount
       id={id}
       text={text}
-      onText={(next, stepped) => {
+      label={t('product.pieces_of', { name })}
+      onText={(next) => {
         setText(next)
-        if (stepped) onPieces(Number(next))
+        if (piecesOk(next) && Number(next) !== pieces) onPieces(Number(next))
       }}
-      onBlur={() => (piecesOk(text) && Number(text) !== pieces ? onPieces(Number(text)) : setText(String(pieces)))}
+      onBlur={() => {
+        if (piecesOk(text)) return
+        const fixed = Math.min(MAX_PIECES, Math.max(1, parseInt(text, 10) || 1))
+        setText(String(fixed))
+        if (fixed !== pieces) onPieces(fixed)
+      }}
     />
   )
 }
@@ -757,7 +771,7 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
                           </button>
                         </div>
                       )}
-                      {product && line.pieces !== undefined && <LinePieces key={line.pieces} id={`pieces-${line.key}`} pieces={line.pieces} onPieces={(pieces) => update(line.key, { pieces })} />}
+                      {product && line.pieces !== undefined && <LinePieces id={`pieces-${line.key}`} name={product.name} pieces={line.pieces} onPieces={(pieces) => update(line.key, { pieces })} />}
                       <button type="button" className="linkish label" onClick={() => remove(line.key)}>
                         {t('checkout.remove')}
                       </button>
@@ -941,7 +955,9 @@ function OrderForm({ onChanged }: { onChanged: (order: PlacedOrder) => void }) {
               const est = priced?.[i]
               if (line.pieces !== undefined) {
                 return [
-                  <dt key={`${line.key}-t`}>{t('product.line_box', { name, boxes: t(piecesKey(line.pieces), { n: String(line.pieces) }) })}</dt>,
+                  <dt key={`${line.key}-t`}>
+                    <span lang="ro">{name}</span>, {t(piecesKey(line.pieces), { n: String(line.pieces) })}
+                  </dt>,
                   <dd key={`${line.key}-d`}>{est ? money(bani(est.estimate)) : '— lei'}</dd>,
                 ]
               }

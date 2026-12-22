@@ -112,6 +112,7 @@ export const en: Record<MessageKey, string> = {
   'product.note_cake': "The final price is set at delivery, by the cake's real weight, and may vary slightly.",
   'product.note_box': 'The final price is set at delivery and may vary slightly.',
   'product.pieces': 'How many pieces',
+  'product.pieces_of': 'How many pieces: {name}',
   'product.more_pieces': 'More',
   'product.piece_one': '1 piece',
   'product.pieces_few': '{n} pieces',

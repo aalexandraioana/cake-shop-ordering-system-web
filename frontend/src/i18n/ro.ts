@@ -110,6 +110,7 @@ export const ro = {
   'product.note_cake': 'Prețul final se stabilește la livrare, după greutatea reală a tortului, și poate varia ușor.',
   'product.note_box': 'Prețul final se stabilește la livrare și poate varia ușor.',
   'product.pieces': 'Câte bucăți',
+  'product.pieces_of': 'Câte bucăți: {name}',
   'product.more_pieces': 'Mai multe',
   'product.piece_one': '1 bucată',
   'product.pieces_few': '{n} bucăți',

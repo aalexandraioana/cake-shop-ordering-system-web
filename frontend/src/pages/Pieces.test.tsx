@@ -26,6 +26,8 @@ const piece = {
   price_per_100g: null, price_per_piece: '6.90', box_weight_g: null, photo_url: null,
 }
 const priced = (n: number) => ({ price_per_100g: null, price_per_piece: '6.90', extras: '0.00', estimate: (6.9 * n).toFixed(2) })
+// A summary line, whose product name is in its own lang="ro" element.
+const line = (text: string) => (_: string, el: Element | null) => el?.tagName === 'DT' && el.textContent === text
 const basket = () => JSON.parse(localStorage.getItem('cake.basket.v1') ?? '[]')
 const calls = (fetchMock: ReturnType<typeof mockFetch>, start: string) => fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith(start))
 
@@ -49,7 +51,7 @@ describe('A single piece (DS-cake-piece)', () => {
     expect(screen.getByText(ro['category.bucata'])).toBeInTheDocument()
     expect(screen.getByText('6,90 lei / bucată')).toBeInTheDocument()
     for (const absent of ['product.message', 'product.figurines', 'product.photo_pick']) expect(screen.queryByLabelText(new RegExp(ro[absent as keyof typeof ro]))).not.toBeInTheDocument()
-    expect(await screen.findByText('Cannoli cu fistic, 1 bucată')).toBeInTheDocument()
+    expect(await screen.findByText(line('Cannoli cu fistic, 1 bucată'))).toBeInTheDocument()
     expect(await screen.findAllByText('6,90 lei')).toHaveLength(2)
     expect(screen.queryByText(/≈/)).not.toBeInTheDocument()
     expect(screen.getByText(ro['product.total_piece'], { selector: 'dt.total' })).toBeInTheDocument()
@@ -58,7 +60,7 @@ describe('A single piece (DS-cake-piece)', () => {
     const count = screen.getByRole('textbox', { name: ro['product.pieces'] })
     await user.clear(count)
     await user.type(count, '6')
-    expect(await screen.findByText('Cannoli cu fistic, 6 bucăți')).toBeInTheDocument()
+    expect(await screen.findByText(line('Cannoli cu fistic, 6 bucăți'))).toBeInTheDocument()
     expect(await screen.findAllByText('41,40 lei')).toHaveLength(2)
     await user.click(screen.getByRole('button', { name: ro['product.more_pieces'] }))
     expect(await screen.findByText('48,30 lei', { selector: 'dd.total' })).toBeInTheDocument()
@@ -99,7 +101,7 @@ describe('A single piece (DS-cake-piece)', () => {
     const fetchMock = renderPiece()
     const user = userEvent.setup()
     const count = await screen.findByRole('textbox', { name: ro['product.pieces'] })
-    await screen.findByText('Cannoli cu fistic, 1 bucată')
+    await screen.findByText(line('Cannoli cu fistic, 1 bucată'))
 
     for (const wrong of ['0', '301', '2a']) {
       await user.clear(count)
@@ -145,14 +147,14 @@ describe('Single pieces elsewhere', () => {
 
     expect(await screen.findByRole('heading', { level: 3, name: 'Cannoli cu fistic' })).toBeInTheDocument()
     expect(screen.getByText('6,90 lei / bucată')).toBeInTheDocument()
-    expect(await screen.findByText('Cannoli cu fistic, 6 bucăți')).toBeInTheDocument()
+    expect(await screen.findByText(line('Cannoli cu fistic, 6 bucăți'))).toBeInTheDocument()
     expect(await screen.findByText('41,40 lei')).toBeInTheDocument()
 
     const count = screen.getByRole('textbox', { name: 'Câte bucăți: Cannoli cu fistic' })
     await user.clear(count)
     await user.type(count, '20')
     await user.tab()
-    expect(await screen.findByText('20 de bucăți', { exact: false })).toBeInTheDocument()
+    expect(await screen.findByText(line('Cannoli cu fistic, 20 de bucăți'))).toBeInTheDocument()
     expect(basket()[0].pieces).toBe(20)
     await waitFor(() => expect(sent.at(-1)).toEqual([{ product_id: 21, pieces: 20, notes: null }]))
     expect(screen.getByText('Cannoli cu fistic', { selector: 'dt span[lang="ro"]' })).toBeInTheDocument()

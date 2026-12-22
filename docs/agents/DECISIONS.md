@@ -167,9 +167,8 @@
 - **Rule:** Every product is priced per 100 g, except single pieces, priced per piece: 1 to 300 pieces a line, and their price is exact, not an estimate, since nothing is weighed. A cake is ordered at any weight from 1.5 to 4 kg, in 100 g steps. The server computes the estimate from the price, weight and extras; the customer sees that the final price is set at delivery by the real weight and may vary slightly. The message is free; figurines or a special design on a regular cake cost 35 lei. Event cakes are not sold online (D-010).
 - **Why:** INTERVIEW.md Q7: "Pret per kilogram, si pe 100g se poate calcula. Personalizarea tortului costa 35 de lei"; Q6: "dimensiunea minima fiind de 1.5kg"; Q18: "maxim 4 kg"; Q26: "E o estimare; clientul e avertizat că prețul poate varia ușor la livrare"; Q27: "Un mesaj simplu e gratuit, figurinele sau un design special costă în plus". The user (2026-12-09): a special design on a regular cake costs 35 lei; only event cakes are separate. MENU.md prices the single pieces per piece ("18 lei/bucată"); the user approved plan 20b, with an exact total on the piece page, on 2026-12-21.
 - **Rejected:** A fixed price per size.
-- **Evidence:** Q-015, Q-022, Q-017; user decision 2026-12-09; plan 20b (2026-12-21); backend/app/Services/OrderPricing.php; backend/tests/Feature/PiecesTest.php; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; no code yet
+- **Evidence:** Q-015, Q-022, Q-017; user decision 2026-12-09; plan 20b (2026-12-21); backend/app/Services/OrderPricing.php; backend/tests/Feature/PiecesTest.php; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-21
 
 ## D-013 · Customer notifications by email
 - **Status:** approved
