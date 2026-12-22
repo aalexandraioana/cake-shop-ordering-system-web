@@ -54,13 +54,13 @@ class CourierApiTest extends TestCase
     /** A delivery for today to a street $km north of the shop (2 km of straight line: 6.24 minutes); null: no point. */
     private function delivery(?float $km, array $over = [], string $date = self::TODAY_DATE): Order
     {
-        $street = $km === null ? null : Geocode::query()->create([
-            'query' => "strada {$km}", 'lat' => RoutePlanner::SHOP[0] + $km / 111.195, 'lng' => RoutePlanner::SHOP[1], 'zone_id' => $this->zone->id,
+        $street = $km === null ? null : Geocode::query()->firstOrCreate(['query' => "strada {$km}"], [
+            'lat' => RoutePlanner::SHOP[0] + $km / 111.195, 'lng' => RoutePlanner::SHOP[1], 'zone_id' => $this->zone->id,
         ]);
-        $order = Order::factory()->create([
+        $order = Order::factory()->create($over + [
             'fulfilment' => 'delivery', 'address' => "Strada {$km} nr. 1, Sibiu", 'geocode_id' => $street?->id, 'phone' => '0722 000 000',
             'fulfilment_date' => $date, 'production_date' => date('Y-m-d', strtotime("{$date} -1 day")),
-        ] + $over);
+        ]);
         OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => Product::factory()->create(['name' => "Tort {$km}"])->id, 'weight_g' => 2000]);
 
         return $order;

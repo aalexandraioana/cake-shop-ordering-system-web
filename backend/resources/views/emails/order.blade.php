@@ -43,7 +43,9 @@
       @if ($recipient !== null)
       <tr><td style="padding:6px 0;{{ $label }}">Destinatar</td><td style="padding:6px 0;{{ $value }}">{{ $recipient }}</td></tr>
       @endif
+      @if ($phone !== null)
       <tr><td style="padding:6px 0 14px;{{ $label }}">Telefon</td><td style="padding:6px 0 14px;{{ $value }}">{{ $phone }}</td></tr>
+      @endif
       @else
       <tr><td colspan="2" style="padding:0 0 14px;font-size:0;line-height:0;">&nbsp;</td></tr>
       @endif

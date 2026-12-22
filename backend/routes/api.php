@@ -3,6 +3,7 @@
 use App\Http\Controllers\AddressController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CourierController;
 use App\Http\Controllers\EmailVerificationController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MenuController;
@@ -68,4 +69,14 @@ Route::middleware(['auth:sanctum', 'role:owner'])->prefix('menu')->group(functio
     Route::post('/', [MenuController::class, 'store']);
     Route::put('/{id}', [MenuController::class, 'update'])->where('id', '[0-9]{1,18}');
     Route::post('/{id}/photo', [MenuController::class, 'photo'])->where('id', '[0-9]{1,18}');
+});
+
+// Today's route, the courier's (C-009, plan 16); one route a day (D-019).
+Route::middleware(['auth:sanctum', 'role:courier'])->prefix('route')->group(function () {
+    Route::get('/', [CourierController::class, 'index']);
+    Route::post('/start', [CourierController::class, 'start']);
+    // POST, not PUT: PHP reads an uploaded photo only from a POST.
+    Route::post('/orders/{id}/delivered', [CourierController::class, 'delivered'])->where('id', '[0-9]{1,18}');
+    Route::post('/orders/{id}/problem', [CourierController::class, 'problem'])->where('id', '[0-9]{1,18}');
+    Route::get('/orders/{id}/photo', [CourierController::class, 'photo'])->where('id', '[0-9]{1,18}');
 });
