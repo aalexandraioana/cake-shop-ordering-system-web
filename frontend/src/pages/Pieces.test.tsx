@@ -35,7 +35,7 @@ describe('A single piece (DS-cake-piece)', () => {
   function renderPiece() {
     const fetchMock = mockFetch({
       'GET /api/catalog': () => json(200, catalogBody([cakeProduct, piece])),
-      ...Object.fromEntries([1, 6, 7, 300].map((n) => [`GET /api/catalog/21/estimate?pieces=${n}`, () => json(200, priced(n))])),
+      ...Object.fromEntries([1, 2, 6, 7, 300].map((n) => [`GET /api/catalog/21/estimate?pieces=${n}`, () => json(200, priced(n))])),
     })
     renderAt('/catalog/21', <Routes><Route path="/catalog/:id" element={<Product />} /></Routes>)
     return fetchMock
@@ -66,6 +66,33 @@ describe('A single piece (DS-cake-piece)', () => {
 
     await user.click(screen.getByRole('button', { name: ro['product.add'] }))
     await waitFor(() => expect(basket()).toEqual([expect.objectContaining({ product_id: 21, pieces: 7, notes: '' })]))
+  })
+
+  it('names the field by its visible label, says each step, and marks the product name as Romanian (review of #40)', async () => {
+    renderPiece()
+    const user = userEvent.setup()
+    const count = await screen.findByLabelText(ro['product.pieces'])
+    expect(count).toHaveRole('textbox')
+    expect(screen.queryByRole('group', { name: ro['product.pieces'] })).not.toBeInTheDocument()
+    expect(await screen.findByText('Cannoli cu fistic', { selector: 'dt span[lang="ro"]' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: ro['product.more_pieces'] }))
+    expect(count).toHaveValue('2')
+    expect(screen.getByText('2 bucăți', { selector: '[aria-live="polite"]' })).toBeInTheDocument()
+  })
+
+  it('steps from a number that is not possible as the mock does: + from 500 is 300, − from 0 is 1', async () => {
+    renderPiece()
+    const user = userEvent.setup()
+    const count = await screen.findByRole('textbox', { name: ro['product.pieces'] })
+    await user.clear(count)
+    await user.type(count, '500')
+    await user.click(screen.getByRole('button', { name: ro['product.more_pieces'] }))
+    expect(count).toHaveValue('300')
+    await user.clear(count)
+    await user.type(count, '0')
+    await user.click(screen.getByRole('button', { name: ro['product.fewer'] }))
+    expect(count).toHaveValue('1')
   })
 
   it('says when the number is not possible, asks nothing and adds nothing', async () => {
@@ -121,13 +148,55 @@ describe('Single pieces elsewhere', () => {
     expect(await screen.findByText('Cannoli cu fistic, 6 bucăți')).toBeInTheDocument()
     expect(await screen.findByText('41,40 lei')).toBeInTheDocument()
 
-    const count = screen.getByRole('textbox', { name: ro['product.pieces'] })
+    const count = screen.getByRole('textbox', { name: 'Câte bucăți: Cannoli cu fistic' })
     await user.clear(count)
     await user.type(count, '20')
     await user.tab()
-    expect(await screen.findByText('Cannoli cu fistic, 20 de bucăți')).toBeInTheDocument()
+    expect(await screen.findByText('20 de bucăți', { exact: false })).toBeInTheDocument()
     expect(basket()[0].pieces).toBe(20)
     await waitFor(() => expect(sent.at(-1)).toEqual([{ product_id: 21, pieces: 20, notes: null }]))
+    expect(screen.getByText('Cannoli cu fistic', { selector: 'dt span[lang="ro"]' })).toBeInTheDocument()
+  })
+
+  it('the checkout takes a typed number at once, so Enter sends it; a step keeps the focus; a number not possible is brought into 1 to 300 (review of #40)', async () => {
+    localStorage.setItem('cake.basket.v1', JSON.stringify([{ key: 'p-1', product_id: 21, pieces: 6, notes: '' }]))
+    const sent: { pieces: number }[][] = []
+    const fetchMock = mockFetch({
+      'GET /api/catalog': () => json(200, catalogBody([cakeProduct, piece])),
+      'POST /api/orders/preview': () => {
+        const body = JSON.parse(String(fetchMock.mock.lastCall![1]!.body)) as { items: { pieces: number }[] }
+        sent.push(body.items)
+        return json(200, { items: body.items.map((i) => priced(i.pieces)), estimate: priced(body.items[0].pieces).estimate, days: sampleDays() })
+      },
+    })
+    renderAt('/comanda', <Routes><Route path="/comanda" element={<Checkout />} /></Routes>)
+    const user = userEvent.setup()
+    const count = await screen.findByRole('textbox', { name: 'Câte bucăți: Cannoli cu fistic' })
+
+    await user.clear(count)
+    await user.type(count, '60')
+    await waitFor(() => expect(basket()[0].pieces).toBe(60))
+    await waitFor(() => expect(sent.at(-1)).toEqual([{ product_id: 21, pieces: 60, notes: null }]))
+    expect(count).toHaveFocus()
+
+    const more = screen.getByRole('button', { name: ro['product.more_pieces'] })
+    await user.click(more)
+    expect(more).toHaveFocus()
+    expect(count).toHaveValue('61')
+    await user.keyboard(' ')
+    expect(more).toHaveFocus()
+    expect(count).toHaveValue('62')
+
+    await user.clear(count)
+    await user.type(count, '400')
+    await user.tab()
+    expect(count).toHaveValue('300')
+    expect(basket()[0].pieces).toBe(300)
+    await user.clear(count)
+    await user.type(count, '0')
+    await user.tab()
+    expect(count).toHaveValue('1')
+    expect(basket()[0].pieces).toBe(1)
   })
 
   it('the owner adds a piece with a price per piece and no box weight', async () => {
