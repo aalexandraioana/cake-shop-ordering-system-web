@@ -19,7 +19,8 @@ LABEL org.opencontainers.image.source="https://github.com/aalexandraioana/cake-s
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libzip-dev unzip \
-    && docker-php-ext-install pdo_pgsql zip \
+    # pcntl: the queue worker's --timeout needs it to stop a stuck job (plan 10).
+    && docker-php-ext-install pdo_pgsql zip pcntl \
     && rm -rf /var/lib/apt/lists/* \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
     && echo "expose_php = Off" > "$PHP_INI_DIR/conf.d/zz-hardening.ini"

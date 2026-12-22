@@ -147,6 +147,8 @@ jobs:
           for service in web app worker scheduler db; do
             echo "$running" | grep -qx "$service" || { echo "$service is not running"; exit 1; }
           done
+          # The worker stops a stuck job after --timeout only with pcntl (plan 10).
+          docker compose -f docker-compose.prod.yml exec -T worker php -m | grep -qx pcntl || { echo "pcntl is missing in the worker"; exit 1; }
 
       - name: Logs (on failure)
         if: failure()

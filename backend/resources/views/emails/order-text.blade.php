@@ -1,34 +1,35 @@
-{{ $title }}
+{{-- Plain text: nothing is escaped, since nothing here is read as HTML (review of PR #43). --}}
+{!! $title !!}
 
-{{ $lead }}
+{!! $lead !!}
 
-Numărul comenzii: {{ $number }}
-{{ $whenLabel }}: {{ $when }}
+Numărul comenzii: {!! $number !!}
+{!! $whenLabel !!}: {!! $when !!}
 @if ($kind !== 'cancelled')
-{{ $whereLabel }}: {{ $where }}
+{!! $whereLabel !!}: {!! $where !!}
 @if ($recipient !== null)
-Destinatar: {{ $recipient }}
+Destinatar: {!! $recipient !!}
 @endif
-Telefon: {{ $phone }}
+Telefon: {!! $phone !!}
 @endif
 
 @foreach ($items as $item)
-- {{ $item['name'] }}: {{ $item['price'] }}
+- {!! $item['name'] !!}: {!! $item['price'] !!}
 @if ($item['options'] !== '')
-  {{ $item['options'] }}
+  {!! $item['options'] !!}
 @endif
 @endforeach
 @if ($kind !== 'cancelled')
 
-{{ $totalLabel }}: {{ $total }}
+{!! $totalLabel !!}: {!! $total !!}
 @endif
 
-{{ $note }}
+{!! $note !!}
 @if ($until !== null)
-{{ $until }}
+{!! $until !!}
 @endif
 
-{{ $action }}: {{ $url }}
+{!! $action !!}: {!! $url !!}
 
-{{ $shop }}
+{!! $shop !!}
 Primești acest email pentru că ai o comandă la noi. Nu răspunde la el pentru modificări: folosește „Comenzile mele”.
