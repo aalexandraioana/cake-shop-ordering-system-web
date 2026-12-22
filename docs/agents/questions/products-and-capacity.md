@@ -98,8 +98,9 @@
 - **Until then (the user, 2026-12-16):** "100 characters", as a technical limit; the shop's own limit is still to be asked.
 
 ## Q-028 · When an order holds only single pieces, should the checkout and "Comenzile mele" show an exact total?
-- **Status:** open
+- **Status:** answered 2026-12-22
 - **Blocks:** the wording of the checkout's total, its note and the placed-order notes, and the "≈" in "Comenzile mele", for an order of pieces only
 - **Who answers:** the user
 - **Context:** the piece page shows an exact "Total" (D-012, plan 20b). After it, the checkout still says "Total estimat ≈" and "Prețul final se stabilește după greutatea reală a tortului", and "Comenzile mele" shows "≈", whatever the order holds. With only pieces nothing is weighed, so the price cannot vary. Neither plan 20b nor the mock covers an order of pieces only. Raised by the review of PR #40 (2026-12-22).
-- **Proposed answer:** when every line is a piece, show "Total" without "≈" and leave out the sentence about the cake's weight; an order with a cake or a box stays as it is.
+- **Answer (the user, 2026-12-22, "agreed" to the proposed answer):** when every line is a piece, show "Total" without "≈" and leave out the sentence about the cake's weight; an order with a cake or a box stays as it is.
+- **Recorded as:** D-012 (a piece's price is exact); not built yet: the checkout mock needs a state for an order of pieces only first.

@@ -43,7 +43,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 18 | Wed 23 | **Reports:** mock first; orders per product, load per day, deliveries on time | S | M-08 | 13, 16 | TODO |
 | 19 | ‖ with 18 | **Handover data and docs:** the `ORDERS.md` import, the 8 March simulation command, `docs/API.md`, the security checklist | M | DOD-01, DOD-05, H-02, CR-02 | Q-018, question 6 | TODO |
 | 20a | Mon 21 | **Shared daily limits and sărățele:** 50 boxes for prăjituri, tarts and eclairs together; sărățele with their own 50 | S | W-01, M-01 | 13 | merged (#39) |
-| 20b | after 20a | **Single pieces:** mock first; a price per piece, 300 pieces a day in total | M | M-01, W-01 | 20a | built, not merged |
+| 20b | after 20a | **Single pieces:** mock first; a price per piece, 300 pieces a day in total | M | M-01, W-01 | 20a | merged (#40) |
 
 Mocks still to draw and approve: reports (18).
 
