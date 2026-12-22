@@ -117,7 +117,7 @@
 - **Rule:** Addresses are geocoded with OpenStreetMap's Nominatim, at most one request per second, and every result is cached so an address is never looked up twice. Route distances are estimated from the straight-line distance between points, multiplied by 1.3 for roads that are not straight; no outside routing service. Maps (zone drawing, the courier's route) use OpenStreetMap tiles; the courier's "Navigate" opens the phone's map app.
 - **Why:** The user's choice: free, no account, no API key to keep secret, nothing billed. The brief allows estimated distances and asks for a geocoding cache; estimated distances keep the route heuristic testable offline. The 1.3 road factor (the user, 2026-12-22, plan 15): the straight line alone makes routes look shorter than they are, and the route must keep every cake under 2 hours in the car (D-011).
 - **Rejected:** Google Maps Platform (billing account and a secret API key, though it finds Romanian addresses more reliably).
-- **Evidence:** user decision 2026-12-07; road factor: user decision 2026-12-22; addresses: backend/app/Services/AddressLookup.php (C-006); maps and route distances: no code yet
+- **Evidence:** user decision 2026-12-07; road factor: user decision 2026-12-22; addresses: backend/app/Services/AddressLookup.php (C-006); route distances: backend/app/Support/RoutePlanner.php (plan 15); maps: no code yet
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-22
 
@@ -157,9 +157,9 @@
 - **Rule:** Delivery is free, to Sibiu, Șelimbăr and Cisnădie only. Windows: 12:00-15:00 Tuesday to Saturday, 10:00-13:00 Sunday, none Monday. At most 10 deliveries per window, and only as many as the ordered route fits in the window. No product stays more than 2 hours in the car. Pickup is in shop hours: Tuesday to Saturday 10:00-18:00, Sunday 10:00-14:00.
 - **Why:** INTERVIEW.md Q15: "Zona Sibiu, Selimbar, Cisnadie, mai departe nu"; Q21: "Livrarea e gratuită"; Q16: "Intre 12-15"; Q33: "Lunea nu se livrează; duminica se livrează între 10 și 13; da, marțea se livrează"; Q22: "maxim 10-15 livrări [...] dacă sunt mai răsfirate, pot fi 4 sau 5"; Q20: "n-ar trebui să stea în mașină mai mult de 2–3 ore"; Q23: "Marți–sâmbătă între 10 și 18, iar duminica doar până la 14". 2 hours is the low end; the user kept 10 deliveries (2026-12-09).
 - **Rejected:** 3 hours in the car; a fixed limit of 5 per window; 15 deliveries per window.
-- **Evidence:** Q-006, Q-007; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decision 2026-12-09; no code yet
+- **Evidence:** Q-006, Q-007; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; user decision 2026-12-09; windows and the 10 places: backend/app/Services/Feasibility.php; the route and the 2 hours: backend/app/Support/RoutePlanner.php (plan 15)
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-09
+- **Confirmed:** 2026-12-22
 
 ## D-012 · Prices per 100 g, shown as an estimate, or per piece, exact; figurines or a special design 35 lei; message free
 - **Status:** approved

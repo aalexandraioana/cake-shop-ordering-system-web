@@ -59,3 +59,9 @@
 - **Context:** the OSM relation 9846497 (Sibiu municipality, D-033) is a multipolygon of two parts: the city, and a separate part about 20 km west near 45.66 N, 23.93 E, where Păltiniș lies.
 - **Answer (the user, 2026-12-13):** "no": the separate part is not a delivery zone.
 - **Recorded as:** D-033
+
+## Q-030 · Can a few far-apart deliveries keep a day from others, and should anything limit it?
+- **Status:** open
+- **Blocks:** nothing built; a possible limit on deliveries per customer per day, or the owner seeing such days
+- **Who answers:** the user
+- **Context:** since plan 15 a delivery is refused as `window_full` when the day's route would not reach every stop within 2 hours (D-011). The security review of PR #45: two or three real orders at opposite edges of the zones (the far side of Sibiu and of Cisnădie) can fill the route, so other addresses are refused that day; before, it took the 10 places. It needs a confirmed account and real orders, and they can be cancelled until the deadline. Not decided: whether to cap one customer's active deliveries per day, let the owner see or flag such days, or leave it.
