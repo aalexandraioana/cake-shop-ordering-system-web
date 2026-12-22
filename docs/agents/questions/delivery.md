@@ -65,3 +65,9 @@
 - **Blocks:** nothing built; a possible limit on deliveries per customer per day, or the owner seeing such days
 - **Who answers:** the user
 - **Context:** since plan 15 a delivery is refused as `window_full` when the day's route would not reach every stop within 2 hours (D-011). The security review of PR #45: two or three real orders at opposite edges of the zones (the far side of Sibiu and of Cisnădie) can fill the route, so other addresses are refused that day; before, it took the 10 places. It needs a confirmed account and real orders, and they can be cancelled until the deadline. Not decided: whether to cap one customer's active deliveries per day, let the owner see or flag such days, or leave it.
+
+## Q-031 · How does the courier undo a "Livrat" or "Problemă" tapped by mistake?
+- **Status:** open
+- **Blocks:** nothing built; plan 16 has no undo (C-009 answers 409 `done`)
+- **Who answers:** the user
+- **Context:** on the courier screen (DS-cake-courier) a stop is marked delivered with a photo, or unfulfilled with a problem, which emails the customer (D-017). A wrong tap cannot be taken back. The user (2026-12-22, plan 16): "no undo for this plan, leave it for later". Not decided: who may undo (the courier, the owner), until when, and what the customer is told.

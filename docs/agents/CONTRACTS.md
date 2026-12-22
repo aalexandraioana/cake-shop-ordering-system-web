@@ -16,6 +16,7 @@
 - C-005 · Address API — is an address in a delivery zone · provided
 - C-007 · Orders API — the preview, placing an order, a customer's own orders, changing and cancelling one · provided
 - C-008 · Production API — the board and the day's pickups · provided
+- C-009 · Courier API — today's route, starting it, delivered with a photo, a problem · provided
 - C-006 · Nominatim — OpenStreetMap's address search · external
 
 ---
@@ -125,10 +126,26 @@
 - **Source:** user (plan 13 approved 2026-12-21; `version` and one row for each limit 2026-12-21; single pieces with plan 20b, 2026-12-21) · confidence high
 - **Confirmed:** 2026-12-21
 
+### C-009 · Courier API — today's route, starting it, delivered with a photo, a problem
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004), courier only: `GET /api/route`, `POST /api/route/start`, `POST /api/route/orders/{id}/delivered`, `POST /api/route/orders/{id}/problem`, `GET /api/route/orders/{id}/photo`
+- **Consumers:** the React SPA's courier screen at `/traseu` (`frontend/src/pages/Courier.tsx`)
+- **Shape:**
+  - `GET /api/route` → 200 `{date, from, to, started_at, departure, last_eta, stops: [{order_id, position, address, zone, lat, lng, recipient, phone, items: [{name, weight_g, boxes, pieces}], eta, state, at, problem, photo_url}]}`: today's deliveries (D-019). Before the start they are the confirmed and in-production deliveries in plan 15's order (D-007, D-026), and `departure` is the recommended time: the first stop reached as the window opens. Once started, the stops are the ones saved then, and `departure` is `started_at`. Times are `"12:50"` in Romanian time (D-029); `eta` is null for a stop whose street has no point, put last. `state` is `next`, `delivered` or `problem`; `at` is when it was marked; `recipient` is the order's recipient, or the customer's name. `from`, `to`, `departure` and `last_eta` are null on a day without deliveries; `lat`, `lng`, `problem` and `photo_url` may be null.
+  - `POST /api/route/start` → 200, the route as above. It saves the route and its stops with the estimated times from now, each order becomes "on the way" (D-020) and each customer is emailed a 30-minute window around the estimate, rounded to 5 minutes (D-013, the user 2026-12-22). Started already: the same answer, nothing sent again. 409 `{message: "no_stops"}`: nothing to deliver today.
+  - `POST /api/route/orders/{id}/delivered`, multipart `photo` (JPEG, PNG or WebP, at most 2 MB) → 200, the route. The order becomes "delivered". 422 `{errors: {photo: [required | photo_type | photo_size]}}`.
+  - `POST /api/route/orders/{id}/problem` `{problem: "no_answer" | "other", note}` (`note` optional, at most 500 characters) → 200, the route. The order becomes "unfulfilled" and the customer is emailed that it can be picked up at the shop today, until closing (D-017); the note is not in the email. 422 `required` or `invalid`.
+  - `GET /api/route/orders/{id}/photo` → 200, the delivery photo, `Cache-Control: no-store` | 404.
+  - Marking: 404 when the order is not a stop of today's started route; 409 `{message: "done"}` when it was already marked (no undo, the user 2026-12-22). 401 | 403.
+- **Rules:** one route a day (D-019); any courier account sees and works it. Photos are private (D-028). The order's status follows D-020.
+- **Evidence:** to be built (plan 16)
+- **Source:** user (plan 16 approved 2026-12-22: the window, Navighează, no undo, the map tiles) · confidence high
+- **Confirmed:** 2026-12-22
+
 ## Consumed
 
 ## External
-<!-- Map tiles, notifications: add when built (D-007, D-023). -->
+<!-- Map tiles (plan 16: images from tile.openstreetmap.org, D-007) and notifications: add when built (D-023). -->
 
 ### C-006 · Nominatim — OpenStreetMap's address search
 - **Status:** approved
