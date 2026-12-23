@@ -10,7 +10,9 @@ Numărul comenzii: {!! $number !!}
 @if ($recipient !== null)
 Destinatar: {!! $recipient !!}
 @endif
+@if ($phone !== null)
 Telefon: {!! $phone !!}
+@endif
 @endif
 
 @foreach ($items as $item)

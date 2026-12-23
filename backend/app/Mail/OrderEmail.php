@@ -16,7 +16,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * The customer's email about an order: confirmed, changed or cancelled (D-013), sent by the queue worker through
+ * The customer's email about an order: confirmed, changed, cancelled, on the way or not delivered (D-013, D-017), sent by the queue worker through
  * Brevo on the live site (D-023), in Romanian only (D-030). The job holds the order's number and the kind; the
  * order, its customer and products are read again when it is sent. Mock: DS-cake-email.
  */
@@ -36,7 +36,7 @@ class OrderEmail extends Mailable implements ShouldQueue
     /** D-026: where a pickup is collected. */
     public const SHOP = 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie';
 
-    /** @param  'confirmed'|'changed'|'cancelled'  $kind */
+    /** @param  'confirmed'|'changed'|'cancelled'|'on_the_way'|'unfulfilled'  $kind */
     public function __construct(public Order $order, public string $kind)
     {
         // Its products are read when it is sent; none travel with the job.
@@ -55,6 +55,8 @@ class OrderEmail extends Mailable implements ShouldQueue
             subject: match ($this->kind) {
                 'changed' => "Comanda nr. {$n} a fost modificată",
                 'cancelled' => "Comanda nr. {$n} a fost anulată",
+                'on_the_way' => "Comanda nr. {$n} e pe drum",
+                'unfulfilled' => "Comanda nr. {$n} nu a putut fi livrată",
                 default => "Comanda nr. {$n} e confirmată",
             },
         );
@@ -76,25 +78,41 @@ class OrderEmail extends Mailable implements ShouldQueue
         $exact = $lines->isNotEmpty() && $lines->every(fn (OrderItem $line) => $line->pieces !== null);
         $site = rtrim((string) config('app.url'), '/');
         $pay = $delivery ? 'Plătești la livrare.' : 'Plătești la ridicare.';
+        $onTheWay = $this->kind === 'on_the_way';
+        // D-017: not delivered, it can be picked up today until the shop closes.
+        $failed = $this->kind === 'unfulfilled';
+        $route = $onTheWay || $failed;
 
         return [
             'kind' => $this->kind,
             'title' => match ($this->kind) {
                 'changed' => 'Comanda e modificată',
                 'cancelled' => 'Comanda e anulată',
+                'on_the_way' => 'Comanda e pe drum',
+                'unfulfilled' => 'Nu am putut livra comanda',
                 default => 'Comanda e confirmată',
             },
             'lead' => match ($this->kind) {
                 'changed' => "Bună, {$order->user->name}! Am salvat modificările. Așa arată comanda acum:",
                 'cancelled' => "Bună, {$order->user->name}! Am anulat comanda, cum ai cerut. Nu ai nimic de plătit.",
+                'on_the_way' => "Bună, {$order->user->name}! Curierul a plecat de la cofetărie cu comanda ta.",
+                'unfulfilled' => "Bună, {$order->user->name}! Curierul nu a putut preda comanda azi. O poți ridica de la cofetărie după ce se întoarce curierul, până la închidere.",
                 default => "Bună, {$order->user->name}! Am primit comanda ta și o pregătim pentru ziua aleasă.",
             },
             'number' => $order->id,
-            'whenLabel' => $delivery ? 'Livrare' : 'Ridicare',
-            'when' => self::day($order->fulfilment_date).($hours['from'] === null ? '' : ", {$hours['from']} – {$hours['to']}"),
-            'whereLabel' => $delivery ? 'Adresa' : 'De unde',
-            'where' => $delivery ? $order->address : self::SHOP,
-            'phone' => $order->phone,
+            'whenLabel' => match (true) {
+                $onTheWay => 'Ajunge',
+                $failed, ! $delivery => 'Ridicare',
+                default => 'Livrare',
+            },
+            'when' => match (true) {
+                $onTheWay => 'azi, '.$this->window($hours),
+                $failed => 'azi, '.self::day($order->fulfilment_date).', până la '.app(Feasibility::class)->hours($order->fulfilment_date->toDateString(), Fulfilment::Pickup)['to'],
+                default => self::day($order->fulfilment_date).($hours['from'] === null ? '' : ", {$hours['from']} – {$hours['to']}"),
+            },
+            'whereLabel' => $delivery && ! $failed ? 'Adresa' : 'De unde',
+            'where' => $delivery && ! $failed ? $order->address : self::SHOP,
+            'phone' => $failed ? null : $order->phone,
             'recipient' => $order->recipient_name,
             'items' => $lines->map(fn (OrderItem $line) => [
                 'name' => $line->product->name.', '.self::amount($line),
@@ -105,14 +123,43 @@ class OrderEmail extends Mailable implements ShouldQueue
             'total' => ($exact ? '' : '≈ ').self::lei($order->estimate),
             'note' => match (true) {
                 $this->kind === 'cancelled' => 'Dacă te răzgândești, poți face oricând o comandă nouă.',
+                // A gift is received by somebody else than the customer who reads this.
+                $onTheWay && $order->recipient_name !== null => "Plătești la livrare. Ora e estimată: te rugăm să te asiguri că {$order->recipient_name} e la adresă sau răspunde la telefon.",
+                $onTheWay => 'Plătești la livrare. Ora e estimată: te rugăm să fii la adresă sau să răspunzi la telefon.',
+                $failed => 'Plătești la ridicare. Dacă nu o ridici azi, comanda se încheie.',
                 $exact => $pay,
                 default => $pay.' Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.',
             },
-            'until' => $this->kind === 'cancelled' ? null : 'O poți modifica sau anula până '.self::day($order->changeUntil()).', inclusiv.',
-            'action' => $this->kind === 'cancelled' ? 'Vezi catalogul' : 'Vezi comenzile mele',
+            'until' => $this->kind === 'cancelled' || $route ? null : 'O poți modifica sau anula până '.self::day($order->changeUntil()).', inclusiv.',
+            'action' => match (true) {
+                $this->kind === 'cancelled' => 'Vezi catalogul',
+                $route => 'Vezi comanda',
+                default => 'Vezi comenzile mele',
+            },
             'url' => $site.($this->kind === 'cancelled' ? '/catalog' : '/comenzile-mele'),
             'shop' => 'Cofetăria Doi Frați · Strada Octav Doicescu nr. 2, Cisnădie',
         ];
+    }
+
+    /**
+     * A 30-minute window around the estimate, rounded to 5 minutes (the user, 2026-12-22): "între 12:35 și 13:05". It never
+     * starts before the delivery hours, and a street without a point gets those hours (the user, 2026-12-23).
+     *
+     * @param  array{from: string|null, to: string|null}  $hours
+     */
+    private function window(array $hours): string
+    {
+        $eta = $this->order->routeStop?->eta;
+        if ($eta === null) {
+            return "între {$hours['from']} și {$hours['to']}";
+        }
+        $middle = $eta->copy()->startOfDay()->addMinutes((int) (round(($eta->hour * 60 + $eta->minute) / 5) * 5));
+
+        $from = $middle->copy()->subMinutes(15);
+        $opens = $middle->copy()->setTimeFromTimeString($hours['from']);
+        $from = $from->lt($opens) ? $opens : $from;
+
+        return 'între '.$from->format('H:i').' și '.$from->copy()->addMinutes(30)->format('H:i');
     }
 
     private static function day(CarbonInterface $date): string

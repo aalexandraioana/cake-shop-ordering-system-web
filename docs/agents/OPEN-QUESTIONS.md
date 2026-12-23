@@ -18,6 +18,7 @@
 - Q-025 · Is an address exactly on a zone's outer boundary inside or outside the zone? · _answered_
 - Q-026 · Sibiu's administrative unit has a separate part in the mountains, most likely Păltiniș. Is it a free delivery zone? · _answered_
 - Q-030 · Can a few far-apart deliveries keep a day from others, and should anything limit it?
+- Q-031 · How does the courier undo a "Livrat" or "Problemă" tapped by mistake?
 
 ### [Products and capacity](questions/products-and-capacity.md)
 - Q-005 · How many capacity units does each product consume, and what is the daily capacity per category? · _answered_

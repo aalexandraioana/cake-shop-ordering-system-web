@@ -6,7 +6,8 @@
 <title>DS-cake-email · Emailurile pentru comenzi (mock, draft)</title>
 <!--
   Mock of the customer emails (plan 10, D-013, D-023, D-030), drafted 2026-12-22.
-  ?state= confirmed (a delivery) · pickup · pieces-only · changed · cancelled · verify (plan 10b, drafted 2026-12-22).
+  ?state= confirmed (a delivery) · pickup · pieces-only · changed · cancelled · verify (plan 10b, approved 2026-12-22)
+  · on-the-way and unfulfilled (plan 16, D-013, D-017, approved 2026-12-22).
   An email is not a page: many clients ignore dark mode, web fonts and <style>, so the email
   itself is a 600 px table with inline styles, fixed light colours from the tokens
   The options line under a product uses the text colour: muted on the vernil panel is under 4.5:1 (review of PR #43).
@@ -156,6 +157,31 @@
     copy.textContent = 'Sau copiază linkul: https://cake-shop-ordering.swedencentral.cloudapp.azure.com/confirmare-email?id=…'
     $('action').closest('table').after(copy)
     $('why').textContent = 'Primești acest email pentru că cineva și-a făcut cont cu această adresă la Cofetăria Doi Frați.'
+  }
+  if (state === 'on-the-way') {
+    // Plan 16 (D-013): sent when the courier starts the route; a 30-minute window around the estimate, in 5 minutes.
+    $('subject').textContent = 'Comanda nr. 128 e pe drum'
+    $('title').textContent = 'Comanda e pe drum'
+    $('lead').textContent = 'Bună, Ana! Curierul a plecat de la cofetărie cu comanda ta.'
+    $('when-label').textContent = 'Ajunge'
+    $('when').textContent = 'azi, între 12:40 și 13:10'
+    $('note').textContent = 'Plătești la livrare. Ora e estimată: te rugăm să fii la adresă sau să răspunzi la telefon.'
+    $('until').remove()
+    $('action').textContent = 'Vezi comanda'
+  }
+  if (state === 'unfulfilled') {
+    // Plan 16 (D-017): the courier reported a problem; the customer can pick the order up the same day, else it ends.
+    $('subject').textContent = 'Comanda nr. 128 nu a putut fi livrată'
+    $('title').textContent = 'Nu am putut livra comanda'
+    $('lead').textContent = 'Bună, Ana! Curierul nu a putut preda comanda azi. O poți ridica de la cofetărie după ce se întoarce curierul, până la închidere.'
+    $('when-label').textContent = 'Ridicare'
+    $('when').textContent = 'azi, joi, 24 decembrie, până la 18:00'
+    $('where-label').textContent = 'De unde'
+    $('where').textContent = 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie'
+    $('phone-row').remove()
+    $('note').textContent = 'Plătești la ridicare. Dacă nu o ridici azi, comanda se încheie.'
+    $('until').remove()
+    $('action').textContent = 'Vezi comanda'
   }
   if (state === 'cancelled') {
     $('subject').textContent = 'Comanda nr. 128 a fost anulată'
