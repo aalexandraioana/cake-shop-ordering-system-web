@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\RoutePlanner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -159,6 +160,38 @@ class CourierApiTest extends TestCase
         $mail->assertSeeInText('azi, între 12:35 și 13:05', false);
     }
 
+    public function test_the_window_in_the_email_never_starts_before_the_delivery_hours(): void
+    {
+        $order = $this->delivery(2);
+        $this->travelTo('2027-01-06 11:53:46');
+        $this->actingAs($this->courier())->postJson('/api/route/start')->assertOk()->assertJsonPath('stops.0.eta', '12:00');
+
+        // Around 12:00 it would start at 11:45; deliveries start at 12:00 (D-011).
+        (new OrderEmail($order->fresh(), 'on_the_way'))->assertSeeInHtml('azi, între 12:00 și 12:30', false);
+    }
+
+    public function test_the_on_the_way_email_gives_the_delivery_hours_when_the_street_has_no_point(): void
+    {
+        $order = $this->delivery(null);
+        $this->actingAs($this->courier())->postJson('/api/route/start')->assertOk();
+
+        $mail = new OrderEmail($order->fresh(), 'on_the_way');
+        $mail->assertSeeInHtml('azi, între 12:00 și 15:00', false);
+        $mail->assertSeeInText('azi, între 12:00 și 15:00', false);
+    }
+
+    public function test_the_on_the_way_email_names_the_recipient_of_a_gift(): void
+    {
+        $gift = $this->delivery(2, ['recipient_name' => 'Maria']);
+        $own = $this->delivery(4);
+        $this->actingAs($this->courier())->postJson('/api/route/start')->assertOk();
+
+        $mail = new OrderEmail($gift->fresh(), 'on_the_way');
+        $mail->assertSeeInHtml('Ora e estimată: te rugăm să te asiguri că Maria e la adresă sau răspunde la telefon.', false);
+        $mail->assertDontSeeInHtml('să fii la adresă', false);
+        (new OrderEmail($own->fresh(), 'on_the_way'))->assertSeeInHtml('Ora e estimată: te rugăm să fii la adresă sau să răspunzi la telefon.', false);
+    }
+
     // --- marking a stop ---
 
     public function test_delivered_needs_a_photo_marks_the_order_delivered_and_cannot_be_undone(): void
@@ -203,10 +236,23 @@ class CourierApiTest extends TestCase
         Mail::assertQueued(OrderEmail::class, fn (OrderEmail $mail) => $mail->kind === 'unfulfilled' && $mail->order->is($other));
         $mail = new OrderEmail($other->fresh(), 'unfulfilled');
         $mail->assertHasSubject("Comanda nr. {$other->id} nu a putut fi livrată");
-        $mail->assertSeeInOrderInHtml(['Nu am putut livra comanda', 'O poți ridica de la cofetărie până la închidere.', 'Ridicare',
+        $mail->assertSeeInOrderInHtml(['Nu am putut livra comanda', 'O poți ridica de la cofetărie după ce se întoarce curierul, până la închidere.', 'Ridicare',
             'azi, miercuri, 6 ianuarie, până la 18:00', 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie', 'Dacă nu o ridici azi, comanda se încheie.'], false);
         $mail->assertDontSeeInHtml('câine', false);
         $mail->assertDontSeeInText('câine', false);
+    }
+
+    public function test_marking_a_stop_loads_the_whole_route_only_once(): void
+    {
+        $order = $this->delivery(2);
+        $this->delivery(4);
+        $this->actingAs($this->courier())->postJson('/api/route/start')->assertOk();
+
+        DB::enableQueryLog();
+        $this->postJson("/api/route/orders/{$order->id}/problem", ['problem' => 'no_answer'])->assertOk();
+
+        // The products are read with the whole route: once, for the answer.
+        $this->assertCount(1, array_filter(DB::getQueryLog(), fn (array $query) => str_contains($query['query'], 'from "order_items"')));
     }
 
     public function test_on_a_sunday_the_unfulfilled_email_says_until_14(): void
