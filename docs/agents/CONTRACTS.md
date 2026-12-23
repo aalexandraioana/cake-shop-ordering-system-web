@@ -138,7 +138,7 @@
   - `GET /api/route/orders/{id}/photo` → 200, the delivery photo, `Cache-Control: no-store` | 404.
   - Marking: 404 when the order is not a stop of today's started route; 409 `{message: "done"}` when it was already marked (no undo, the user 2026-12-22). 401 | 403.
 - **Rules:** one route a day (D-019); any courier account sees and works it. Photos are private (D-028). The order's status follows D-020.
-- **Evidence:** backend/app/Http/Controllers/CourierController.php; backend/app/Services/CourierRoute.php; backend/tests/Feature/CourierApiTest.php (plan 16)
+- **Evidence:** backend/app/Http/Controllers/CourierController.php; backend/app/Services/CourierRoute.php; backend/tests/Feature/CourierApiTest.php; frontend/src/api.ts, frontend/src/pages/Courier.tsx (plan 16)
 - **Source:** user (plan 16 approved 2026-12-22: the window, Navighează, no undo, the map tiles; 2026-12-23: the emails' wording) · confidence high
 - **Confirmed:** 2026-12-23
 

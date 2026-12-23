@@ -8,6 +8,7 @@ import { useT } from './i18n'
 import Catalog from './pages/Catalog'
 import Checkout from './pages/Checkout'
 import ConfirmEmail from './pages/ConfirmEmail'
+import Courier from './pages/Courier'
 import Login from './pages/Login'
 import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
@@ -27,6 +28,7 @@ const screensFor = (viewer: Viewer, user: User | null): Record<string, ReactNode
   '/comenzile-mele': <MyOrders />,
   '/produse': <Products />,
   '/productie': <Production owner={viewer === 'owner'} />,
+  '/traseu': <Courier />,
 })
 
 type Session = { status: 'loading' } | { status: 'guest' } | { status: 'user'; user: User }

@@ -3,7 +3,8 @@
 // Checks: no horizontal scroll, and with reduced motion everything is visible at once.
 const { chromium } = require('playwright-core')
 
-const [, , base, out] = process.argv
+// Optional names of screen groups (the keys of GROUPS, at the end); none means all.
+const [, , base, out, ...only] = process.argv
 // The test accounts' passwords, from .env (TEST_PASSWORD_<ROLE>); never written anywhere.
 const ROLES = ['customer', 'confectioner', 'owner', 'courier']
 const passwords = Object.fromEntries(ROLES.map((r) => [r, process.env[`SHOT_PASSWORD_${r.toUpperCase()}`]]))
@@ -221,7 +222,7 @@ async function sessionOf(browser, role) {
 
 // DS-cake-shell: the header of each role on its start page, the open menus, and the 404 page.
 async function shell(browser, theme) {
-  const start = async (p) => { await boardApi(p); await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor(); await scrollThrough(p) }
+  const start = async (p) => { await boardApi(p); await routeApi(p, (r) => r.fulfill({ json: routeWith() })); await p.goto(base); await p.getByRole('heading', { level: 1 }).waitFor(); await scrollThrough(p) }
   await shoot(browser, 'DS-cake-shell-guest', theme, start)
   for (const role of ROLES) {
     if (passwords[role]) await shoot(browser, `DS-cake-shell-${role}`, theme, start, await sessionOf(browser, role))
@@ -646,25 +647,103 @@ async function changing(browser, theme) {
   while (shots.length) await Promise.all(shots.splice(0, 4).map((shot) => shot()))
 }
 
+// DS-cake-courier: every state of the mock, with its placeholder orders (PATTERN-007), and the states built from the other
+// screens' (nothing to deliver, loading, no answer). The clock starts at 12:42, for the time in the car. Each map tile is asked
+// from OpenStreetMap once a run.
+const routeStop = (position, order_id, address, zone, lat, lng, eta, name, amount) => ({ order_id, position, address, zone, lat, lng, recipient: 'Nume destinatar', phone: '0722 000 000',
+  items: [{ name, weight_g: null, boxes: null, pieces: null, ...amount }], eta, state: 'next', at: null, problem: null, photo_url: null })
+const PLANNED = [
+  routeStop(1, 1049, 'Strada de probă 1, Cisnădie', 'Cisnădie', 45.7155, 24.1515, '12:00', 'Nume ecler', { boxes: 2 }),
+  routeStop(2, 1046, 'Strada de probă 2, Șelimbăr', 'Șelimbăr', 45.7705, 24.1905, '12:31', 'Nume tort', { weight_g: 2000 }),
+  routeStop(3, 1038, 'Strada de probă cu un nume mai lung 3, bloc 4, scara B, ap. 15, Șelimbăr', 'Șelimbăr', 45.7755, 24.1755, '12:50', 'Nume tort cu un nume mai lung', { weight_g: 3000 }),
+  routeStop(4, 1047, 'Strada de probă 4, Sibiu', 'Sibiu', 45.7875, 24.1525, '13:05', 'Nume prăjitură', { boxes: 2 }),
+  routeStop(5, 1040, 'Strada de probă 5, Sibiu', 'Sibiu', 45.8005, 24.1405, '13:20', 'Nume tort', { weight_g: 1500 }),
+  routeStop(6, 1050, 'Strada de probă 6, Sibiu', 'Sibiu', 45.7935, 24.1205, '13:34', 'Nume bucată', { pieces: 6 }),
+]
+const routeWith = (over) => ({ date: '2026-12-08', from: '12:00', to: '15:00', started_at: null, departure: '11:42', last_eta: '13:34', stops: PLANNED, ...over })
+const ON_THE_WAY = routeWith({ started_at: '11:50', departure: '11:50', stops: PLANNED.map((s, i) =>
+  i === 0 ? { ...s, state: 'delivered', at: '12:08', photo_url: `/api/route/orders/${s.order_id}/photo` } : i === 1 ? { ...s, state: 'problem', at: '12:31', problem: 'nu răspunde' } : s) })
+const ALL_DONE = { ...ON_THE_WAY, stops: ON_THE_WAY.stops.map((s) => (s.state === 'next' ? { ...s, state: 'delivered', at: s.eta, photo_url: `/api/route/orders/${s.order_id}/photo` } : s)) }
+const tiles = new Map()
+async function routeApi(p, route = (r) => r.fulfill({ json: ON_THE_WAY })) {
+  await p.route('**/api/route', route)
+  await p.route('**/api/route/orders/*/photo', (r) => r.fulfill({ contentType: 'image/svg+xml', body: SAMPLE_PHOTO }))
+  await p.route('https://tile.openstreetmap.org/**', async (r) => {
+    const url = r.request().url()
+    if (!tiles.has(url)) tiles.set(url, r.fetch().then(async (res) => ({ status: res.status(), contentType: 'image/png', body: await res.body() })))
+    await r.fulfill(await tiles.get(url))
+  })
+}
+async function courier(browser, theme) {
+  if (!passwords.courier) return
+  const session = await sessionOf(browser, 'courier')
+  const mapped = (p) => p.locator('.leaflet-tile-loaded').first().waitFor()
+  // A dialog is taken as the phone shows it: its backdrop covers the window, not the whole page.
+  const state = (id, after = mapped, route) => () =>
+    shoot(browser, `DS-cake-courier${id}`, theme, async (p) => {
+      await p.clock.install({ time: new Date('2026-12-08T12:42:00+02:00') })
+      await routeApi(p, route && (typeof route === 'function' ? route : (r) => r.fulfill({ json: route })))
+      await p.goto(`${base}/traseu`)
+      await after(p)
+      if (!(await p.locator('dialog[open]').count())) await scrollThrough(p)
+    }, session, !/photo|problem/.test(id))
+  const press = async (p, name) => { await mapped(p); await p.getByRole('button', { name, exact: true }).click(); await p.getByRole('dialog').waitFor() }
+  const alert = (p) => p.getByRole('alert').waitFor()
+  const shots = [
+    state(''),
+    state('-start', mapped, routeWith()),
+    state('-start-error', async (p) => {
+      await p.route('**/api/route/start', (r) => r.abort())
+      await mapped(p)
+      await p.getByRole('button', { name: 'Pornesc traseul' }).click()
+      await alert(p)
+    }, routeWith()),
+    state('-photo', (p) => press(p, 'Livrat')),
+    state('-photo-error', async (p) => {
+      await press(p, 'Livrat')
+      await p.getByRole('button', { name: 'Confirmă livrarea' }).click()
+      await alert(p)
+    }),
+    state('-photo-ready', async (p) => {
+      await press(p, 'Livrat')
+      await p.locator('#cam').setInputFiles({ name: 'proba.jpg', mimeType: 'image/jpeg', buffer: Buffer.from([1]) })
+      await p.getByText('Fotografia e pregătită.').waitFor()
+    }),
+    state('-problem', (p) => press(p, 'Problemă')),
+    state('-problem-other', async (p) => { await press(p, 'Problemă'); await p.getByLabel('Altă problemă').check() }),
+    state('-done', mapped, ALL_DONE),
+    state('-empty', (p) => p.getByText('Nicio livrare azi.').waitFor(), routeWith({ from: null, to: null, departure: null, last_eta: null, stops: [] })),
+    state('-loading', (p) => p.getByRole('status').waitFor(), () => {}),
+    state('-load-error', alert, (r) => r.fulfill({ status: 500, json: {} })),
+    state('-stale', async (p) => {
+      await mapped(p)
+      await p.route('**/api/route', (r) => r.abort())
+      await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await alert(p)
+    }),
+  ]
+  while (shots.length) await Promise.all(shots.splice(0, 5).map((shot) => shot()))
+}
+
+async function login(browser, theme) {
+  await shoot(browser, 'DS-cake-login', theme, (p) => p.goto(`${base}/autentificare`))
+  await shoot(browser, 'DS-cake-login-error', theme, async (p) => {
+    await p.goto(`${base}/autentificare`)
+    await p.getByLabel('Email').fill('nobody@cake.test')
+    await p.getByLabel('Parolă').fill('wrong-password')
+    await p.getByRole('button', { name: 'Intră în cont' }).click()
+    await p.getByRole('alert').waitFor()
+  })
+}
+
+const GROUPS = { login, signup, catalog, shell, products, checkout, production, myOrders, changing, courier }
+
 ;(async () => {
+  const unknown = only.filter((name) => !GROUPS[name])
+  if (unknown.length) throw new Error(`no such screens: ${unknown.join(', ')}; choose from ${Object.keys(GROUPS).join(', ')}`)
   const browser = await chromium.launch()
   for (const theme of ['light', 'dark']) {
-    await shoot(browser, 'DS-cake-login', theme, (p) => p.goto(`${base}/autentificare`))
-    await shoot(browser, 'DS-cake-login-error', theme, async (p) => {
-      await p.goto(`${base}/autentificare`)
-      await p.getByLabel('Email').fill('nobody@cake.test')
-      await p.getByLabel('Parolă').fill('wrong-password')
-      await p.getByRole('button', { name: 'Intră în cont' }).click()
-      await p.getByRole('alert').waitFor()
-    })
-    await signup(browser, theme)
-    await catalog(browser, theme)
-    await shell(browser, theme)
-    await products(browser, theme)
-    await checkout(browser, theme)
-    await production(browser, theme)
-    await myOrders(browser, theme)
-    await changing(browser, theme)
+    for (const [name, group] of Object.entries(GROUPS)) if (!only.length || only.includes(name)) await group(browser, theme)
   }
   for (const role of ROLES) if (!passwords[role]) problems.push(`DS-cake-shell-${role} skipped: TEST_PASSWORD_${role.toUpperCase()} is not set`)
 

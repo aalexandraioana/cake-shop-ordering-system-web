@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # App screenshots (Q-012): runs Playwright in a container that shares the frontend container's
 # network, so the app is at http://localhost:5173 exactly as in a browser on this machine.
+# All screens, or only some: scripts/screenshots.sh courier shell
 # Needs: docker compose up -d, migrated and seeded (test accounts). Output: docs/design/screens/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,4 +21,4 @@ docker run --rm --ipc=host --network "container:$frontend" --user "$(id -u):$(id
   -e SHOT_PASSWORD_CUSTOMER -e SHOT_PASSWORD_CONFECTIONER -e SHOT_PASSWORD_OWNER -e SHOT_PASSWORD_COURIER \
   -v "$work:/work" -v "$PWD/docs/design/screens:/out" -w /work \
   mcr.microsoft.com/playwright:v1.65.2-noble \
-  sh -c 'npm i --silent --no-save playwright-core@1.65.2 >/dev/null 2>&1 && node screenshots.js http://localhost:5173 /out'
+  sh -c 'npm i --silent --no-save playwright-core@1.65.2 >/dev/null 2>&1 && node screenshots.js http://localhost:5173 /out "$@"' sh "$@"

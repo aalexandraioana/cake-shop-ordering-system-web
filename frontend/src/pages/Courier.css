@@ -1,0 +1,97 @@
+/* DS-cake-courier, copied from docs/design/mocks/DS-cake-courier.html (PATTERN-001). Tokens only. */
+.courier .hero { padding: var(--space-6) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-2); }
+.courier .hero .label { color: var(--color-text-muted); }
+.courier .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); position: relative; z-index: 1; }
+.courier .hero h1 { font-size: var(--text-2xl); --d: 0.3s; }
+.courier .hero .when { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); --d: 0.6s; }
+
+.courier .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-5); padding-bottom: var(--space-8); }
+.courier .side { --d: 0.5s; }
+@media (min-width: 900px) {
+  .courier .layout { grid-template-columns: 5fr 6fr; gap: var(--space-7); align-items: start; }
+  .courier .side { position: sticky; top: var(--space-5); }
+}
+
+/* the map: OpenStreetMap tiles through Leaflet (D-007, D-022); isolated, so its layers stay under the header's menu */
+.courier .map { position: relative; isolation: isolate; aspect-ratio: 4 / 3; background: var(--color-surface-soft); overflow: hidden; }
+/* OpenStreetMap's tiles are light in both themes, so what is drawn on them keeps the light colours */
+.courier .map .tiles { position: absolute; inset: 0; background: none; color-scheme: light; }
+.courier .map .line { fill: none; stroke: var(--color-gold-strong); stroke-width: 2.5; stroke-dasharray: 6 5; stroke-opacity: 1; }
+.courier .map .line.done { stroke: var(--color-primary); stroke-dasharray: none; }
+.courier .map .shop { background: var(--color-text); }
+.courier .map .pin { display: grid; place-items: center; border: 1.5px solid var(--color-gold-strong); border-radius: 50%; background: var(--color-surface); color: var(--color-text); font: 600 var(--text-xs) var(--font-label); }
+.courier .map .pin.ok { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.courier .map .pin.issue { border: 2px solid var(--color-error); color: var(--color-error); }
+.courier .map .pin.now { background: var(--color-gold-strong); color: var(--color-surface); }
+.courier .map .note { position: absolute; z-index: 1000; left: 0; bottom: 0; padding: 2px var(--space-3); background: var(--color-surface); font: italic var(--text-sm) var(--font-display); color: var(--color-text); }
+
+/* the day at a glance */
+.courier .glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-3); padding: var(--space-4) 0; border-bottom: var(--rule) solid var(--color-hairline); text-align: center; }
+.courier .glance .v { font: italic var(--text-xl) var(--font-display); display: block; }
+.courier .glance .label { color: var(--color-text-muted); display: block; }
+.courier .glance .sub { display: block; color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.courier .glance .warn .v { color: var(--color-gold-strong); }
+.courier .start { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
+.courier .start p:not(.field-error) { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.courier .start .btn { width: 100%; }
+
+/* stops */
+.courier .stops { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.courier .stop { border: var(--rule) solid var(--color-hairline); background: var(--color-surface); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); }
+.courier .stop .head { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: var(--space-3); align-items: start; }
+.courier .stop .num { width: 32px; height: 32px; display: grid; place-items: center; border: var(--rule) solid var(--color-gold-strong); border-radius: 50%; color: var(--color-gold-strong); font: 600 var(--text-sm) var(--font-label); }
+.courier .stop .where { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.courier .stop .addr { font-size: var(--text-lg); line-height: 1.3; }
+.courier .stop .meta { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.courier .stop .eta { text-align: right; font: italic var(--text-lg) var(--font-display); white-space: nowrap; }
+.courier .stop .eta small { display: block; font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-text-muted); }
+.courier .stop .what { padding: var(--space-3) var(--space-4); background: var(--color-surface-soft); }
+.courier .stop .what .k { font: 500 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; display: block; }
+.courier .stop .what p { font: italic var(--text-lg) var(--font-display); overflow-wrap: anywhere; }
+.courier .actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.courier .actions .btn { min-height: 48px; padding: 0 var(--space-3); }
+.courier .actions .wide { grid-column: 1 / -1; }
+.courier .btn-quiet { background: transparent; color: var(--color-text); border-color: var(--color-border); }
+.courier .btn-quiet:hover { background: var(--color-surface-soft); }
+.courier .btn:disabled { opacity: 0.6; cursor: progress; }
+
+.courier .stop.current { border-color: var(--color-gold-strong); outline: var(--rule) solid var(--color-gold-strong); outline-offset: 3px; }
+.courier .stop.current .num { background: var(--color-gold-strong); color: var(--color-surface); }
+.courier .stop.ok { background: transparent; }
+.courier .stop.ok .num { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.courier .stop.ok .addr { color: var(--color-text-muted); }
+.courier .stop .status { display: flex; align-items: center; gap: var(--space-3); color: var(--color-primary); font: italic var(--text-md) var(--font-display); overflow-wrap: anywhere; }
+.courier .stop .status .thumb { width: 48px; height: 36px; object-fit: cover; background: linear-gradient(160deg, var(--color-surface-soft), var(--color-accent)); }
+.courier .stop.issue { border-color: var(--color-error); }
+.courier .stop.issue .num { border-color: var(--color-error); color: var(--color-error); }
+.courier .stop.issue .status { color: var(--color-error); }
+
+/* loading, nothing to deliver, no answer: as on the production board */
+.courier .state { margin-bottom: var(--space-5); color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+.courier .empty { margin-bottom: var(--space-8); padding: var(--space-7) var(--space-5); border: var(--rule) dashed var(--color-gold); text-align: center; display: grid; gap: var(--space-3); justify-items: center; }
+.courier .empty p { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); }
+.courier .alert.load { justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: var(--space-6); }
+.courier .arrow-link:is(button) { border: 0; padding: 0; background: none; cursor: pointer; }
+.courier .state + .stops { margin-bottom: var(--space-8); }
+.courier .skeleton span { display: block; height: var(--space-4); background: var(--color-hairline); width: 60%; }
+.courier .skeleton span + span { width: 30%; }
+.courier .field-error { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
+.courier .field-error strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+
+/* delivered, with a photo at handover; a problem */
+.courier dialog { width: min(440px, calc(100% - 2 * var(--space-4))); border: var(--rule) solid var(--color-gold-strong); padding: var(--space-6) var(--space-5); background: var(--color-bg); color: var(--color-text); }
+.courier dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.courier dialog h2 { font-size: var(--text-xl); text-align: center; }
+.courier dialog form { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.courier dialog .shot { position: relative; aspect-ratio: 4 / 3; border: var(--rule) dashed var(--color-gold); display: grid; place-content: center; justify-items: center; gap: var(--space-2); text-align: center; font: italic var(--text-lg) var(--font-display); }
+.courier dialog .shot svg { width: 44px; height: 44px; }
+.courier dialog .shot input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.courier dialog .shot label { cursor: pointer; }
+.courier dialog .shot input:focus-visible + label { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.courier dialog .hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); text-align: center; }
+.courier dialog fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.courier dialog legend { margin-bottom: var(--space-2); color: var(--color-text-muted); }
+.courier dialog .check { display: flex; gap: var(--space-3); align-items: center; min-height: var(--hit-target); font-size: var(--text-lg); cursor: pointer; }
+.courier dialog .check input { width: 20px; height: 20px; accent-color: var(--color-primary); }
+.courier dialog .opt { text-transform: none; letter-spacing: 0; font: italic var(--text-md) var(--font-display); }
+.courier dialog .row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
