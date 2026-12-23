@@ -444,6 +444,7 @@ export const ro = {
   'route.stale': 'Nu am putut verifica traseul acum. Vezi ultima variantă încărcată.',
   'route.empty': 'Nicio livrare azi.',
   'route.map': 'Harta traseului: cofetăria, apoi opririle de la 1 la {n}, în ordine',
+  'route.map_osm': '© OpenStreetMap contributors',
   'route.map_shop': 'cofetăria',
   'route.done': '{done} din {all}',
   'route.delivered': 'livrate',

@@ -1,6 +1,6 @@
 // Client for the API: auth (contract C-002: sign-up, login, the current user, logout), the catalog (C-003),
-// the owner's menu (C-004), the address check (C-005), orders (C-007) and
-// the production board (C-008). Same origin as the backend (D-004):
+// the owner's menu (C-004), the address check (C-005), orders (C-007),
+// the production board (C-008) and the courier's route (C-009). Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -435,6 +435,58 @@ export async function pickups(): Promise<TodaysPickups> {
 export async function savePickup(id: number, pickedUp: boolean): Promise<Pickup> {
   return (await (await put(`/api/pickups/${id}`, { picked_up: pickedUp })).json()) as Pickup
 }
+
+/** One delivery on today's route (C-009). Times are "12:50" in Romanian time. */
+export interface RouteStop {
+  order_id: number
+  position: number
+  address: string
+  zone: string | null
+  /** The street's point; null when it has none, and then there is no `eta` either. */
+  lat: number | null
+  lng: number | null
+  recipient: string
+  phone: string
+  items: { name: string; weight_g: number | null; boxes: number | null; pieces: number | null }[]
+  eta: string | null
+  state: 'next' | 'delivered' | 'problem'
+  /** When it was marked. */
+  at: string | null
+  /** "nu răspunde", "altă problemă" or the courier's own note. */
+  problem: string | null
+  photo_url: string | null
+}
+
+export interface CourierRoute {
+  date: string
+  from: string | null
+  to: string | null
+  /** Null until the courier leaves. */
+  started_at: string | null
+  /** Before the start, the recommended time to leave. */
+  departure: string | null
+  last_eta: string | null
+  stops: RouteStop[]
+}
+
+const routeOf = async (path: string, init?: RequestInit) => (await (await request(path, init)).json()) as CourierRoute
+
+/** Today's deliveries, in the order to visit them: the courier only. */
+export const courierRoute = () => routeOf('/api/route')
+
+/** Leaves the shop: each customer is emailed. Sent again after no answer, it changes nothing and emails nobody twice. */
+export const startRoute = () => routeOf('/api/route/start', { method: 'POST' })
+
+/** A 409: the stop was already marked, and there is no way back (Q-031). */
+export function markDelivered(orderId: number, photo: Blob): Promise<CourierRoute> {
+  const body = new FormData()
+  body.append('photo', photo, 'photo.jpg')
+  return routeOf(`/api/route/orders/${orderId}/delivered`, { method: 'POST', body })
+}
+
+/** The delivery failed: the customer is emailed, without the note (D-017). A 409 as above. */
+export const reportProblem = (orderId: number, problem: 'no_answer' | 'other', note: string | null) =>
+  routeOf(`/api/route/orders/${orderId}/problem`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ problem, note }) })
 
 /** Where an order is (D-020). */
 export type OrderStatus =

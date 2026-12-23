@@ -446,6 +446,7 @@ export const en: Record<MessageKey, string> = {
   'route.stale': 'We could not check the route just now. This is the last version loaded.',
   'route.empty': 'No deliveries today.',
   'route.map': 'Map of the route: the shop, then stops 1 to {n}, in order',
+  'route.map_osm': '© OpenStreetMap contributors',
   'route.map_shop': 'the shop',
   'route.done': '{done} of {all}',
   'route.delivered': 'delivered',

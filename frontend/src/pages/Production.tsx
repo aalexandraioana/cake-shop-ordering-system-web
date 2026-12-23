@@ -12,10 +12,11 @@ import {
   type ProductionPart,
   type TodaysPickups,
 } from '../api'
+import { useAmount } from '../amount'
 import { formatDay, locale, utc } from '../dates'
 import { useT, type Lang } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
-import { boxesKey, formatKg, piecesKey, productsKey } from '../money'
+import { productsKey } from '../money'
 import { useReveal } from '../reveal'
 import './Page.css'
 import './Production.css'
@@ -46,16 +47,6 @@ const partsOf = (item: BoardItem): ProductionPart[] => [
 function partLabel(item: BoardItem, part: ProductionPart): MessageKey {
   if (part !== 'product') return `production.part_${part}`
   return item.category === 'cake' ? 'production.part_cake' : `category.${item.category}`
-}
-
-function useAmount() {
-  const { t, lang } = useT()
-  return (item: { weight_g: number | null; boxes: number | null; pieces?: number | null }) =>
-    typeof item.pieces === 'number'
-      ? t(piecesKey(item.pieces), { n: String(item.pieces) })
-      : item.boxes === null
-        ? formatKg(item.weight_g ?? 0, lang)
-        : t(boxesKey(item.boxes), { n: String(item.boxes) })
 }
 
 /** The board with one part of one product ticked or not. */

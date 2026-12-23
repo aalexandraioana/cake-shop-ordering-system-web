@@ -93,11 +93,12 @@ Done:
 - The checkout: the estimate, the possible days, the address check, sending the order and its confirmation
 - "Comenzile mele": a customer's own orders, each changed or cancelled until midnight before its production day
 - The production board: what is made today and tomorrow with a checklist per product, and the owner's pickups of the day
-- Emails to the customer when an order is confirmed, changed or cancelled, sent by the queue worker through Brevo (D-013, D-023; live once Brevo is set up, [docs/DEPLOY.md](docs/DEPLOY.md) step 10)
+- The courier's route of the day: the map, navigation, delivered with a photo, a problem
+- Emails to the customer when an order is confirmed, changed or cancelled, when the courier leaves and when a delivery fails, sent by the queue worker through Brevo (D-013, D-023; live once Brevo is set up, [docs/DEPLOY.md](docs/DEPLOY.md) step 10)
 - Approved mocks: catalog, cake order, box order, checkout, sign-up, "Comenzile mele", production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
-- The "în producție" and "pe drum" emails, owner calendar, courier route and the 8 March simulation
+- The "în producție" email, owner calendar and the 8 March simulation
 - The shop's product list with prices (Q-017) and a real week of orders for `ORDERS.md` (Q-018)
 
 ## Repo map
