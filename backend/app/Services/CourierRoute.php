@@ -112,10 +112,8 @@ class CourierRoute
     /** The stop of $orderId on today's started route, or a 404. */
     public function stop(int $orderId): RouteStop
     {
-        $stop = $this->started()?->stops->firstWhere('order_id', $orderId);
-        abort_if($stop === null, 404);
-
-        return $stop;
+        return RouteStop::query()->where('order_id', $orderId)
+            ->whereHas('route', fn ($route) => $route->whereDate('date', today())->whereNotNull('started_at'))->firstOrFail();
     }
 
     /** Marks a stop once: there is no undo (Q-031). */

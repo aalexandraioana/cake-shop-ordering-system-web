@@ -177,8 +177,9 @@
 - **Rule:** Customers get an email when an order is confirmed, when they change it, when they cancel it, when it goes into production (sent automatically on the morning of the production day) and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
 - **Why:** The user: "via e-mail".
 - **Rejected:** SMS, WhatsApp (cost, provider accounts).
-- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; the change and cancel emails: user decision 2026-12-22 (plan 10); code: `backend/app/Mail/OrderEmail.php`, queued by `PlaceOrder`, `ChangeOrder`, `CancelOrder` (plan 10); the production and courier emails: no code yet
+- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; the change and cancel emails: user decision 2026-12-22 (plan 10); code: `backend/app/Mail/OrderEmail.php`, queued by `PlaceOrder`, `ChangeOrder`, `CancelOrder` (plan 10); the courier's emails, queued by `CourierRoute` (plan 16); the production email: no code yet
 - **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-23
 
 ## D-014 · The owner can do everything a confectioner can
 - **Status:** approved
@@ -216,9 +217,9 @@
 - **Rule:** When the courier reports a problem ("nu răspunde" or free text), the delivery is marked unfulfilled and the courier moves on to the next stop. The customer gets an email (D-013) saying they can pick the order up at the shop that day, within shop hours (D-011: until 18:00 Tuesday to Saturday, 14:00 Sunday). Not picked up that day, the order ends. The owner is not notified. There is no deposit to return (D-010).
 - **Why:** The user: "the delivery is marked as unfulfilled and then the customer receives a notification about this"; "the customer can come and pick it up in the same day or else the order just ends"; owner told: "no".
 - **Rejected:** retrying at the end of the route; a new delivery date; notifying the owner.
-- **Evidence:** Q-019; user decision 2026-12-08; no code yet
+- **Evidence:** Q-019; user decision 2026-12-08; backend/app/Services/CourierRoute.php, backend/app/Mail/OrderEmail.php (plan 16); the order ending when nobody picks it up: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-08
+- **Confirmed:** 2026-12-23
 
 ## D-018 · Orders: several products, a customer account, no online payment
 - **Status:** approved

@@ -96,7 +96,7 @@ class OrderEmail extends Mailable implements ShouldQueue
                 'changed' => "Bună, {$order->user->name}! Am salvat modificările. Așa arată comanda acum:",
                 'cancelled' => "Bună, {$order->user->name}! Am anulat comanda, cum ai cerut. Nu ai nimic de plătit.",
                 'on_the_way' => "Bună, {$order->user->name}! Curierul a plecat de la cofetărie cu comanda ta.",
-                'unfulfilled' => "Bună, {$order->user->name}! Curierul nu a putut preda comanda azi. O poți ridica de la cofetărie până la închidere.",
+                'unfulfilled' => "Bună, {$order->user->name}! Curierul nu a putut preda comanda azi. O poți ridica de la cofetărie după ce se întoarce curierul, până la închidere.",
                 default => "Bună, {$order->user->name}! Am primit comanda ta și o pregătim pentru ziua aleasă.",
             },
             'number' => $order->id,
@@ -106,7 +106,7 @@ class OrderEmail extends Mailable implements ShouldQueue
                 default => 'Livrare',
             },
             'when' => match (true) {
-                $onTheWay => 'azi, '.$this->window(),
+                $onTheWay => 'azi, '.$this->window($hours),
                 $failed => 'azi, '.self::day($order->fulfilment_date).', până la '.app(Feasibility::class)->hours($order->fulfilment_date->toDateString(), Fulfilment::Pickup)['to'],
                 default => self::day($order->fulfilment_date).($hours['from'] === null ? '' : ", {$hours['from']} – {$hours['to']}"),
             },
@@ -123,6 +123,8 @@ class OrderEmail extends Mailable implements ShouldQueue
             'total' => ($exact ? '' : '≈ ').self::lei($order->estimate),
             'note' => match (true) {
                 $this->kind === 'cancelled' => 'Dacă te răzgândești, poți face oricând o comandă nouă.',
+                // A gift is received by somebody else than the customer who reads this.
+                $onTheWay && $order->recipient_name !== null => "Plătești la livrare. Ora e estimată: te rugăm să te asiguri că {$order->recipient_name} e la adresă sau răspunde la telefon.",
                 $onTheWay => 'Plătești la livrare. Ora e estimată: te rugăm să fii la adresă sau să răspunzi la telefon.',
                 $failed => 'Plătești la ridicare. Dacă nu o ridici azi, comanda se încheie.',
                 $exact => $pay,
@@ -139,16 +141,25 @@ class OrderEmail extends Mailable implements ShouldQueue
         ];
     }
 
-    /** A 30-minute window around the estimate, rounded to 5 minutes (the user, 2026-12-22): "între 12:35 și 13:05". */
-    private function window(): string
+    /**
+     * A 30-minute window around the estimate, rounded to 5 minutes (the user, 2026-12-22): "între 12:35 și 13:05". It never
+     * starts before the delivery hours, and a street without a point gets those hours (the user, 2026-12-23).
+     *
+     * @param  array{from: string|null, to: string|null}  $hours
+     */
+    private function window(array $hours): string
     {
         $eta = $this->order->routeStop?->eta;
         if ($eta === null) {
-            return 'în intervalul de livrare';
+            return "între {$hours['from']} și {$hours['to']}";
         }
         $middle = $eta->copy()->startOfDay()->addMinutes((int) (round(($eta->hour * 60 + $eta->minute) / 5) * 5));
 
-        return 'între '.$middle->copy()->subMinutes(15)->format('H:i').' și '.$middle->copy()->addMinutes(15)->format('H:i');
+        $from = $middle->copy()->subMinutes(15);
+        $opens = $middle->copy()->setTimeFromTimeString($hours['from']);
+        $from = $from->lt($opens) ? $opens : $from;
+
+        return 'între '.$from->format('H:i').' și '.$from->copy()->addMinutes(30)->format('H:i');
     }
 
     private static function day(CarbonInterface $date): string
