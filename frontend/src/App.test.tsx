@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import Placeholder from './pages/Placeholder'
 import { en } from './i18n/en'
 import { ro } from './i18n/ro'
 import { catalogBody, confectioner, courier, customer, json, mockFetch, owner, renderAt, sampleDays } from './test/helpers'
@@ -157,8 +158,8 @@ describe('App', () => {
   })
 
   it('does not point the courier, who has no menu, to the menu', async () => {
-    mockFetch({ 'GET /api/me': () => json(200, courier) })
-    renderAt('/traseu', <App />)
+    // The courier's own page is built (plan 16), so the placeholder is rendered by itself.
+    renderAt('/traseu', <Placeholder title="nav.route" hasMenu={false} />)
 
     await screen.findByRole('heading', { level: 1, name: ro['nav.route'] })
     expect(screen.getByText(ro['placeholder.text_no_menu'])).toBeInTheDocument()
