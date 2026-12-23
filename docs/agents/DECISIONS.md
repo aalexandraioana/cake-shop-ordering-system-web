@@ -304,9 +304,9 @@
 - **Date:** 2026-12-10
 - **Rule:** The courier's route starts and ends at the shop, Strada Octav Doicescu nr. 2, Cisnădie. Customers can order up to 60 days ahead. The route assumes 25 km/h and 5 minutes at each stop. The "în producție" email (D-013) goes out at 10:00 on the production day.
 - **Why:** The user (2026-12-10) gave the shop's address, the 60-day horizon, 25 km/h and 5 minutes per stop, and 10:00.
-- **Evidence:** user decision 2026-12-10; D-007, D-011, D-013; no code yet
+- **Evidence:** user decision 2026-12-10; D-007, D-011, D-013; the shop, 25 km/h and 5 minutes per stop: backend/app/Support/RoutePlanner.php (plan 15); the 60 days: backend/app/Services/Feasibility.php (plan 2); the 10:00 email: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-23
 
 ## D-027 · 8 March is simulated with 40 generated orders against a capacity of 25
 - **Status:** approved
