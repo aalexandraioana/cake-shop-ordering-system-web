@@ -187,12 +187,33 @@
         <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
         <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
       </li>
+    </ul>
+    <!-- Plan 14: an order ready for pickup can still be collected on the next day the shop is open. -->
+    <ul class="orders" id="second-day" hidden>
+      <li class="order ">
+        <div class="top"><div><h3>marți, 8 decembrie</h3><p class="how">Ridicare, 10:00 – 18:00</p></div><span class="no label">Nr. 135</span></div>
+        <p class="status"><strong>Gata de ridicare</strong>O mai poți ridica astăzi, până la 18:00.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
+    </ul>
+    <ul class="orders" id="second-day-closed" hidden>
+      <li class="order ">
+        <div class="top"><div><h3>duminică, 6 decembrie</h3><p class="how">Ridicare, 10:00 – 14:00</p></div><span class="no label">Nr. 136</span></div>
+        <p class="status"><strong>Gata de ridicare</strong>Astăzi e închis. O mai poți ridica marți, 8 decembrie, până la 18:00.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
+        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+      </li>
     </ul></section>
     <section class="group" id="done" aria-labelledby="done-title"><h2 class="caps" id="done-title">Încheiate</h2>
     <ul class="orders" style="gap: 0">
       <li class="past" id="p128" tabindex="-1" hidden>
         <details><summary><span class="d">joi, 10 decembrie</span><span class="st">Anulată</span><span class="no label">Nr. 128</span></summary>
           <div class="in"><p class="how">Livrare, 12:00 – 15:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</span></li><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
+      </li>
+      <li class="past" id="p118" hidden>
+        <details><summary><span class="d">sâmbătă, 5 decembrie</span><span class="st">Neridicată</span><span class="no label">Nr. 118</span></summary>
+          <div class="in"><p class="how">Ridicare, 10:00 – 18:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
       </li>
       <li class="past">
         <details><summary><span class="d">vineri, 4 decembrie</span><span class="st">Livrată</span><span class="no label">Nr. 119</span></summary>
@@ -232,6 +253,9 @@
     <option value="pieces-only">O comandă doar cu produse la bucată (20c)</option>
     <option value="open">Încheiată, deschisă</option>
     <option value="statuses">Celelalte stări ale comenzii</option>
+    <option value="second-day">Gata de ridicare, a doua zi (14)</option>
+    <option value="second-day-closed">Gata de ridicare, a doua zi e închis (14)</option>
+    <option value="not-collected">Neridicată (14)</option>
     <option value="empty">Nicio comandă</option>
     <option value="loading">Se încarcă</option>
     <option value="load-error">Nu se încarcă</option>
@@ -259,6 +283,9 @@
       const total = document.querySelector('#o127 dd.total'); total.previousElementSibling.textContent = 'Total'; total.textContent = '113,40 lei'; },
     open() { document.querySelectorAll('.past details')[1].open = true; },
     statuses() { hide('upcoming', 'done'); show('statuses'); },
+    'second-day'() { hide('upcoming', 'done'); show('second-day'); },
+    'second-day-closed'() { hide('upcoming', 'done'); show('second-day-closed'); },
+    'not-collected'() { show('p118'); $('p118').querySelector('details').open = true; },
     empty() { hide('next', 'done'); show('empty'); },
     loading() { hide('next', 'done'); show('loading'); },
     'load-error'() { hide('next', 'done'); show('load-error'); },

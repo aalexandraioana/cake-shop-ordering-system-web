@@ -158,6 +158,27 @@
     $('action').closest('table').after(copy)
     $('why').textContent = 'Primești acest email pentru că cineva și-a făcut cont cu această adresă la Cofetăria Doi Frați.'
   }
+  if (state === 'in-production') {
+    // Plan 14 (D-013, D-026): sent at 10:00 on the production day; the rest is as in the confirmation.
+    $('subject').textContent = 'Comanda nr. 128 e în producție'
+    $('title').textContent = 'Comanda e în producție'
+    $('lead').textContent = 'Bună, Ana! Azi pregătim comanda ta.'
+    $('until').remove()
+    $('action').textContent = 'Vezi comanda'
+  }
+  if (state === 'ready' || state === 'ready-sunday') {
+    // Plan 14: sent at 10:00 on the pickup day. It can still be collected on the next day the shop is open.
+    $('subject').textContent = 'Comanda nr. 128 e gata de ridicare'
+    $('title').textContent = 'Comanda e gata de ridicare'
+    $('lead').textContent = 'Bună, Ana! Comanda ta te așteaptă la cofetărie.'
+    pickup()
+    $('when').textContent = state === 'ready'
+      ? 'azi, joi, 10 decembrie, până la 18:00, sau mâine, până la 18:00'
+      : 'azi, duminică, 13 decembrie, până la 14:00, sau marți, 15 decembrie, până la 18:00'
+    $('note').textContent = 'Plătești la ridicare. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.'
+    $('until').remove()
+    $('action').textContent = 'Vezi comanda'
+  }
   if (state === 'on-the-way') {
     // Plan 16 (D-013): sent when the courier starts the route; a 30-minute window around the estimate, in 5 minutes.
     $('subject').textContent = 'Comanda nr. 128 e pe drum'

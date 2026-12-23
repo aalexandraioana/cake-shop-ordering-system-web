@@ -174,10 +174,10 @@
 ## D-013 · Customer notifications by email
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Rule:** Customers get an email when an order is confirmed, when they change it, when they cancel it, when it goes into production (sent automatically on the morning of the production day) and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
+- **Rule:** Customers get an email when an order is confirmed, when they change it, when they cancel it, when it goes into production (sent automatically on the morning of the production day), when it is ready for pickup (on the morning of the pickup day, 2026-12-23) and when the courier is on the way (with the estimated window). Emails are sent from the queue worker.
 - **Why:** The user: "via e-mail".
 - **Rejected:** SMS, WhatsApp (cost, provider accounts).
-- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; the change and cancel emails: user decision 2026-12-22 (plan 10); code: `backend/app/Mail/OrderEmail.php`, queued by `PlaceOrder`, `ChangeOrder`, `CancelOrder` (plan 10); the courier's emails, queued by `CourierRoute` (plan 16); the production email: no code yet
+- **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; the change and cancel emails: user decision 2026-12-22 (plan 10); code: `backend/app/Mail/OrderEmail.php`, queued by `PlaceOrder`, `ChangeOrder`, `CancelOrder` (plan 10); the courier's emails, queued by `CourierRoute` (plan 16); the "ready for pickup" email: user decision 2026-12-23 (plan 14); the production and ready emails: no code yet
 - **Source:** user (shop interview) · confidence high
 - **Confirmed:** 2026-12-23
 
@@ -217,7 +217,7 @@
 - **Rule:** When the courier reports a problem ("nu răspunde" or free text), the delivery is marked unfulfilled and the courier moves on to the next stop. The customer gets an email (D-013) saying they can pick the order up at the shop that day, within shop hours (D-011: until 18:00 Tuesday to Saturday, 14:00 Sunday). Not picked up that day, the order ends. The owner is not notified. There is no deposit to return (D-010).
 - **Why:** The user: "the delivery is marked as unfulfilled and then the customer receives a notification about this"; "the customer can come and pick it up in the same day or else the order just ends"; owner told: "no".
 - **Rejected:** retrying at the end of the route; a new delivery date; notifying the owner.
-- **Evidence:** Q-019; user decision 2026-12-08; backend/app/Services/CourierRoute.php, backend/app/Mail/OrderEmail.php (plan 16); the order ending when nobody picks it up: no code yet
+- **Evidence:** Q-019; user decision 2026-12-08; backend/app/Services/CourierRoute.php, backend/app/Mail/OrderEmail.php (plan 16); the order ending when nobody picks it up: backend/app/Models/Order.php (isFinished)
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-23
 
@@ -244,12 +244,12 @@
 ## D-020 · Order statuses; confirmation is automatic
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** An order is "confirmed" as soon as the server accepts its date and capacity (no owner approval), with the D-013 email. Then: "in production" on the morning of the production day; "on the way" → "delivered", or "ready for pickup" → "picked up"; "unfulfilled" (D-017); "waiting for the customer" while a reschedule proposal is open (Q-020); "cancelled" when the customer cancels in time (D-008), after one confirmation, without giving a reason and with no way back (2026-12-21), or declines a reschedule proposal.
-- **Why:** The user (2026-12-10) accepted the proposed statuses, automatic confirmation, and cancelling when a customer declines a reschedule proposal. The user (2026-12-21, plan 11): no undo, because the place may already be taken.
+- **Rule:** An order is "confirmed" as soon as the server accepts its date and capacity (no owner approval), with the D-013 email. Then: "in production" on the morning of the production day; "on the way" → "delivered", or "ready for pickup" (at 10:00 on the pickup day, 2026-12-23) → "picked up"; an order ready for pickup can still be collected on the next day the shop is open (a Sunday order on Tuesday; closed days are skipped), and from the day after that it is shown as "Neridicată" and is finished (2026-12-23; a failed delivery stays same-day, D-017); "unfulfilled" (D-017); "waiting for the customer" while a reschedule proposal is open (Q-020); "cancelled" when the customer cancels in time (D-008), after one confirmation, without giving a reason and with no way back (2026-12-21), or declines a reschedule proposal.
+- **Why:** The user (2026-12-10) accepted the proposed statuses, automatic confirmation, and cancelling when a customer declines a reschedule proposal. The user (2026-12-21, plan 11): no undo, because the place may already be taken. The user (2026-12-23, plan 14): "if the order is ready on the 24th of february, it can be picked up on the 25th, then it can get noted as 'neridicata'".
 - **Rejected:** the owner approving each order before it is confirmed.
-- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decision 2026-12-21; backend/app/Services/CancelOrder.php; frontend/src/pages/MyOrders.tsx
+- **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decisions 2026-12-21 and 2026-12-23 (plan 14: no code yet); backend/app/Services/CancelOrder.php; frontend/src/pages/MyOrders.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-23
 
 ## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 - **Status:** approved
@@ -279,6 +279,7 @@
 - **Rejected:** the shop's own email account.
 - **Evidence:** user decision 2026-12-10; the sender: user decision 2026-12-22 (plan 10); D-013; `backend/config/mail.php` (smtp by default, so the live site never writes emails to the log), `.env.production.example`, `docker-compose.yml` (log and sync locally), `docs/DEPLOY.md` step 10 (plan 10)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-23
 
 ## D-024 · When a day is over capacity, the orders placed last move
 - **Status:** approved
@@ -292,12 +293,12 @@
 ## D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** The production board has a section "Comenzi ridicate astăzi", visible to the owner only, listing the day's pickup orders and the day's unfulfilled deliveries (D-017); the owner marks each one picked up. Each shows the order number, the customer's name, the recipient's name when one was given, the account's email, the phone and the products (added 2026-12-21). "Anulează" puts a picked-up order back as it was, for the rest of that day (added 2026-12-21). A confectioner does not see any of it.
+- **Rule:** The production board has a section "Comenzi ridicate astăzi", visible to the owner only, listing the day's pickup orders, those still uncollected from the last open day, marked with their day (added 2026-12-23), and the day's unfulfilled deliveries (D-017); the owner marks each one picked up. Each shows the order number, the customer's name, the recipient's name when one was given, the account's email, the phone and the products (added 2026-12-21). "Anulează" puts a picked-up order back as it was, for the rest of that day (added 2026-12-21). A confectioner does not see any of it.
 - **Why:** The user (2026-12-10): "the owner from a 'Comenzi ridicate astazi' on the production board". The user (2026-12-21, plan 13) listed what the owner needs for each pickup and approved "Anulează", for a mistaken tap.
 - **Rejected:** the confectioner marking pickups.
-- **Evidence:** user decisions 2026-12-10 and 2026-12-21; D-014, D-017; DS-cake-production; C-008, backend/app/Http/Controllers/PickupController.php, frontend/src/pages/Production.tsx
+- **Evidence:** user decisions 2026-12-10, 2026-12-21 and 2026-12-23 (plan 14: no code yet); D-014, D-017; DS-cake-production; C-008, backend/app/Http/Controllers/PickupController.php, frontend/src/pages/Production.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-23
 
 ## D-026 · Shop location, ordering horizon and route timings
 - **Status:** approved
