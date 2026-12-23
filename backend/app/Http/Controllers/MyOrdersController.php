@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\CancelOrder;
@@ -21,7 +22,7 @@ class MyOrdersController extends Controller
         [$finished, $next] = $request->user()->orders()
             ->with($this->items())
             ->orderBy('fulfilment_date')->orderBy('id')->get()
-            ->partition(fn (Order $order) => $order->isFinished());
+            ->partition(fn (Order $order) => $order->isFinished($this->collectUntil($order, $feasibility)));
 
         // The nearest order first, then the finished ones from the newest.
         return response()->json([
@@ -54,9 +55,18 @@ class MyOrdersController extends Controller
         return ['items' => fn ($items) => $items->orderBy('id'), 'items.product'];
     }
 
+    /** The last day an order ready for pickup can be collected (D-020); null for any other. */
+    private function collectUntil(Order $order, Feasibility $feasibility): ?string
+    {
+        return $order->status === OrderStatus::ReadyForPickup ? $feasibility->nextOpenDay($order->fulfilment_date->toDateString()) : null;
+    }
+
     private function present(Order $order, Feasibility $feasibility): array
     {
         $date = $order->fulfilment_date->toDateString();
+        $collectUntil = $this->collectUntil($order, $feasibility);
+        $finished = $order->isFinished($collectUntil);
+        $today = today()->toDateString();
 
         return [
             'id' => $order->id,
@@ -70,9 +80,15 @@ class MyOrdersController extends Controller
             'phone' => $order->phone,
             'recipient_name' => $order->recipient_name,
             'estimate' => $order->estimate,
-            'finished' => $order->isFinished(),
+            'finished' => $finished,
             'can_change' => $order->canChange(),
             'change_until' => $order->changeUntil()->toDateString(),
+            // Not collected on its day, and still waiting.
+            ...($collectUntil !== null && ! $finished && $date < $today ? ['collect' => [
+                'date' => $collectUntil,
+                'until' => $feasibility->hours($collectUntil, Fulfilment::Pickup)['to'],
+                'today' => $collectUntil === $today,
+            ]] : []),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'name' => $item->product->name,
                 'weight_g' => $item->weight_g,

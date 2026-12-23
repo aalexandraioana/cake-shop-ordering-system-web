@@ -228,7 +228,8 @@ function Total({ estimate, items }: { estimate: string; items: MyOrder['items'] 
 function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }) {
   const { t, lang } = useT()
   const n = String(order.id)
-  const text = STATUS_TEXT[order.status]
+  const { collect } = order
+  const text = collect ? (collect.today ? 'status.collect_today_text' : 'status.collect_closed_text') : STATUS_TEXT[order.status]
   // The two that ask something of the customer stand out; the word says it, the colour only repeats it.
   const bad = order.status === 'unfulfilled' || order.status === 'waiting_for_customer'
   const until = { day: formatDay(order.change_until, lang) }
@@ -243,7 +244,7 @@ function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }
       </div>
       <p className="status">
         <strong>{t(`status.${order.status}`)}</strong>
-        {text && <span>{t(text, { time: order.pickup_until ?? '' })}</span>}
+        {text && <span>{t(text, collect ? { time: collect.until, day: formatDay(collect.date, lang) } : { time: order.pickup_until ?? '' })}</span>}
       </p>
       <Products items={order.items} />
       <dl>
@@ -283,7 +284,7 @@ function FinishedOrder({ order }: { order: MyOrder }) {
       <details>
         <summary>
           <span>{formatDay(order.fulfilment_date, lang)}</span>
-          <span className="st">{t(`status.${order.status}`)}</span>
+          <span className="st">{t(order.status === 'ready_for_pickup' ? 'status.not_collected' : `status.${order.status}`)}</span>
           <span className="no label">{t('production.no', { n: String(order.id) })}</span>
         </summary>
         <div className="in">

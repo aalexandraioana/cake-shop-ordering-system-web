@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Photos on the production stack. Product photos (D-039): the owner uploads one, Caddy serves it, and it is still
 # there after the app container is replaced, as on every deploy. Customers' photos (D-037): an order placed with
-# one keeps it through the same replacement, and no URL serves it. Adds products and an order: for a throwaway stack only.
+# one keeps it through the same replacement, no URL serves it, and the scheduler deletes it after 30 days (D-028). Adds products and an order: for a throwaway stack only.
 #
 #   scripts/test-photo-storage.sh https://localhost docker compose -f docker-compose.prod.yml
 #
@@ -72,3 +72,16 @@ for path in "storage/reference-photos/$name" "storage/app/private/reference-phot
   [[ "$code" == 404 ]] || { echo "FAIL  no URL serves the customer's photo — /$path answered $code"; exit 1; }
 done
 echo "PASS  no URL serves the customer's photo"
+
+# D-028: the scheduler's container deletes it once 30 days have passed. This throwaway stack's order is moved into the past.
+days_ago() {
+  "$@" exec -T db sh -c 'psql -qv ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    <<< "update orders set fulfilment_date = current_date - $days, production_date = current_date - $days - 1;"
+  "$@" exec -T scheduler php artisan photos:delete-old
+}
+days=20 days_ago "$@"
+"$@" exec -T app test -f "$private" || { echo "FAIL  the customer's photo is kept for 30 days"; exit 1; }
+echo "PASS  the customer's photo is kept for 30 days"
+days=40 days_ago "$@"
+if "$@" exec -T app test -f "$private"; then echo "FAIL  the scheduler deletes the customer's photo after 30 days"; exit 1; fi
+echo "PASS  the scheduler deletes the customer's photo after 30 days"

@@ -51,6 +51,9 @@ services:
   scheduler:
     <<: *backend
     command: ["php", "artisan", "schedule:work"]
+    volumes:
+      # It deletes customers' photos after 30 days (D-028).
+      - customer_photos:/var/www/storage/app/private
 
   db:
     image: postgres:16

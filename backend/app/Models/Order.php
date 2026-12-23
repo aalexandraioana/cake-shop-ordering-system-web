@@ -48,11 +48,15 @@ class Order extends Model
         return $this->status === OrderStatus::Confirmed && today()->lte($this->changeUntil());
     }
 
-    /** Nothing more happens with it: it reached its end, or its day has passed (D-017). */
-    public function isFinished(): bool
+    /**
+     * Nothing more happens with it: it reached its end, or its day has passed (D-017).
+     *
+     * @param  string|null  $collectUntil  the last day an order ready for pickup can be collected (D-020), when it is not its own
+     */
+    public function isFinished(?string $collectUntil = null): bool
     {
         return in_array($this->status, [OrderStatus::Delivered, OrderStatus::PickedUp, OrderStatus::Cancelled], true)
-            || $this->fulfilment_date->lt(today());
+            || ($collectUntil ?? $this->fulfilment_date->toDateString()) < today()->toDateString();
     }
 
     public function user(): BelongsTo

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Fulfilment;
 use App\Exceptions\OrderNotFeasible;
+use App\Models\CalendarDay;
 use App\Models\Category;
 use App\Models\ShopSetting;
 use App\Support\RoutePlanner;
@@ -137,6 +138,36 @@ class Feasibility
         };
 
         return ['from' => $from, 'to' => $to];
+    }
+
+    /** The first day after this one that the shop is open: an order not collected on its day can be until then (D-020). */
+    public function nextOpenDay(string $date): string
+    {
+        $day = CarbonImmutable::parse($date)->addDay();
+        while (! $this->isOpen($day)) {
+            $day = $day->addDay();
+        }
+
+        return $day->toDateString();
+    }
+
+    /** The first day whose uncollected orders can still be collected today, or null when the shop is closed today. */
+    public function collectableSince(): ?string
+    {
+        $day = today()->toImmutable();
+        if (! $this->isOpen($day)) {
+            return null;
+        }
+        do {
+            $day = $day->subDay();
+        } while (! $this->isOpen($day));
+
+        return $day->toDateString();
+    }
+
+    private function isOpen(CarbonImmutable $day): bool
+    {
+        return ! $day->isMonday() && ! CalendarDay::query()->where('date', $day->toDateString())->where('is_closed', true)->exists();
     }
 
     /**

@@ -172,7 +172,8 @@ Then:
 
 ## 10. Emails through Brevo (D-023)
 
-The worker sends the customers' emails (the sign-up's confirmation link; an order confirmed, changed, cancelled) through
+The worker sends the customers' emails (the sign-up's confirmation link; an order confirmed, changed, cancelled, in
+production, ready for pickup, on the way or not delivered) through
 Brevo. Until this step is done, a new customer gets no confirmation link and so cannot order (D-021); accounts made
 before plan 10b are confirmed already, and their order emails fail in the worker (Troubleshooting).
 
@@ -215,8 +216,11 @@ Without our own domain Brevo cannot sign emails for the sender's domain, so some
   `ssh -i ~/.ssh/cake_azure azureuser@<APP_DOMAIN> 'SSH_ORIGINAL_COMMAND=<sha> /opt/cake/deploy.sh'`.
 - **Logs:** `ssh … 'cd /opt/cake && docker compose -f docker-compose.prod.yml logs --tail 100 app'`.
 - **Product photos** (D-039) are in the Docker volume `cake_product_photos`, kept across deploys and reboots.
-  Customers' reference photos (D-037) are in `cake_customer_photos`, which only the app container mounts. Neither volume nor
+  Customers' reference photos (D-037) are in `cake_customer_photos`, which only the app and scheduler containers mount; the
+  scheduler deletes them, with the delivery photos, 30 days after the order ends (D-028). Neither volume nor
   the database (`cake_pgdata`) has a backup. `docker compose … down -v` deletes all three: never run it on the VM.
+- **Scheduled jobs** (`backend/routes/console.php`): `orders:advance` every 5 minutes, which acts from 10:00, and
+  `photos:delete-old` at 03:30. Both can be run by hand, and again: `docker compose -f docker-compose.prod.yml exec scheduler php artisan orders:advance`.
 - **Updating `deploy.sh` on the VM** (only when `deploy/deploy.sh` changes): repeat its `curl` line from step 5.
 - **The morning of the demo:** open the URL and run `smoke.sh` (Lab 2, deploy rule 9).
 

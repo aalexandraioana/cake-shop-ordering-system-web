@@ -102,6 +102,9 @@
 .production .pickup .what { list-style: none; margin: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1); background: var(--color-surface-soft); font-size: var(--text-lg); }
 .production .pickup .missed { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
 .production .pickup .missed strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+/* ready since the last open day, collectable today only */
+.production .pickup .late { font: italic var(--text-md) var(--font-display); }
+.production .pickup .late strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-gold-strong); margin-right: var(--space-2); }
 .production .pickup .btn { width: 100%; }
 @media (min-width: 600px) { .production .pickup .btn { width: auto; justify-self: start; } }
 /* picked up: one line, the details are no longer needed */

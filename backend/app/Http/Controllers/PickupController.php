@@ -14,24 +14,27 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * "Comenzi ridicate astăzi", the owner's only (D-025, contract C-008): today's pickups and the day's failed
- * deliveries (D-017), with who comes for them, each marked picked up or put back the same day.
+ * deliveries (D-017), with who comes for them, each marked picked up or put back the same day. An order not collected on
+ * its day is there on the next open day too (D-020).
  */
 class PickupController extends Controller
 {
     private const ERROR_CODES = ['required' => 'required', 'boolean' => 'invalid'];
 
-    /** A pickup can go before plan 14 sets "ready for pickup" on its own. */
+    /** A pickup can go before the clock sets "ready for pickup" at 10:00 (AdvanceOrders). */
     private const TO_PICK_UP = [OrderStatus::Confirmed, OrderStatus::InProduction, OrderStatus::ReadyForPickup];
 
-    public function index(Feasibility $feasibility): JsonResponse
+    public function __construct(private Feasibility $feasibility) {}
+
+    public function index(): JsonResponse
     {
         $today = today()->toDateString();
 
         return response()->json([
             'date' => $today,
-            ...$feasibility->hours($today, Fulfilment::Pickup),
+            ...$this->feasibility->hours($today, Fulfilment::Pickup),
             'orders' => $this->todays()->with(['user', 'items' => fn ($items) => $items->orderBy('id'), 'items.product'])
-                ->orderBy('id')->get()->map($this->present(...)),
+                ->orderBy('fulfilment_date')->orderBy('id')->get()->map($this->present(...)),
         ]);
     }
 
@@ -57,10 +60,15 @@ class PickupController extends Controller
 
     private function todays(): Builder
     {
-        return Order::query()->where('fulfilment_date', today()->toDateString())->where(fn (Builder $either) => $either
-            ->where(fn (Builder $pickup) => $pickup->where('fulfilment', Fulfilment::Pickup)->whereIn('status', self::TO_PICK_UP))
-            ->orWhere(fn (Builder $failed) => $failed->where('fulfilment', Fulfilment::Delivery)->where('status', OrderStatus::Unfulfilled))
-            ->orWhere('status', OrderStatus::PickedUp));
+        $today = today()->toDateString();
+        $since = $this->feasibility->collectableSince();
+
+        return Order::query()->where(fn (Builder $any) => $any
+            ->where(fn (Builder $pickup) => $pickup->where('fulfilment_date', $today)->where('fulfilment', Fulfilment::Pickup)->whereIn('status', self::TO_PICK_UP))
+            ->orWhere(fn (Builder $failed) => $failed->where('fulfilment_date', $today)->where('fulfilment', Fulfilment::Delivery)->where('status', OrderStatus::Unfulfilled))
+            ->when($since, fn (Builder $any) => $any->orWhere(fn (Builder $late) => $late
+                ->where('fulfilment_date', '>=', $since)->where('fulfilment_date', '<', $today)->where('status', OrderStatus::ReadyForPickup)))
+            ->orWhere(fn (Builder $taken) => $taken->where('status', OrderStatus::PickedUp)->whereDate('picked_up_at', $today)));
     }
 
     private function present(Order $order): array
@@ -68,6 +76,8 @@ class PickupController extends Controller
         return [
             'id' => $order->id,
             'failed_delivery' => $order->fulfilment === Fulfilment::Delivery,
+            // Its own day, when it was not collected then.
+            ...($order->fulfilment_date->lt(today()) ? ['since' => $order->fulfilment_date->toDateString()] : []),
             'picked_up_at' => $order->picked_up_at?->format('H:i'),
             'customer' => $order->user->name,
             'recipient' => $order->recipient_name,
