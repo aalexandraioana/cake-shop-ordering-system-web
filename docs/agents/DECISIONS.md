@@ -117,9 +117,9 @@
 - **Rule:** Addresses are geocoded with OpenStreetMap's Nominatim, at most one request per second, and every result is cached so an address is never looked up twice. Route distances are estimated from the straight-line distance between points, multiplied by 1.3 for roads that are not straight; no outside routing service. Maps (zone drawing, the courier's route) use OpenStreetMap tiles; the courier's "Navigate" opens the phone's map app.
 - **Why:** The user's choice: free, no account, no API key to keep secret, nothing billed. The brief allows estimated distances and asks for a geocoding cache; estimated distances keep the route heuristic testable offline. The 1.3 road factor (the user, 2026-12-22, plan 15): the straight line alone makes routes look shorter than they are, and the route must keep every cake under 2 hours in the car (D-011).
 - **Rejected:** Google Maps Platform (billing account and a secret API key, though it finds Romanian addresses more reliably).
-- **Evidence:** user decision 2026-12-07; road factor: user decision 2026-12-22; addresses: backend/app/Services/AddressLookup.php (C-006); route distances: backend/app/Support/RoutePlanner.php (plan 15); maps: no code yet
+- **Evidence:** user decision 2026-12-07; road factor: user decision 2026-12-22; addresses: backend/app/Services/AddressLookup.php (C-006); route distances: backend/app/Support/RoutePlanner.php (plan 15); the courier's map and "Navighează": frontend/src/components/RouteMap.tsx, frontend/src/pages/Courier.tsx (plan 16); zone drawing: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-22
+- **Confirmed:** 2026-12-23
 
 ## D-008 · Ordering notice set by the owner (2 days, 4 before busy days to start); changes until the day before
 - **Status:** approved
@@ -267,9 +267,9 @@
 - **Rule:** The SPA uses react-router for its screens, links from emails and the back button, and leaflet for the courier's map, with OpenStreetMap tiles (D-007). No other map or router library.
 - **Why:** The user (2026-12-10): "add both"; the app has about 14 screens, and the approved DS-cake-courier mock has a map.
 - **Rejected:** a hand-written router; a route list without a map.
-- **Evidence:** user decision 2026-12-10; docs/PLAN.md plans 4 and 16; no code yet
+- **Evidence:** user decision 2026-12-10; docs/PLAN.md plans 4 and 16; frontend/src/App.tsx; frontend/src/components/RouteMap.tsx
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-23
 
 ## D-023 · Emails go through Brevo
 - **Status:** approved
