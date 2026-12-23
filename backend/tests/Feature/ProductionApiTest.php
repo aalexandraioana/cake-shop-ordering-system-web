@@ -334,7 +334,7 @@ class ProductionApiTest extends TestCase
         $this->order('2027-01-06', $this->delivery(['status' => 'delivered']));
         $this->order('2027-01-06', ['status' => 'cancelled']);
         $this->order('2027-01-06', ['status' => 'waiting_for_customer']);
-        $this->order('2027-01-05', ['status' => 'ready_for_pickup']);
+        $this->order('2027-01-03', ['status' => 'ready_for_pickup']); // Sunday: could be collected until Tuesday (D-020)
         $this->order('2027-01-07');
         $this->as(Role::Owner);
 

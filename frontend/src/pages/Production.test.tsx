@@ -233,6 +233,15 @@ describe('Production (DS-cake-production)', () => {
       expect(card(25).getByText('Ridicată la 10:20 · Client plecat')).toBeInTheDocument()
     })
 
+    it('says since when an order waits, on its last day (D-020, plan 14)', async () => {
+      render({ 'GET /api/pickups': () => json(200, pickups([{ ...waiting, id: 19, since: '2026-12-20' }, waiting])) }, true)
+      await screen.findByText('Nr. 19')
+
+      expect(card(19).getByText('De duminică, 20 decembrie')).toBeInTheDocument()
+      expect(card(19).getByText('Azi e ultima zi în care poate fi ridicată.')).toBeInTheDocument()
+      expect(card(29).queryByText(/ultima zi/)).not.toBeInTheDocument()
+    })
+
     it('marks one picked up, and puts it back', async () => {
       const { calls } = render(
         { 'PUT /api/pickups/29': () => json(200, { ...waiting, picked_up_at: calls('PUT /api/pickups/29').length === 1 ? '11:05' : null }) },
