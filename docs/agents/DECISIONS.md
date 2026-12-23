@@ -307,6 +307,7 @@
 - **Why:** The user (2026-12-10) gave the shop's address, the 60-day horizon, 25 km/h and 5 minutes per stop, and 10:00.
 - **Evidence:** user decision 2026-12-10; D-007, D-011, D-013; the shop, 25 km/h and 5 minutes per stop: backend/app/Support/RoutePlanner.php (plan 15); the 60 days: backend/app/Services/Feasibility.php (plan 2); the 10:00 email: backend/app/Console/Commands/AdvanceOrders.php (plan 14)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-23
 
 ## D-027 · 8 March is simulated with 40 generated orders against a capacity of 25
 - **Status:** approved
@@ -325,6 +326,7 @@
 - **Why:** The user (2026-12-10) agreed to keep photos 30 days; they are personal data, so they are kept no longer than needed.
 - **Evidence:** user decision 2026-12-10; D-010, D-017; backend/app/Console/Commands/DeleteOldPhotos.php (plan 14), scripts/test-photo-storage.sh
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-23
 
 ## D-029 · The app runs on Romanian time
 - **Status:** approved
