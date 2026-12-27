@@ -22,6 +22,12 @@ class Order extends Model
     /** @use HasFactory<OrderFactory> */
     use HasFactory;
 
+    /**
+     * A pickup nobody came for yet. Not only "ready for pickup": it can go before the clock sets that at 10:00
+     * (AdvanceOrders), and the clock may have been off all that day.
+     */
+    public const TO_PICK_UP = [OrderStatus::Confirmed, OrderStatus::InProduction, OrderStatus::ReadyForPickup];
+
     protected function casts(): array
     {
         return [
@@ -51,7 +57,7 @@ class Order extends Model
     /**
      * Nothing more happens with it: it reached its end, or its day has passed (D-017).
      *
-     * @param  string|null  $collectUntil  the last day an order ready for pickup can be collected (D-020), when it is not its own
+     * @param  string|null  $collectUntil  the last day a pickup can be collected (D-020), when it is not its own
      */
     public function isFinished(?string $collectUntil = null): bool
     {

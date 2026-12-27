@@ -323,7 +323,6 @@ export const en: Record<MessageKey, string> = {
   'status.waiting_for_customer': 'Waiting for your answer',
   'status.cancelled': 'Cancelled',
   'status.confirmed_text': 'We make it the day before.',
-  'status.in_production_text': 'We are making it today.',
   'status.on_the_way_text': 'The courier is on the way to you.',
   'status.ready_for_pickup_text': 'It is waiting for you at the shop until {time}.',
   'status.collect_today_text': 'You can still pick it up today, until {time}.',

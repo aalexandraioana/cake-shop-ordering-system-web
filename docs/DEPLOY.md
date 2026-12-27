@@ -221,6 +221,7 @@ Without our own domain Brevo cannot sign emails for the sender's domain, so some
   the database (`cake_pgdata`) has a backup. `docker compose … down -v` deletes all three: never run it on the VM.
 - **Scheduled jobs** (`backend/routes/console.php`): `orders:advance` every 5 minutes, which acts from 10:00, and
   `photos:delete-old` at 03:30. Both can be run by hand, and again: `docker compose -f docker-compose.prod.yml exec scheduler php artisan orders:advance`.
+  When one fails, `docker compose -f docker-compose.prod.yml logs scheduler` has "Scheduled job failed" with what it said.
 - **Updating `deploy.sh` on the VM** (only when `deploy/deploy.sh` changes): repeat its `curl` line from step 5.
 - **The morning of the demo:** open the URL and run `smoke.sh` (Lab 2, deploy rule 9).
 

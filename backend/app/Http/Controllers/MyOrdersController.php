@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Fulfilment;
-use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\CancelOrder;
@@ -55,10 +54,12 @@ class MyOrdersController extends Controller
         return ['items' => fn ($items) => $items->orderBy('id'), 'items.product'];
     }
 
-    /** The last day an order ready for pickup can be collected (D-020); null for any other. */
+    /** The last day a pickup nobody came for on its day can be collected (D-020); null for any other order. */
     private function collectUntil(Order $order, Feasibility $feasibility): ?string
     {
-        return $order->status === OrderStatus::ReadyForPickup ? $feasibility->nextOpenDay($order->fulfilment_date->toDateString()) : null;
+        $missed = $order->fulfilment === Fulfilment::Pickup && in_array($order->status, Order::TO_PICK_UP, true) && $order->fulfilment_date->lt(today());
+
+        return $missed ? $feasibility->nextOpenDay($order->fulfilment_date->toDateString()) : null;
     }
 
     private function present(Order $order, Feasibility $feasibility): array
@@ -84,7 +85,7 @@ class MyOrdersController extends Controller
             'can_change' => $order->canChange(),
             'change_until' => $order->changeUntil()->toDateString(),
             // Not collected on its day, and still waiting.
-            ...($collectUntil !== null && ! $finished && $date < $today ? ['collect' => [
+            ...($collectUntil !== null && ! $finished ? ['collect' => [
                 'date' => $collectUntil,
                 'until' => $feasibility->hours($collectUntil, Fulfilment::Pickup)['to'],
                 'today' => $collectUntil === $today,

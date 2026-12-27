@@ -15,7 +15,7 @@ type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; orders
 /** What a status means for the customer; the finished ones need no sentence. */
 const STATUS_TEXT: Partial<Record<MyOrder['status'], MessageKey>> = {
   confirmed: 'status.confirmed_text',
-  in_production: 'status.in_production_text',
+  in_production: 'status.confirmed_text', // the status lasts into the next day, when "today" would be wrong
   on_the_way: 'status.on_the_way_text',
   ready_for_pickup: 'status.ready_for_pickup_text',
   unfulfilled: 'status.unfulfilled_text',
@@ -277,14 +277,18 @@ function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }
   )
 }
 
+/** A finished pickup still in one of these was never collected; not only "ready", as the clock may have been off that day. */
+const TO_PICK_UP: readonly MyOrder['status'][] = ['confirmed', 'in_production', 'ready_for_pickup']
+
 function FinishedOrder({ order }: { order: MyOrder }) {
   const { t, lang } = useT()
+  const notCollected = order.fulfilment === 'pickup' && TO_PICK_UP.includes(order.status)
   return (
     <li className="past">
       <details>
         <summary>
           <span>{formatDay(order.fulfilment_date, lang)}</span>
-          <span className="st">{t(order.status === 'ready_for_pickup' ? 'status.not_collected' : `status.${order.status}`)}</span>
+          <span className="st">{t(notCollected ? 'status.not_collected' : `status.${order.status}`)}</span>
           <span className="no label">{t('production.no', { n: String(order.id) })}</span>
         </summary>
         <div className="in">

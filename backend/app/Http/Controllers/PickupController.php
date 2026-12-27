@@ -21,8 +21,8 @@ class PickupController extends Controller
 {
     private const ERROR_CODES = ['required' => 'required', 'boolean' => 'invalid'];
 
-    /** A pickup can go before the clock sets "ready for pickup" at 10:00 (AdvanceOrders). */
-    private const TO_PICK_UP = [OrderStatus::Confirmed, OrderStatus::InProduction, OrderStatus::ReadyForPickup];
+    /** Names, emails and phone numbers: never kept by a shared computer's browser. */
+    private const NOT_STORED = ['Cache-Control' => 'private, no-store'];
 
     public function __construct(private Feasibility $feasibility) {}
 
@@ -35,7 +35,7 @@ class PickupController extends Controller
             ...$this->feasibility->hours($today, Fulfilment::Pickup),
             'orders' => $this->todays()->with(['user', 'items' => fn ($items) => $items->orderBy('id'), 'items.product'])
                 ->orderBy('fulfilment_date')->orderBy('id')->get()->map($this->present(...)),
-        ]);
+        ], 200, self::NOT_STORED);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -55,19 +55,18 @@ class PickupController extends Controller
             return $order;
         });
 
-        return response()->json($this->present($order));
+        return response()->json($this->present($order), 200, self::NOT_STORED);
     }
 
     private function todays(): Builder
     {
         $today = today()->toDateString();
-        $since = $this->feasibility->collectableSince();
+        // Today's, and those not collected since the last open day; on a closed day, only its own.
+        $since = $this->feasibility->collectableSince() ?? $today;
 
         return Order::query()->where(fn (Builder $any) => $any
-            ->where(fn (Builder $pickup) => $pickup->where('fulfilment_date', $today)->where('fulfilment', Fulfilment::Pickup)->whereIn('status', self::TO_PICK_UP))
+            ->where(fn (Builder $pickup) => $pickup->whereBetween('fulfilment_date', [$since, $today])->where('fulfilment', Fulfilment::Pickup)->whereIn('status', Order::TO_PICK_UP))
             ->orWhere(fn (Builder $failed) => $failed->where('fulfilment_date', $today)->where('fulfilment', Fulfilment::Delivery)->where('status', OrderStatus::Unfulfilled))
-            ->when($since, fn (Builder $any) => $any->orWhere(fn (Builder $late) => $late
-                ->where('fulfilment_date', '>=', $since)->where('fulfilment_date', '<', $today)->where('status', OrderStatus::ReadyForPickup)))
             ->orWhere(fn (Builder $taken) => $taken->where('status', OrderStatus::PickedUp)->whereDate('picked_up_at', $today)));
     }
 

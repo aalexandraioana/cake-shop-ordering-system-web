@@ -321,7 +321,6 @@ export const ro = {
   'status.waiting_for_customer': 'Așteaptă răspunsul tău',
   'status.cancelled': 'Anulată',
   'status.confirmed_text': 'O pregătim cu o zi înainte.',
-  'status.in_production_text': 'O pregătim astăzi.',
   'status.on_the_way_text': 'Curierul e pe drum spre tine.',
   'status.ready_for_pickup_text': 'Te așteptăm la cofetărie până la {time}.',
   'status.collect_today_text': 'O mai poți ridica astăzi, până la {time}.',

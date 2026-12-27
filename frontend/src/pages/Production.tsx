@@ -478,14 +478,12 @@ function PickupCard({ pickup, onPickUp }: { pickup: Pickup; onPickUp: (pickedUp:
       </div>
       {pickup.since && (
         <p className="late">
-          <strong>{t('pickups.late_title', { day: formatDay(pickup.since, lang) })}</strong>
-          {t('pickups.late_text')}
+          <strong>{t('pickups.late_title', { day: formatDay(pickup.since, lang) })}</strong> {t('pickups.late_text')}
         </p>
       )}
       {pickup.failed_delivery && (
         <p className="missed">
-          <strong>{t('pickups.failed_title')}</strong>
-          {t('pickups.failed_text')}
+          <strong>{t('pickups.failed_title')}</strong> {t('pickups.failed_text')}
         </p>
       )}
       <dl>
