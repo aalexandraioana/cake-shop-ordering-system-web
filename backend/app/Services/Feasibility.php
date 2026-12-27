@@ -7,9 +7,11 @@ use App\Exceptions\OrderNotFeasible;
 use App\Models\CalendarDay;
 use App\Models\Category;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\ShopSetting;
 use App\Support\RoutePlanner;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 class Feasibility
 {
     /** Customers order up to 60 days ahead (D-026). */
-    private const HORIZON_DAYS = 60;
+    public const HORIZON_DAYS = 60;
 
     /** Deliveries in a window, so in a day: each day has one window (D-011). The route is checked too, with the address. */
     private const WINDOW_DELIVERIES = 10;
@@ -166,6 +168,73 @@ class Feasibility
     }
 
     /**
+     * Where orders that must leave their day could go if the calendar were changed (D-024): for each, the feasible day
+     * nearest to the one its customer chose, the earlier one on a tie, and every other possible one. They take places from
+     * each other: first the ones the owner chose a day for, then in the order placed. A day must leave the customer one to
+     * answer. The orders need their items' categories, their street and their latest proposal.
+     *
+     * @param  Collection<int, Order>  $orders  in the order placed; they no longer count on the days they leave
+     * @param  array{notice_days?: int, busy_notice_days?: int}  $notice
+     * @param  list<array{date: string, busy: bool, closed: bool, no_delivery: bool, capacity?: array<string, int>}>  $changed
+     * @param  array<int, string>  $chosen  by order
+     * @return array<int, array{date: string|null, options: list<string>}> by order; no date when none is free
+     */
+    public function places(Collection $orders, array $notice, array $changed, array $chosen): array
+    {
+        $today = today()->toImmutable();
+        $last = $today->addDays(self::HORIZON_DAYS);
+        $leaving = $orders->modelKeys();
+        $context = $this->load($today, $last, $leaving);
+        $context['stops'] = $this->stops([$today->toDateString(), $last->toDateString()], $leaving);
+        $context['settings']->fill($notice);
+        foreach ($changed as $day) {
+            $context['days'][$day['date']] = (object) ['is_busy' => $day['busy'], 'is_closed' => $day['closed'], 'is_no_delivery' => $day['no_delivery']];
+            $context['capacities'][$day['date']] = ($day['capacity'] ?? []) + ($context['capacities'][$day['date']] ?? []);
+        }
+
+        $needs = [];
+        foreach ($orders as $order) {
+            $needs[$order->id] = [
+                'fulfilment' => $order->fulfilment,
+                'units' => $order->items->groupBy(fn (OrderItem $item) => $item->product->category->key)->map(fn (Collection $items) => (int) $items->sum('units'))->all(),
+                'point' => $order->fulfilment !== Fulfilment::Delivery || $order->geocode === null ? null : [$order->geocode->lat, $order->geocode->lng],
+                'wanted' => RescheduleOrders::originalDate($order),
+                'leaves' => $order->fulfilment_date->toDateString(),
+            ];
+        }
+        $days = array_map(fn (int $i) => $today->addDays($i)->toDateString(), range(0, self::HORIZON_DAYS));
+        // The first day that is made tomorrow: its customer can answer until midnight.
+        $days = array_slice($days, 2);
+        $free = function (int $id, string $date) use (&$context, $needs, $days): bool {
+            $need = $needs[$id];
+
+            return in_array($date, $days, true) && $date !== $need['leaves'] && $date !== $need['wanted']
+                && $this->refusal(CarbonImmutable::parse($date), $need['fulfilment'], $need['units'], ['point' => $need['point']] + $context) === null;
+        };
+
+        $dates = [];
+        [$first, $rest] = collect(array_keys($needs))->partition(fn (int $id) => isset($chosen[$id]) && $free($id, $chosen[$id]));
+        foreach ([...$first, ...$rest] as $id) {
+            $away = array_combine($days, array_map(fn (string $date) => abs(CarbonImmutable::parse($needs[$id]['wanted'])->diffInDays($date)), $days));
+            // The sort keeps equal ones as they are: the earlier day first.
+            asort($away);
+            $near = [...(isset($chosen[$id]) ? [$chosen[$id]] : []), ...array_keys($away)];
+            $dates[$id] = array_find($near, fn (string $date) => $free($id, $date));
+            $this->count($context, $needs[$id], $dates[$id], $id, 1);
+        }
+
+        // What each could be changed to, with all the others where they are now.
+        $places = [];
+        foreach ($needs as $id => $need) {
+            $this->count($context, $need, $dates[$id], $id, -1);
+            $places[$id] = ['date' => $dates[$id], 'options' => array_values(array_filter($days, fn (string $date) => $free($id, $date)))];
+            $this->count($context, $need, $dates[$id], $id, 1);
+        }
+
+        return $places;
+    }
+
+    /**
      * The delivery window or the pickup hours of a day (D-011); none on a Monday.
      *
      * @return array{from: string|null, to: string|null}
@@ -182,11 +251,15 @@ class Feasibility
         return ['from' => $from, 'to' => $to];
     }
 
-    /** The first day after this one that the shop is open: an order not collected on its day can be until then (D-020). */
-    public function nextOpenDay(string $date): string
+    /**
+     * The first day after this one that the shop is open: an order not collected on its day can be until then (D-020).
+     *
+     * @param  array<string, bool>  $closed  days as they would be, closed or not
+     */
+    public function nextOpenDay(string $date, array $closed = []): string
     {
         $day = CarbonImmutable::parse($date)->addDay();
-        while (! $this->isOpen($day)) {
+        while (! $this->isOpen($day, $closed)) {
             $day = $day->addDay();
         }
 
@@ -196,10 +269,13 @@ class Feasibility
     /** The first day whose uncollected orders can still be collected today, or null when the shop is closed today. */
     public function collectableSince(): ?string
     {
+        return $this->isOpen(today()->toImmutable()) ? $this->lastOpenDay() : null;
+    }
+
+    /** The last day before today that the shop was open. */
+    public function lastOpenDay(): string
+    {
         $day = today()->toImmutable();
-        if (! $this->isOpen($day)) {
-            return null;
-        }
         do {
             $day = $day->subDay();
         } while (! $this->isOpen($day));
@@ -207,9 +283,34 @@ class Feasibility
         return $day->toDateString();
     }
 
-    private function isOpen(CarbonImmutable $day): bool
+    /** @param array<string, bool> $closed */
+    private function isOpen(CarbonImmutable $day, array $closed = []): bool
     {
-        return ! $day->isMonday() && ! CalendarDay::query()->where('date', $day->toDateString())->where('is_closed', true)->exists();
+        $date = $day->toDateString();
+
+        return ! $day->isMonday() && ! ($closed[$date] ?? CalendarDay::query()->where('date', $date)->where('is_closed', true)->exists());
+    }
+
+    /** Adds an order to a day it is not saved on yet ($by 1), or takes it out again (-1). */
+    private function count(array &$context, array $need, ?string $date, int $id, int $by): void
+    {
+        if ($date === null) {
+            return;
+        }
+        $production = CarbonImmutable::parse($date)->subDay()->toDateString();
+        foreach ($need['units'] as $key => $units) {
+            $limit = $context['limits'][$key];
+            $context['used'][$production][$limit] = ($context['used'][$production][$limit] ?? 0) + $by * $units;
+        }
+        if ($need['fulfilment'] === Fulfilment::Delivery) {
+            $context['deliveries'][$date] = ($context['deliveries'][$date] ?? 0) + $by;
+            // The saved stops of a day have the keys 0, 1, 2…
+            $stop = "order {$id}";
+            unset($context['stops'][$date][$stop]);
+            if ($by > 0 && $need['point'] !== null) {
+                $context['stops'][$date][$stop] = $need['point'];
+            }
+        }
     }
 
     /**
@@ -245,7 +346,7 @@ class Feasibility
             return ['window_full', []];
         }
         // The day's route with this street must reach every stop within 2 hours (D-011); a full route is a full window.
-        if ($fulfilment === Fulfilment::Delivery && $context['point'] !== null && ! RoutePlanner::fits([...($context['stops'][$date] ?? []), $context['point']])) {
+        if ($fulfilment === Fulfilment::Delivery && $context['point'] !== null && ! RoutePlanner::fits([...array_values($context['stops'][$date] ?? []), $context['point']])) {
             return ['window_full', []];
         }
 
@@ -275,8 +376,12 @@ class Feasibility
         return $remaining;
     }
 
-    /** The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries; with a street, the stops too. */
-    private function load(CarbonImmutable $from, CarbonImmutable $to, ?int $except = null, ?array $point = null): array
+    /**
+     * The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries; with a street, the stops too.
+     *
+     * @param  int|list<int>|null  $except  orders that do not count
+     */
+    private function load(CarbonImmutable $from, CarbonImmutable $to, int|array|null $except = null, ?array $point = null): array
     {
         $range = [$from->toDateString(), $to->toDateString()];
 
@@ -298,7 +403,7 @@ class Feasibility
             ->join('products', 'products.id', '=', 'order_items.product_id')
             ->join('categories', 'categories.id', '=', 'products.category_id')
             ->where('orders.status', '<>', 'cancelled')
-            ->when($except, fn ($orders) => $orders->where('orders.id', '<>', $except))
+            ->when($except, fn ($orders) => $orders->whereNotIn('orders.id', (array) $except))
             ->whereBetween('orders.production_date', $range)
             ->groupBy('orders.production_date', 'categories.key')
             ->get(['orders.production_date', 'categories.key', DB::raw('sum(order_items.units) as used')]);
@@ -317,7 +422,7 @@ class Feasibility
             'deliveries' => DB::table('orders')
                 ->where('fulfilment', Fulfilment::Delivery->value)
                 ->where('status', '<>', 'cancelled')
-                ->when($except, fn ($orders) => $orders->where('id', '<>', $except))
+                ->when($except, fn ($orders) => $orders->whereNotIn('id', (array) $except))
                 ->whereBetween('fulfilment_date', $range)
                 ->groupBy('fulfilment_date')
                 ->selectRaw('fulfilment_date, count(*) as deliveries')
@@ -333,13 +438,13 @@ class Feasibility
      *
      * @return array<string, list<array{0: float, 1: float}>> by fulfilment date
      */
-    private function stops(array $range, ?int $except): array
+    private function stops(array $range, int|array|null $except): array
     {
         $stops = [];
         $rows = DB::table('orders')->join('geocodes', 'geocodes.id', '=', 'orders.geocode_id')
             ->where('orders.fulfilment', Fulfilment::Delivery->value)
             ->where('orders.status', '<>', 'cancelled')
-            ->when($except, fn ($orders) => $orders->where('orders.id', '<>', $except))
+            ->when($except, fn ($orders) => $orders->whereNotIn('orders.id', (array) $except))
             ->whereBetween('orders.fulfilment_date', $range)
             ->get(['orders.fulfilment_date', 'geocodes.lat', 'geocodes.lng']);
         foreach ($rows as $row) {

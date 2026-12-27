@@ -5,54 +5,93 @@ namespace App\Services;
 use App\Models\CalendarDay;
 use App\Models\Category;
 use App\Models\DayCapacity;
+use App\Models\Order;
 use App\Models\ShopSetting;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Saves what the owner changed in the calendar: the notice (D-008), marked days and capacities (D-009), all or nothing.
- * No order is moved: a change that would leave orders without their day is refused (D-024, until plan 17).
+ * Saves what the owner changed in the calendar: the notice (D-008), marked days and capacities (D-009), and what that
+ * does to the orders already placed (RescheduleOrders), all or nothing. The owner sees it first: a save that would do
+ * anything else is refused, with what it would do now.
  */
 class ChangeCalendar
 {
-    public function __construct(private Feasibility $feasibility) {}
+    public function __construct(private Feasibility $feasibility, private RescheduleOrders $orders) {}
 
     /**
-     * The days that orders keep as they are, as Feasibility::calendar gives them; nothing is saved then. Empty when saved.
-     *
-     * What is left out stays as it is.
+     * What saving would do to the orders, as RescheduleOrders::plan gives it. Nothing is saved.
      *
      * @param  array{notice_days?: int, busy_notice_days?: int}  $notice
      * @param  list<array{date: string, busy?: bool, closed?: bool, no_delivery?: bool, capacity?: array<string, int>}>  $days
-     * @return list<array<string, mixed>>
+     * @param  list<array{order: int, date: string}>  $moves  the days the owner chose
+     * @return array<string, mixed>
      */
-    public function change(array $notice, array $days): array
+    public function preview(array $notice, array $days, array $moves = []): array
     {
-        return DB::transaction(function () use ($notice, $days) {
-            $refused = $days === [] ? [] : $this->changeDays($days);
-            if ($refused === []) {
-                ShopSetting::query()->sole()->update($notice);
+        [$days, $now] = $this->asTheyWouldBe($days);
+
+        return $this->orders->plan($notice, $days, $now, array_column($moves, 'date', 'order'));
+    }
+
+    /**
+     * What is left out stays as it is; a day sent without any change only has to fit its capacity.
+     *
+     * @param  array{notice_days?: int, busy_notice_days?: int}  $notice
+     * @param  list<array{date: string, busy?: bool, closed?: bool, no_delivery?: bool, capacity?: array<string, int>}>  $days
+     * @param  list<array{order: int, date: string}>  $moves  every order that moves, and its day, as the owner saw them
+     * @param  list<int>  $pickups  the deliveries that become pickups, as the owner saw them
+     * @return array<string, mixed> what was done, or, with "saved" false, what would be done now
+     */
+    public function change(array $notice, array $days, array $moves = [], array $pickups = []): array
+    {
+        return DB::transaction(function () use ($notice, $days, $moves, $pickups) {
+            // An order holds only its production day (PATTERN-003): the day before each is held too, or one could be placed for a day being closed.
+            CalendarDay::hold(...array_column($days, 'date'), ...array_map(
+                fn (array $day) => CarbonImmutable::parse($day['date'])->subDay()->toDateString(), [...$days, ...$moves],
+            ));
+
+            [$days, $now] = $this->asTheyWouldBe($days);
+            $plan = $this->orders->plan($notice, $days, $now, array_column($moves, 'date', 'order'), held: true);
+            if ($plan['making'] !== [] || $plan['no_date'] !== [] || ! $this->seen($plan, $moves, $pickups)) {
+                return ['saved' => false] + $plan;
             }
 
-            return $refused;
+            $this->saveDays($days);
+            ShopSetting::query()->sole()->update($notice);
+            $this->orders->carryOut($plan);
+
+            return ['saved' => true] + $plan;
         });
     }
 
-    /** @return list<array<string, mixed>> */
-    private function changeDays(array $days): array
+    /** @return array{0: list<array<string, mixed>>, 1: array<string, array<string, mixed>>} each day with all its marks, and as it is now */
+    private function asTheyWouldBe(array $days): array
     {
         $dates = array_column($days, 'date');
-        // An order holds only its production day (PATTERN-003): the day before is held too, or one could be placed for a day being closed.
-        CalendarDay::hold(...$dates, ...array_map(fn (string $date) => CarbonImmutable::parse($date)->subDay()->toDateString(), $dates));
+        $now = $dates === [] ? [] : $this->feasibility->calendar(min($dates), max($dates));
 
-        $now = $this->feasibility->calendar(min($dates), max($dates));
-        $days = array_map(fn (array $day) => $day + Arr::only($now[$day['date']], ['busy', 'closed', 'no_delivery']), $days);
-        $refused = array_filter($days, fn (array $day) => $this->leavesOrdersOut($day, $now[$day['date']]));
-        if ($refused !== []) {
-            return array_values(array_map(fn (array $day) => $now[$day['date']], $refused));
+        return [array_map(fn (array $day) => $day + Arr::only($now[$day['date']], ['busy', 'closed', 'no_delivery']), $days), $now];
+    }
+
+    /** The owner saw exactly this: the same orders, each on the same day. */
+    private function seen(array $plan, array $moves, array $pickups): bool
+    {
+        $seen = array_column($moves, 'date', 'order');
+        $now = [];
+        foreach ($plan['moves'] as ['order' => $order, 'date' => $date]) {
+            $now[$order->id] = $date;
         }
+        $instead = array_map(fn (Order $order) => $order->id, $plan['pickups']);
+        sort($pickups);
 
+        // The keys may come in another order.
+        return $seen == $now && $pickups === $instead;
+    }
+
+    private function saveDays(array $days): void
+    {
         CalendarDay::query()->upsert(array_map(fn (array $day) => [
             'date' => $day['date'], 'is_busy' => $day['busy'], 'is_closed' => $day['closed'], 'is_no_delivery' => $day['no_delivery'],
         ], $days), ['date'], ['is_busy', 'is_closed', 'is_no_delivery']);
@@ -65,26 +104,5 @@ class ChangeCalendar
             }
         }
         DayCapacity::query()->upsert($capacities, ['date', 'category_id'], ['capacity']);
-
-        return [];
-    }
-
-    /** What is already closed, stopped or below what is ordered stays possible: only a change for the worse is refused. */
-    private function leavesOrdersOut(array $day, array $now): bool
-    {
-        if ($day['closed'] && ! $now['closed'] && [...$now['deliveries'], ...$now['pickups'], ...$now['made']] !== []) {
-            return true;
-        }
-        if ($day['no_delivery'] && ! $now['no_delivery'] && $now['deliveries'] !== []) {
-            return true;
-        }
-        foreach ($now['capacity'] as $limit) {
-            $wanted = $day['capacity'][$limit['category']] ?? $limit['capacity'];
-            if ($wanted < $limit['capacity'] && $wanted < $limit['used']) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

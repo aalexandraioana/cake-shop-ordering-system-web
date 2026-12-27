@@ -47,6 +47,7 @@ Route::middleware(['auth:sanctum', 'role:customer'])->prefix('orders')->group(fu
     Route::middleware('email-confirmed')->group(function () {
         Route::post('/{id}', [OrderController::class, 'update'])->where('id', '[0-9]{1,18}')->middleware('throttle:order');
         Route::post('/{id}/cancel', [MyOrdersController::class, 'cancel'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
+        Route::post('/{id}/accept', [MyOrdersController::class, 'accept'])->where('id', '[0-9]{1,18}')->middleware('throttle:order-cancel');
         Route::post('/', [OrderController::class, 'store'])->middleware('throttle:order');
     });
 });
@@ -72,10 +73,11 @@ Route::middleware(['auth:sanctum', 'role:owner'])->prefix('menu')->group(functio
     Route::post('/{id}/photo', [MenuController::class, 'photo'])->where('id', '[0-9]{1,18}');
 });
 
-// The owner's calendar: capacity, marked days and the notice (D-008, D-009, C-010, plan 12).
+// The owner's calendar: capacity, marked days and the notice, and the orders they move (D-008, D-009, D-024, C-010).
 Route::middleware(['auth:sanctum', 'role:owner'])->prefix('calendar')->group(function () {
     Route::get('/', [OwnerCalendarController::class, 'index']);
     Route::put('/', [OwnerCalendarController::class, 'update']);
+    Route::post('/preview', [OwnerCalendarController::class, 'preview']);
 });
 
 // Today's route, the courier's (C-009, plan 16); one route a day (D-019).

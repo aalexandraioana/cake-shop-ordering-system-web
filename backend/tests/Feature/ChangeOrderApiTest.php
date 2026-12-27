@@ -146,7 +146,7 @@ class ChangeOrderApiTest extends TestCase
     public static function fixedStatuses(): array
     {
         return array_map(fn (string $s) => [$s], array_combine(
-            $all = ['in_production', 'on_the_way', 'delivered', 'ready_for_pickup', 'picked_up', 'unfulfilled', 'waiting_for_customer', 'cancelled'], $all));
+            $all = ['in_production', 'on_the_way', 'delivered', 'ready_for_pickup', 'picked_up', 'unfulfilled', 'cancelled'], $all));
     }
 
     #[DataProvider('fixedStatuses')]

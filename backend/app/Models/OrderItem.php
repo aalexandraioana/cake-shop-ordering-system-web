@@ -17,6 +17,9 @@ class OrderItem extends Model
     /** @use HasFactory<OrderItemFactory> */
     use HasFactory;
 
+    /** Nothing of it is made yet: for a changed product, or an order moved to another day. */
+    public const NO_TICKS = ['produced_at' => null, 'message_done_at' => null, 'figurines_done_at' => null];
+
     protected function casts(): array
     {
         return [

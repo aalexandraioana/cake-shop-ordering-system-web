@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
 use App\Exceptions\AddressLookupFailed;
 use App\Exceptions\InvalidOrderItem;
 use App\Exceptions\OrderNotFeasible;
@@ -23,7 +24,8 @@ use Throwable;
 /**
  * Changes a customer's order until midnight before its production day (D-008, D-018); it keeps its number and stays
  * confirmed. A line sent with the "id" it has in the order is that line: left as it was it keeps its price and,
- * on the same day, its ticks; changed it gets today's price and is made again. Everything is saved, or nothing.
+ * on the same day, its ticks; changed it gets today's price and is made again. Everything is saved, or nothing. An order
+ * waiting for its customer is confirmed by it: on the proposed day the proposal is accepted, on another declined (D-024).
  */
 class ChangeOrder
 {
@@ -33,12 +35,10 @@ class ChangeOrder
     /** A line has one kind of price: the one it no longer has is emptied. */
     private const NO_PRICE = ['price_per_100g' => null, 'price_per_piece' => null];
 
-    private const NO_TICKS = ['produced_at' => null, 'message_done_at' => null, 'figurines_done_at' => null];
-
     public function __construct(private OrderPricing $pricing, private Feasibility $feasibility, private AddressLookup $addresses) {}
 
     /**
-     * Null when it is too late, or the order is past "confirmed".
+     * Null when it is too late, or the order is being made.
      *
      * @param  array<string, mixed>  $data  fulfilment, fulfilment_date, address, phone, recipient_name
      * @param  list<array<string, mixed>>  $items  as for PlaceOrder, with "id" and "photo" ("keep" or "new")
@@ -150,7 +150,9 @@ class ChangeOrder
             $this->feasibility->check($date, $fulfilment, $quote['units'], $order->id, $street === null ? null : [$street->lat, $street->lng]);
         }
 
+        $order->closeProposal($otherDay ? 'declined' : 'accepted');
         $order->forceFill([
+            'status' => OrderStatus::Confirmed,
             'fulfilment' => $fulfilment,
             'fulfilment_date' => $date,
             'production_date' => CarbonImmutable::parse($date)->subDay()->toDateString(),
@@ -175,14 +177,14 @@ class ChangeOrder
             $line->forceFill($this->options($item) + [
                 'order_id' => $order->id,
                 'reference_photo_path' => $paths[$index] ?? ($keepsPhoto ? $line->reference_photo_path : null),
-            ] + self::NO_TICKS + $quote['items'][$index] + self::NO_PRICE);
+            ] + OrderItem::NO_TICKS + $quote['items'][$index] + self::NO_PRICE);
             $touched = $line->isDirty() || $touched;
             $line->save();
         }
 
         if ($otherDay) {
             // Everything is made fresh for the new day.
-            $order->items()->update(self::NO_TICKS);
+            $order->items()->update(OrderItem::NO_TICKS);
         }
 
         return $order->load('items');

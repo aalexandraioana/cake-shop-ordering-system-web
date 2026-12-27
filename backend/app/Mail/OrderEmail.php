@@ -14,10 +14,12 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Str;
 
 /**
  * The customer's email about an order: confirmed, changed, cancelled, in production, ready for pickup, on the way or not
- * delivered (D-013, D-017), sent by the queue worker through Brevo on the live site (D-023), in Romanian only (D-030).
+ * delivered (D-013, D-017); and, when the owner's calendar changes, another day proposed, no answer to it, a pickup
+ * instead of a delivery, or a new last day to collect it (D-024, Q-023), sent by the queue worker through Brevo on the live site (D-023), in Romanian only (D-030).
  * The job holds the order's number and the kind; the order, its customer and products are read again when it is sent.
  * Mock: DS-cake-email.
  */
@@ -37,8 +39,11 @@ class OrderEmail extends Mailable implements ShouldQueue
     /** D-026: where a pickup is collected. */
     public const SHOP = 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie';
 
-    /** @param  'confirmed'|'changed'|'cancelled'|'in_production'|'ready'|'on_the_way'|'unfulfilled'  $kind */
-    public function __construct(public Order $order, public string $kind)
+    /**
+     * @param  'confirmed'|'changed'|'cancelled'|'in_production'|'ready'|'on_the_way'|'unfulfilled'|'proposal'|'no_answer'|'pickup_instead'|'new_pickup_day'  $kind
+     * @param  string|null  $closedDay  for "new_pickup_day": the last day it could be collected, closed now
+     */
+    public function __construct(public Order $order, public string $kind, public ?string $closedDay = null)
     {
         // Its products are read when it is sent; none travel with the job.
         $this->order = $order->withoutRelations();
@@ -55,11 +60,14 @@ class OrderEmail extends Mailable implements ShouldQueue
             to: [new Address($this->order->user->email, $this->order->user->name)],
             subject: match ($this->kind) {
                 'changed' => "Comanda nr. {$n} a fost modificată",
-                'cancelled' => "Comanda nr. {$n} a fost anulată",
+                'cancelled', 'no_answer' => "Comanda nr. {$n} a fost anulată",
                 'in_production' => "Comanda nr. {$n} e în producție",
                 'ready' => "Comanda nr. {$n} e gata de ridicare",
                 'on_the_way' => "Comanda nr. {$n} e pe drum",
                 'unfulfilled' => "Comanda nr. {$n} nu a putut fi livrată",
+                'proposal' => "Comanda nr. {$n}: îți propunem altă zi",
+                'pickup_instead' => "Comanda nr. {$n} se ridică de la cofetărie",
+                'new_pickup_day' => "Comanda nr. {$n}: altă zi de ridicare",
                 default => "Comanda nr. {$n} e confirmată",
             },
         );
@@ -85,17 +93,22 @@ class OrderEmail extends Mailable implements ShouldQueue
         // D-017: not delivered, it can be picked up today until the shop closes.
         $failed = $this->kind === 'unfulfilled';
         // Past the last moment to change it (D-008).
-        $underWay = $onTheWay || $failed || in_array($this->kind, ['in_production', 'ready'], true);
+        $underWay = $onTheWay || $failed || in_array($this->kind, ['in_production', 'ready', 'pickup_instead', 'new_pickup_day'], true);
+        $proposed = $this->kind === 'proposal';
+        $cancelled = in_array($this->kind, ['cancelled', 'no_answer'], true);
 
         return [
-            'kind' => $this->kind,
+            'cancelled' => $cancelled,
             'title' => match ($this->kind) {
                 'changed' => 'Comanda e modificată',
-                'cancelled' => 'Comanda e anulată',
+                'cancelled', 'no_answer' => 'Comanda e anulată',
                 'in_production' => 'Comanda e în producție',
                 'ready' => 'Comanda e gata de ridicare',
                 'on_the_way' => 'Comanda e pe drum',
                 'unfulfilled' => 'Nu am putut livra comanda',
+                'proposal' => 'Îți propunem altă zi',
+                'pickup_instead' => 'Comanda se ridică de la cofetărie',
+                'new_pickup_day' => 'Altă zi de ridicare',
                 default => 'Comanda e confirmată',
             },
             'lead' => match ($this->kind) {
@@ -105,17 +118,22 @@ class OrderEmail extends Mailable implements ShouldQueue
                 'ready' => "Bună, {$order->user->name}! Comanda ta te așteaptă la cofetărie.",
                 'on_the_way' => "Bună, {$order->user->name}! Curierul a plecat de la cofetărie cu comanda ta.",
                 'unfulfilled' => "Bună, {$order->user->name}! Curierul nu a putut preda comanda azi. O poți ridica de la cofetărie după ce se întoarce curierul, până la închidere.",
+                'proposal' => "Bună, {$order->user->name}! ".$this->whyNot().' Ne pare rău! Îți propunem ziua de mai jos.',
+                'no_answer' => "Bună, {$order->user->name}! Nu am primit un răspuns la ziua propusă, așa că am anulat comanda. Nu ai nimic de plătit.",
+                'pickup_instead' => "Bună, {$order->user->name}! ".Str::ucfirst(self::day($order->fulfilment_date)).' nu putem livra. Ne pare rău! Comanda ta e deja în lucru și te așteaptă la cofetărie în aceeași zi.',
+                'new_pickup_day' => "Bună, {$order->user->name}! ".$this->closedInstead(),
                 default => "Bună, {$order->user->name}! Am primit comanda ta și o pregătim pentru ziua aleasă.",
             },
             'number' => $order->id,
             'whenLabel' => match (true) {
                 $onTheWay => 'Ajunge',
+                $proposed, $this->kind === 'no_answer' => 'Ziua propusă',
                 $failed, ! $delivery => 'Ridicare',
                 default => 'Livrare',
             },
             'when' => match (true) {
                 $onTheWay => 'azi, '.$this->window($hours),
-                $this->kind === 'ready' => $this->collectWhen($hours['to']),
+                $this->kind === 'ready', $this->kind === 'new_pickup_day' => $this->collectWhen($hours['to']),
                 $failed => 'azi, '.self::day($order->fulfilment_date).', până la '.app(Feasibility::class)->hours($order->fulfilment_date->toDateString(), Fulfilment::Pickup)['to'],
                 default => self::day($order->fulfilment_date).($hours['from'] === null ? '' : ", {$hours['from']} – {$hours['to']}"),
             },
@@ -132,6 +150,8 @@ class OrderEmail extends Mailable implements ShouldQueue
             'total' => ($exact ? '' : '≈ ').self::lei($order->estimate),
             'note' => match (true) {
                 $this->kind === 'cancelled' => 'Dacă te răzgândești, poți face oricând o comandă nouă.',
+                $this->kind === 'no_answer' => 'Dacă încă o dorești, poți face oricând o comandă nouă.',
+                $proposed => 'Poți accepta ziua, alege alta sau anula comanda. '.$pay,
                 // A gift is received by somebody else than the customer who reads this.
                 $onTheWay && $order->recipient_name !== null => "Plătești la livrare. Ora e estimată: te rugăm să te asiguri că {$order->recipient_name} e la adresă sau răspunde la telefon.",
                 $onTheWay => 'Plătești la livrare. Ora e estimată: te rugăm să fii la adresă sau să răspunzi la telefon.',
@@ -139,13 +159,18 @@ class OrderEmail extends Mailable implements ShouldQueue
                 $exact => $pay,
                 default => $pay.' Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.',
             },
-            'until' => $this->kind === 'cancelled' || $underWay ? null : 'O poți modifica sau anula până '.self::day($order->changeUntil()).', inclusiv.',
+            'until' => match (true) {
+                $cancelled, $underWay => null,
+                $proposed => 'Răspunde până '.self::day($order->changeUntil()).', inclusiv. Dacă nu primim un răspuns, comanda se anulează.',
+                default => 'O poți modifica sau anula până '.self::day($order->changeUntil()).', inclusiv.',
+            },
             'action' => match (true) {
-                $this->kind === 'cancelled' => 'Vezi catalogul',
+                $cancelled => 'Vezi catalogul',
+                $proposed => 'Răspunde la propunere',
                 $underWay => 'Vezi comanda',
                 default => 'Vezi comenzile mele',
             },
-            'url' => $site.($this->kind === 'cancelled' ? '/catalog' : '/comenzile-mele'),
+            'url' => $site.($cancelled ? '/catalog' : '/comenzile-mele'),
             'shop' => 'Cofetăria Doi Frați · Strada Octav Doicescu nr. 2, Cisnădie',
         ];
     }
@@ -171,12 +196,37 @@ class OrderEmail extends Mailable implements ShouldQueue
         return 'între '.$from->format('H:i').' și '.$from->copy()->addMinutes(30)->format('H:i');
     }
 
-    /** Today or on the next day the shop is open (D-020): "azi, joi, 10 decembrie, până la 18:00, sau mâine, până la 18:00". */
+    /** Why the customer's day is no longer possible: "Joi, 14 ianuarie nu mai putem livra comanda ta." */
+    private function whyNot(): string
+    {
+        $proposal = $this->order->latestProposal;
+        $day = self::day($proposal?->original_date ?? $this->order->fulfilment_date);
+
+        return $proposal?->reason === 'no_delivery' ? Str::ucfirst($day).' nu mai putem livra comanda ta.' : "Pentru {$day} nu mai putem pregăti comanda ta.";
+    }
+
+    /** "Joi, 7 ianuarie cofetăria e închisă. Dacă nu ajungi azi, comanda ta te așteaptă și vineri." */
+    private function closedInstead(): string
+    {
+        $day = $this->order->fulfilment_date;
+        $next = $day->copy()->parse(app(Feasibility::class)->nextOpenDay($day->toDateString()))->locale('ro')->isoFormat('dddd');
+
+        return Str::ucfirst(self::day($day->copy()->parse($this->closedDay ?? $day))).' cofetăria e închisă. '
+            .($day->isToday() ? "Dacă nu ajungi azi, comanda ta te așteaptă și {$next}." : "Comanda ta te așteaptă {$next}.");
+    }
+
+    /**
+     * Today or on the next day the shop is open (D-020): "azi, joi, 10 decembrie, până la 18:00, sau mâine, până la 18:00".
+     * After its own day only the next one is left.
+     */
     private function collectWhen(?string $closes): string
     {
         $day = $this->order->fulfilment_date;
         $feasibility = app(Feasibility::class);
         $next = $feasibility->nextOpenDay($day->toDateString());
+        if ($day->lt(today())) {
+            return self::day($day->copy()->parse($next)).', până la '.$feasibility->hours($next, Fulfilment::Pickup)['to'];
+        }
         $name = $next === $day->copy()->addDay()->toDateString() ? 'mâine' : self::day($day->copy()->parse($next));
 
         return 'azi, '.self::day($day).", până la {$closes}, sau {$name}, până la ".$feasibility->hours($next, Fulfilment::Pickup)['to'];

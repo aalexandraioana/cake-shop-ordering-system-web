@@ -49,7 +49,7 @@ class RelationsTest extends TestCase
         $zone = DeliveryZone::query()->create(['name' => 'Cisnădie', 'polygons' => [[[24.1, 45.7], [24.2, 45.7], [24.2, 45.8]]]]);
         $geocode = Geocode::query()->create(['query' => 'strada exemplu 1 cisnadie', 'lat' => 45.71, 'lng' => 24.15, 'zone_id' => $zone->id]);
         $order = Order::factory()->create(['fulfilment' => 'delivery', 'address' => 'Strada Exemplu 1, Cisnădie', 'geocode_id' => $geocode->id]);
-        $proposal = RescheduleProposal::query()->forceCreate(['order_id' => $order->id, 'proposed_date' => '2026-12-17', 'reason' => 'capacity']);
+        $proposal = RescheduleProposal::query()->forceCreate(['order_id' => $order->id, 'original_date' => '2026-12-15', 'proposed_date' => '2026-12-17', 'reason' => 'capacity']);
 
         $this->assertSame([$proposal->id], $order->proposals->pluck('id')->all());
         $this->assertTrue($order->geocode->zone->is($zone));
