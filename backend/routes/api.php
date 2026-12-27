@@ -9,6 +9,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\MyOrdersController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\OwnerCalendarController;
 use App\Http\Controllers\PickupController;
 use App\Http\Controllers\ProductionController;
 use Illuminate\Support\Facades\Route;
@@ -69,6 +70,12 @@ Route::middleware(['auth:sanctum', 'role:owner'])->prefix('menu')->group(functio
     Route::post('/', [MenuController::class, 'store']);
     Route::put('/{id}', [MenuController::class, 'update'])->where('id', '[0-9]{1,18}');
     Route::post('/{id}/photo', [MenuController::class, 'photo'])->where('id', '[0-9]{1,18}');
+});
+
+// The owner's calendar: capacity, marked days and the notice (D-008, D-009, C-010, plan 12).
+Route::middleware(['auth:sanctum', 'role:owner'])->prefix('calendar')->group(function () {
+    Route::get('/', [OwnerCalendarController::class, 'index']);
+    Route::put('/', [OwnerCalendarController::class, 'update']);
 });
 
 // Today's route, the courier's (C-009, plan 16); one route a day (D-019).

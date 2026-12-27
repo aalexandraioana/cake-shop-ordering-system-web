@@ -28,6 +28,9 @@ class Order extends Model
      */
     public const TO_PICK_UP = [OrderStatus::Confirmed, OrderStatus::InProduction, OrderStatus::ReadyForPickup];
 
+    /** It reached its end (D-020): nothing more happens with it. */
+    public const ENDED = [OrderStatus::Delivered, OrderStatus::PickedUp, OrderStatus::Cancelled];
+
     protected function casts(): array
     {
         return [
@@ -61,7 +64,7 @@ class Order extends Model
      */
     public function isFinished(?string $collectUntil = null): bool
     {
-        return in_array($this->status, [OrderStatus::Delivered, OrderStatus::PickedUp, OrderStatus::Cancelled], true)
+        return in_array($this->status, self::ENDED, true)
             || ($collectUntil ?? $this->fulfilment_date->toDateString()) < today()->toDateString();
     }
 

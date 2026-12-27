@@ -139,7 +139,7 @@
 - **Rejected:** 30 cakes a day; capacity by weight; 50 boxes for each category (the rule until 2026-12-21).
 - **Evidence:** Q-005, Q-008; INTERVIEW.md (2026-12-06), details relayed by the user on 2026-12-07 in OPEN-QUESTIONS.md; backend/app/Services/Feasibility.php; backend/database/migrations/2026_12_21_100002_share_capacity_between_categories.php; backend/database/migrations/2026_12_22_100001_add_single_pieces.php; backend/tests/Feature/CapacityLimitTest.php; backend/tests/Feature/PiecesTest.php
 - **Source:** user (shop interview) · confidence high
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-27
 
 ## D-010 · The site sells standard products only, with a notes field
 - **Status:** approved
@@ -284,11 +284,11 @@
 ## D-024 · When a day is over capacity, the orders placed last move
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** When the owner lowers a day's capacity, the orders that no longer fit are the ones placed last. Each gets a reschedule proposal for the nearest feasible date (D-020: the order waits for the customer; declining cancels it).
+- **Rule:** When the owner lowers a day's capacity, the orders that no longer fit are the ones placed last. Each gets a reschedule proposal for the nearest feasible date (D-020: the order waits for the customer; declining cancels it). Until the proposals are built (plan 17), nothing moves: the calendar refuses to go below what is ordered, to close a day with orders due on it or made on it, and to stop the deliveries of a day that has some, and lists their numbers (2026-12-27).
 - **Why:** The user (2026-12-10): "the ones placed last, each customer then gets the nearest possible date".
-- **Evidence:** user decision 2026-12-10; Q-020; DS-cake-owner-calendar; no code yet
+- **Evidence:** user decisions 2026-12-10 and 2026-12-27 (plan 12); Q-020; DS-cake-owner-calendar; the refusal: backend/app/Services/ChangeCalendar.php, backend/tests/Feature/OwnerCalendarApiTest.php; the proposals: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-27
 
 ## D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
 - **Status:** approved

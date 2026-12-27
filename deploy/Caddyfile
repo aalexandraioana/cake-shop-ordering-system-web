@@ -24,8 +24,9 @@
 		file_server
 	}
 
-	# Pages with nothing to find in a search, and the confirmation link's page (review of PR #44).
-	@private path /confirmare-email /autentificare /cont-nou /comanda /comanda/*
+	# Pages with nothing to find in a search, the confirmation link's page (review of PR #44), and those behind the
+	# login (review of PR #49).
+	@private path /confirmare-email /autentificare /cont-nou /comanda /comanda/* /comenzile-mele /productie /produse /calendar /rapoarte /traseu
 	header @private X-Robots-Tag "noindex, nofollow"
 
 	handle {

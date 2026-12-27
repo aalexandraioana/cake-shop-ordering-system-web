@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DS-cake-owner-calendar · Calendarul capacității (mock, draft)</title>
+<title>DS-cake-owner-calendar · Calendarul capacității (mock)</title>
 <!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
 <link rel="stylesheet" href="mock.css">
@@ -11,18 +11,20 @@
   .wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--space-5); }
   @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
 
-  /* header: same as DS-cake-production, with the owner's navigation */
+  /* header: DS-cake-shell, with the owner's fourth link, "Produse"; four links need 1100 px, below that the menu button */
   header { border-bottom: var(--rule) solid var(--color-hairline); }
-  .bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 88px; }
-  .bar nav { display: none; gap: var(--space-6); }
+  .bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; min-height: 88px; }
+  .bar nav, .bar .account { display: none; }
+  .bar nav { gap: var(--space-6); }
   .bar nav a { text-decoration: none; padding: var(--space-3) 0; color: var(--color-text-muted); }
   .bar nav a[aria-current="page"] { color: var(--color-text); border-bottom: var(--rule) solid var(--color-gold-strong); }
-  .bar .brand { color: var(--color-gold-strong); text-align: center; }
+  .bar .logo { justify-self: center; }
+  .bar .logo img { height: 52px; }
   .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
-  .bar .account { display: none; color: var(--color-text-muted); }
+  .bar .account { color: var(--color-text-muted); }
   .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
-  @media (min-width: 900px) { .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } }
-  @media (max-width: 899px) { .bar { grid-template-columns: auto 1fr auto; } }
+  @media (max-width: 1199px) { .bar nav { gap: var(--space-5); } }
+  @media (min-width: 1100px) { .bar { grid-template-columns: 1fr auto 1fr; } .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } .bar .logo img { height: 64px; } }
 
   .hero { padding: var(--space-7) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
   .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); }
@@ -53,9 +55,22 @@
   .day .meter span { display: block; height: 100%; background: var(--color-gold-strong); }
   .day.none { background: transparent; }
   .day.none .load { font-style: normal; }
+  .day[aria-disabled="true"] { cursor: default; color: var(--color-text-muted); background: transparent; }
+  .day[aria-disabled="true"] .meter span, .day[aria-disabled="true"] .marks { opacity: 0.5; }
+  .day.today .d { text-decoration: underline; text-decoration-color: var(--color-gold-strong); text-underline-offset: 4px; }
+  .day.skeleton, .day.skeleton:hover { background: transparent; cursor: default; }
+  .icon-btn:disabled { color: var(--color-hairline); cursor: not-allowed; }
+  .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); padding: var(--space-3) 0; }
+  .alert.load { align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .alert.load button { border: 0; background: none; cursor: pointer; }
+  /* on a phone the marks go under the date, so that three of them fit */
+  @media (max-width: 599px) { .day { padding: var(--space-2) var(--space-1); } .day .top { flex-direction: column; } .day .marks { min-height: 1.2em; } }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
   .day.in-range { border-color: var(--color-primary); background: var(--color-surface-soft); }
   .day.closed { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-hairline) 6px 7px); }
   .day[aria-pressed="true"] { border-color: var(--color-primary); outline: 2px solid var(--color-primary); outline-offset: -2px; background: var(--color-surface-soft); }
+  .day.closed.in-range, .day.closed[aria-pressed="true"] { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-border) 6px 7px), var(--color-surface-soft); }
+  .legend u { text-decoration-color: var(--color-gold-strong); text-underline-offset: 4px; }
   .legend { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--color-text-muted); }
   .legend b { color: var(--color-gold-strong); margin-right: var(--space-1); }
   .legend .hatch { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; margin-right: var(--space-1); border: var(--rule) solid var(--color-hairline);
@@ -92,10 +107,18 @@
   .effect { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--color-surface-soft); }
   .effect .lead { font: italic var(--text-lg) var(--font-display); }
   .effect ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  /* a day that still has orders cannot be closed (plan 12) */
+  .blocked { display: grid; gap: var(--space-3); border-top: var(--rule) solid var(--color-error); border-bottom: var(--rule) solid var(--color-error); padding: var(--space-3) 0; }
+  .blocked strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-error); }
+  .blocked p { font: italic var(--text-lg) var(--font-display); }
+  .blocked dl { margin: 0; display: grid; gap: var(--space-2); }
+  .blocked dt { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .blocked dd { margin: 0; font: 500 var(--text-xs) var(--font-label); letter-spacing: 0.08em; line-height: 1.8; font-variant-numeric: lining-nums tabular-nums; }
   .move { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface); border: var(--rule) solid var(--color-hairline); }
   .move .who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); }
   .move .from { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
-  .move .to { display: grid; gap: var(--space-1); }
+  .move .to { display: grid; gap: var(--space-1); min-width: 0; }
+  .move select { width: 100%; min-width: 0; }
   .range select, .move select { min-height: var(--hit-target); border: 0; border-bottom: var(--rule) solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-text); font: italic var(--text-lg) var(--font-display); padding: 0; }
   .range select:focus-visible, .move select:focus-visible { outline: none; border-bottom: 2px solid var(--color-focus); }
   .move .status { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }
@@ -113,12 +136,13 @@
 <header>
   <div class="wrap bar">
     <nav class="label" aria-label="Principal">
-      <a href="#">Producție</a>
+      <a href="DS-cake-production.html">Producție</a>
+      <a href="DS-cake-products.html">Produse</a>
       <a href="#" aria-current="page">Calendar</a>
       <a href="#">Rapoarte</a>
     </nav>
-    <button class="menu-btn label" type="button" aria-label="Meniu">☰ Meniu</button>
-    <span class="brand label">Comenzi cofetărie</span>
+    <button class="menu-btn label" type="button">☰ Meniu</button>
+    <a class="logo" href="#" aria-label="Cofetăria Doi Frați, la început"><img class="on-light" src="../../../frontend/src/assets/logo-light.png" alt="" width="400" height="238"><img class="on-dark" src="../../../frontend/src/assets/logo-dark.png" alt="" width="400" height="238"></a>
     <div class="right">
       <span class="account label">Contul meu</span>
       <div class="lang" role="group" aria-label="Limba">
@@ -128,13 +152,14 @@
   </div>
 </header>
 
-<!-- From the ledger: capacity is counted on the production day, the day before delivery; 20 cakes and 50 boxes each of
-     prăjituri, tarts and eclairs; the owner raises a day's capacity, up to double (D-009). The owner sets the notice for normal days and for busy
-     days (2 and 4 to start) and marks busy, no-delivery and closed days for one day or a range (D-008). No deliveries or pickups on Monday, so nothing is produced on Sunday (D-011).
-     The brief's twist: when the owner changes capacity or the courier is ill, the app shows which orders stay feasible and
-     proposes new dates instead of cancelling. Nothing changes until the owner saves: what saving would change is shown first
-     (the simulation). The owner sends the proposals; the customer accepts or picks another feasible date (the user, 2026-12-08, Q-020).
-     The month is February 2027 (Valentine's Day, Sunday 14) because 1 and 8 March 2027 fall on Mondays (Q-021).
+<!-- From the ledger: capacity is counted on the production day, the day before delivery, against four daily limits: 20 cakes, 50 boxes of
+     prăjituri, tarts and eclairs together, 50 boxes of sărățele, 300 single pieces together; the owner raises a day's capacity, up to double (D-009).
+     The owner sets the notice for normal days and for busy days (2 and 4 to start) and marks busy, no-delivery and closed days for one day or
+     a range (D-008). No deliveries or pickups on Monday, so nothing is produced on Sunday (D-011).
+     Plan 12 (approved 2026-12-27): past days are read-only; a range may go into the next months, at most 62 days; a day that still has orders cannot be
+     closed, nor its deliveries stopped: the panel lists their numbers. Moving them is plan 17: the states "courier" and "sent" (reschedule proposals;
+     the owner sends them, the customer accepts or picks another feasible date, Q-020) are that plan's, not built with plan 12.
+     The month is February 2027 (Valentine's Day, Sunday 14) because 1 and 8 March 2027 fall on Mondays (Q-021); "today" is Tuesday 9 February.
      EXAMPLE DATA: counts, order numbers, products and zones are placeholders, not real orders (Q-018). -->
 <main class="wrap">
   <section class="hero">
@@ -148,22 +173,25 @@
   <div class="layout">
     <section aria-labelledby="month">
       <div class="month-head">
-        <button class="icon-btn" type="button" aria-label="Luna trecută">‹</button>
-        <h2 class="caps" id="month">Februarie 2027</h2>
-        <button class="icon-btn" type="button" aria-label="Luna viitoare">›</button>
+        <button class="icon-btn" type="button" id="prev" aria-label="Luna trecută">‹</button>
+        <h2 class="caps" id="month" aria-live="polite">Februarie 2027</h2>
+        <button class="icon-btn" type="button" id="next" aria-label="Luna viitoare">›</button>
       </div>
+      <p class="state" role="status" id="loading" hidden>Se încarcă…</p>
+      <div class="alert load" role="alert" id="load-error" hidden><span>Nu am putut încărca calendarul.</span><button class="arrow-link" type="button">Încearcă din nou</button></div>
       <div class="grid label" id="grid">
         <span class="dow">L</span><span class="dow">Ma</span><span class="dow">Mi</span><span class="dow">J</span><span class="dow">V</span><span class="dow">S</span><span class="dow">D</span>
       </div>
-      <ul class="legend label">
+      <ul class="legend label" id="legend">
         <li>Torturi produse / capacitate</li>
+        <li><u>azi</u></li>
         <li><b aria-hidden="true">↑</b>capacitate mărită</li>
         <li><b aria-hidden="true">◆</b>zi aglomerată</li>
         <li><b aria-hidden="true">⊘</b>fără livrări</li>
         <li><span class="hatch" aria-hidden="true"></span>închis</li>
       </ul>
 
-      <section class="block notice" aria-labelledby="notice-title">
+      <section class="block notice" aria-labelledby="notice-title" id="notice">
         <h3 id="notice-title">Cu câte zile înainte se comandă</h3>
         <div class="cap-row"><span class="label">Zile obișnuite</span>
           <span class="stepper" role="group" aria-label="Zile de avans, zile obișnuite"><button type="button" aria-label="Mai puțin" data-n="normal" data-s="-1">−</button><output id="n-normal">2</output><button type="button" aria-label="Mai mult" data-n="normal" data-s="1">+</button></span></div>
@@ -174,21 +202,21 @@
     </section>
 
     <!-- SELECTED DAY -->
-    <section class="panel" aria-labelledby="sel-title">
+    <section class="panel" aria-labelledby="sel-title" id="panel">
       <div>
         <h2 class="caps" id="sel-title">Sâmbătă, 13 februarie</h2>
       </div>
       <div class="range">
         <label class="label" for="until">Până la</label>
         <select id="until"></select>
-        <p class="hint">Alege o perioadă ca s-o marchezi deodată: zile aglomerate de sărbători sau un concediu.</p>
+        <p class="hint">Alege o perioadă ca s-o marchezi deodată: zile aglomerate de sărbători sau un concediu. Poate trece în luna următoare.</p>
       </div>
 
       <div class="block" id="prod-block">
         <h3>Producție în această zi</h3>
         <p class="sub">pentru livrările și ridicările de duminică, 14 februarie</p>
         <div id="caps"></div>
-        <p class="hint">Implicit 20 de torturi și 50 de cutii din fiecare. Poți dubla capacitatea; nu poți coborî sub cât e deja comandat.</p>
+        <p class="hint">Poți cel mult dubla capacitatea obișnuită și nu poți coborî sub cât e deja comandat.</p>
       </div>
       <div class="block" id="prod-none" hidden>
         <h3>Producție în această zi</h3>
@@ -201,9 +229,10 @@
 
       <div class="block">
         <h3 id="ful-title">Livrări și ridicări sâmbătă, 13 februarie</h3>
+        <p class="note-none" id="monday" hidden>Lunea nu sunt livrări sau ridicări.</p>
         <ul class="toggles">
-          <li><label><input type="checkbox" id="t-busy"><span><span class="t"><b aria-hidden="true">◆</b>Zi aglomerată</span><span class="h" id="busy-h">Comenzile noi cer 4 zile de avans în loc de 2.</span></span></label></li>
-          <li><label><input type="checkbox" id="t-nodel"><span><span class="t"><b aria-hidden="true">⊘</b>Fără livrări</span><span class="h">Curierul nu poate livra. Ridicările din magazin rămân.</span></span></label></li>
+          <li class="open-days"><label><input type="checkbox" id="t-busy"><span><span class="t"><b aria-hidden="true">◆</b>Zi aglomerată</span><span class="h" id="busy-h">Comenzile noi cer 4 zile de avans în loc de 2.</span></span></label></li>
+          <li class="open-days"><label><input type="checkbox" id="t-nodel"><span><span class="t"><b aria-hidden="true">⊘</b>Fără livrări</span><span class="h">Curierul nu poate livra. Ridicările din magazin rămân.</span></span></label></li>
           <li><label><input type="checkbox" id="t-closed"><span><span class="t">Închis</span><span class="h">Fără producție, livrări sau ridicări.</span></span></label></li>
         </ul>
       </div>
@@ -212,9 +241,11 @@
       <div class="effect" aria-live="polite" id="effect">
         <h3 class="label">Ce se schimbă dacă salvezi</h3>
         <p class="lead" id="lead"></p>
+        <div class="blocked" id="blocked" role="alert" hidden></div>
         <ul id="moves"></ul>
         <p class="hint" id="moves-hint" hidden>Fiecare client primește un email cu data propusă. O acceptă sau alege altă dată posibilă; până atunci comanda arată „așteaptă clientul”.</p>
         <div class="done" id="done" role="status" hidden><strong>Salvat</strong><span id="done-text"></span></div>
+        <div class="alert" role="alert" id="save-error" hidden><span><strong>Nu am putut salva</strong>Verifică internetul și încearcă din nou. Modificările tale sunt încă aici.</span></div>
         <div class="actions" id="actions">
           <button class="btn btn-primary" type="button" id="save">Salvează</button>
           <button class="btn btn-outline" type="button" id="reset">Renunță la modificări</button>
@@ -231,120 +262,184 @@
 
 <div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
 <script>
-  // Mock only: ?theme=dark; ?state=range (Wed 10 – Sun 14 marked busy, not saved); ?state=courier (Sunday 14: the courier is ill, deliveries must move); ?state=sent (proposals sent).
-  const q = new URLSearchParams(location.search), root = document.documentElement, state = q.get('state');
+  // Mock only. ?theme=dark; ?state=: range (Wed 10 – Sun 14 busy, not saved) · months (a holiday, Sat 27 March – Sun 4 April, closed) · monday ·
+  // blocked (closing Saturday 13, which has orders) · blocked-delivery (no deliveries on Sunday 14) · saving · save-error · saved · loading · load-error.
+  // Plan 17, not plan 12: courier (Sunday 14: the courier is ill, deliveries must move) · sent (proposals sent).
+  const q = new URLSearchParams(location.search), root = document.documentElement, state = q.get('state'), $ = id => document.getElementById(id);
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
-  document.getElementById('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  $('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const proposals = state === 'courier' || state === 'sent';
 
-  const names = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'];
-  const cap = n => n[0].toUpperCase() + n.slice(1);
-  // February 2027 starts on a Monday. Cakes produced per day (placeholders), within the default 20; the days before
-  // Valentine's (Sunday 14) are the busiest. Sunday: nothing is produced.
-  const cakes = [12, 9, 11, 14, 17, 16, 0, 10, 12, 14, 15, 17, 19, 0, 7, 9, 11, 13, 16, 14, 0, 6, 9, 10, 12, 15, 13, 0];
-  const days = cakes.map((c, i) => ({ d: i + 1, dow: i % 7, booked: c, cap: 20, busy: false, nodel: false, closed: false }));
-  days[13].busy = true; // Sun 14 marked busy (Valentine's); Sat 13's raised capacity is set below, not saved yet
-  const grid = document.getElementById('grid');
+  const names = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'], months = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai'];
+  const cap = s => s[0].toUpperCase() + s.slice(1);
+  const long = x => `${names[x.dow]}, ${x.d} ${months[x.m]}`;
+  const TODAY = 8; // Tuesday 9 February, by its place in `days`
+
+  // the four daily limits (D-009), named as on the production board
+  const LIMITS = [
+    { key: 'cake', name: 'Torturi', base: 20, step: 5 },
+    { key: 'prajituri', name: 'Platouri și cutii', of: 'prăjituri, tarte și eclere, împreună', base: 50, step: 5 },
+    { key: 'saratele', name: 'Sărățele', of: 'cutii', base: 50, step: 5 },
+    { key: 'bucata', name: 'La bucată', of: 'toate, împreună', base: 300, step: 25 },
+  ];
+  // February to April 2027; 1 February is a Monday. Made per day (placeholders), within the usual limits; the days before Valentine's (Sunday 14)
+  // are the busiest. Sunday: nothing is made. From mid March there are no orders yet.
+  const cakes = [12, 9, 11, 14, 17, 16, 0, 10, 12, 14, 15, 17, 19, 0, 7, 9, 11, 13, 16, 14, 0, 6, 9, 10, 12, 15, 13, 0, 8, 6, 5, 7, 4, 6, 0, 5, 3, 2];
+  const days = [];
+  for (let i = 0, t = new Date(Date.UTC(2027, 1, 1)); t < new Date(Date.UTC(2027, 4, 1)); i++, t = new Date(t.getTime() + 864e5)) {
+    const c = cakes[i] ?? 0;
+    days.push({ i, d: t.getUTCDate(), m: t.getUTCMonth(), dow: i % 7, booked: [c, Math.min(50, c * 2), Math.floor(c / 2), c * 9], cap: LIMITS.map(l => l.base), busy: false, nodel: false, closed: false, due: { delivery: [], pickup: [] } });
+  }
+  // the orders due on a day are the ones made the day before; Sunday 14's deliveries are named below too
+  let no = 1100;
+  days.forEach((x, i) => { const made = days[i - 1]?.booked[0] ?? 0; if (x.dow === 0 || !made || i === 13) return;
+    x.due = { delivery: Array.from({ length: Math.min(4, Math.ceil(made / 4)) }, () => ++no), pickup: Array.from({ length: Math.min(3, Math.floor(made / 5)) }, () => ++no) }; });
+  days[13].due = { delivery: [1203, 1207, 1211, 1214], pickup: [1205, 1209] };
+  days[13].busy = true; // Valentine's
+
+  const grid = $('grid');
+  let month = 1, sel, until;
+  const range = () => days.slice(sel.i, until + 1);
 
   function render() {
-    grid.querySelectorAll('.day').forEach(e => e.remove());
-    days.forEach(x => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'day' + (x.dow === 6 ? ' none' : '') + (x.closed ? ' closed' : '') + (sel && x.d > sel.d && x.d <= until ? ' in-range' : '');
-      const marks = (x.cap > 20 ? '↑' : '') + (x.busy ? '◆' : '') + (x.nodel ? '⊘' : '');
-      const pct = x.dow === 6 ? 0 : Math.round(100 * x.booked / x.cap);
+    grid.querySelectorAll('.day, .gap').forEach(e => e.remove());
+    const shown = days.filter(x => x.m === month);
+    $('month').textContent = `${cap(months[month])} 2027`;
+    $('prev').disabled = month === 1; $('next').disabled = month === 3; // the mock has three months
+    for (let k = 0; k < shown[0].dow; k++) { const s = document.createElement('span'); s.className = 'gap'; grid.appendChild(s); }
+    shown.forEach(x => {
+      const b = document.createElement('button'), past = x.i < TODAY, none = x.dow === 6, raised = x.cap.some((c, i) => c > LIMITS[i].base);
+      b.type = 'button'; b.className = 'day' + (none ? ' none' : '') + (x.closed ? ' closed' : '') + (x.i === TODAY ? ' today' : '') + (sel && x.i > sel.i && x.i <= until ? ' in-range' : '');
+      const marks = (raised ? '↑' : '') + (x.busy ? '◆' : '') + (x.nodel ? '⊘' : '');
       b.innerHTML = `<span class="top"><span class="d">${x.d}</span><span class="marks" aria-hidden="true">${marks}</span></span>` +
-        (x.dow === 6 ? `<span class="load">—</span>` : `<span class="load">${x.booked} / ${x.cap}</span><span class="meter" aria-hidden="true"><span style="width:${pct}%"></span></span>`);
-      b.setAttribute('aria-label', `${names[x.dow]} ${x.d} februarie, ` + (x.dow === 6 ? 'nu se produce' : `torturi ${x.booked} din ${x.cap}`) +
-        (x.cap > 20 ? ', capacitate mărită' : '') + (x.busy ? ', zi aglomerată' : '') + (x.nodel ? ', fără livrări' : '') + (x.closed ? ', închis' : ''));
-      b.setAttribute('aria-pressed', !!sel && x.d >= sel.d && x.d <= until);
-      b.onclick = () => { select(x); };
+        (none ? '<span class="load">—</span>' : `<span class="load">${x.booked[0]} / ${x.cap[0]}</span><span class="meter" aria-hidden="true"><span style="width:${Math.round(100 * x.booked[0] / x.cap[0])}%"></span></span>`);
+      b.setAttribute('aria-label', long(x) + (x.i === TODAY ? ', azi' : past ? ', a trecut' : '') + (none ? ', nu se produce' : `, torturi ${x.booked[0]} din ${x.cap[0]}`) +
+        (raised ? ', capacitate mărită' : '') + (x.busy ? ', zi aglomerată' : '') + (x.nodel ? ', fără livrări' : '') + (x.closed ? ', închis' : ''));
+      if (past) b.setAttribute('aria-disabled', 'true');
+      else { b.setAttribute('aria-pressed', !!sel && x.i >= sel.i && x.i <= until);
+        // on a phone the panel is below the month: go to it
+        b.onclick = () => { select(x); if (innerWidth < 1100) $('panel').scrollIntoView({ block: 'start' }); }; }
       grid.appendChild(b);
     });
   }
+  $('prev').onclick = () => { month--; render(); };
+  $('next').onclick = () => { month++; render(); };
 
-  // capacity per category for the selected day (placeholders besides cakes)
-  const others = [['Prăjituri', 38], ['Tarte', 21], ['Eclere', 50]];
   const notice = { normal: 2, busy: 4 };
-  const snap = x => ({ cap: x.cap, busy: x.busy, nodel: x.nodel, closed: x.closed });
+  const snap = x => ({ cap: [...x.cap], busy: x.busy, nodel: x.nodel, closed: x.closed });
   const keep = () => ({ days: new Map(days.map(x => [x, snap(x)])), notice: { ...notice } });
-  let sel, until, start = keep();
-  const range = () => days.slice(sel.d - 1, until);
-  const span = r => r.length === 1 ? `${r[0].d} februarie` : `${r[0].d} – ${r[r.length - 1].d} februarie`;
+  let start = keep();
+  const all = () => { panel(); effect(); render(); };
 
-  function select(x) { sel = x; until = x.d; panel(); effect(); render(); }
+  function select(x, to = x) { sel = x; until = to.i; month = x.m; all(); }
   function panel() {
-    const r = range(), multi = r.length > 1, last = r[r.length - 1];
-    const next = days[sel.d] ? `${names[(sel.dow + 1) % 7]}, ${sel.d + 1} februarie` : 'luni, 1 martie';
-    document.getElementById('sel-title').textContent = multi ? `${cap(names[sel.dow])}, ${sel.d} – ${names[last.dow]}, ${last.d} februarie` : `${cap(names[sel.dow])}, ${sel.d} februarie`;
-    document.getElementById('ful-title').textContent = multi ? `Livrări și ridicări în aceste ${r.length} zile` : `Livrări și ridicări ${names[sel.dow]}, ${sel.d} februarie`;
-    document.getElementById('until').innerHTML = `<option value="${sel.d}">doar această zi</option>` +
-      days.filter(x => x.d > sel.d).map(x => `<option value="${x.d}"${x.d === until ? ' selected' : ''}>${names[x.dow]}, ${x.d} februarie</option>`).join('');
-    document.getElementById('until').onchange = e => { until = +e.target.value; panel(); effect(); render(); };
-    document.querySelector('#prod-block .sub').textContent = `pentru livrările și ridicările de ${next}`;
-    document.getElementById('prod-block').hidden = multi || sel.dow === 6;
-    document.getElementById('prod-none').hidden = multi || sel.dow !== 6;
-    document.getElementById('prod-multi').hidden = !multi;
-    const rows = [['Torturi', sel.booked, sel.cap, 20], ...others.map(([n, b]) => [n, b, 50, 50])];
-    document.getElementById('caps').innerHTML = rows.map(([n, b, c, base], i) =>
-      `<div class="cap-row"><span class="name"><span class="label">${n}</span><span class="booked">${b} comandate${c !== base ? ` · <span class="was">era ${base}</span>` : ''}</span></span>
-       <span class="stepper" role="group" aria-label="Capacitate ${n.toLowerCase()}"><button type="button" aria-label="Mai puțin" data-i="${i}" data-s="-1" ${c <= Math.max(b, 1) ? 'disabled' : ''}>−</button><output>${c}</output><button type="button" aria-label="Mai mult" data-i="${i}" data-s="1" ${c >= base * 2 ? 'disabled' : ''}>+</button></span></div>`).join('');
-    document.querySelectorAll('#caps button').forEach(btn => btn.onclick = () => { if (btn.dataset.i === '0') { sel.cap = Math.min(40, Math.max(sel.booked, sel.cap + +btn.dataset.s * 5)); panel(); effect(); render(); } });
-    ['busy', 'nodel', 'closed'].forEach(k => { const t = document.getElementById('t-' + k); t.checked = r.every(x => x[k]);
-      t.onchange = () => { r.forEach(x => x[k] = t.checked); effect(); render(); }; });
-    document.getElementById('busy-h').textContent = `Comenzile noi cer ${notice.busy} zile de avans în loc de ${notice.normal}.`;
-    document.getElementById('done').hidden = true; document.getElementById('actions').hidden = false;
+    const r = range(), multi = r.length > 1, last = r[r.length - 1], next = days[sel.i + 1], monday = !multi && sel.dow === 0;
+    $('sel-title').textContent = !multi ? cap(long(sel)) : sel.m === last.m ? `${cap(names[sel.dow])}, ${sel.d} – ${long(last)}` : `${cap(long(sel))} – ${long(last)}`;
+    $('ful-title').textContent = multi ? `Livrări și ridicări în aceste ${r.length} zile` : `Livrări și ridicări ${long(sel)}`;
+    $('until').innerHTML = `<option value="${sel.i}">doar această zi</option>` +
+      days.slice(sel.i + 1, sel.i + 62).map(x => `<option value="${x.i}"${x.i === until ? ' selected' : ''}>${long(x)}</option>`).join('');
+    $('until').onchange = e => { until = +e.target.value; all(); };
+    document.querySelector('#prod-block .sub').textContent = `pentru livrările și ridicările de ${long(next)}`;
+    $('prod-block').hidden = multi || sel.dow === 6;
+    $('prod-none').hidden = multi || sel.dow !== 6;
+    $('prod-multi').hidden = !multi;
+    $('caps').innerHTML = LIMITS.map((l, i) => { const b = sel.booked[i], c = sel.cap[i];
+      return `<div class="cap-row"><span class="name"><span class="label">${l.name}</span><span class="booked">${l.of ? l.of + ' · ' : ''}${b} comandate${c !== l.base ? ` · <span class="was">de obicei ${l.base}</span>` : ''}</span></span>
+       <span class="stepper" role="group" aria-label="Capacitate, ${l.name.toLowerCase()}"><button type="button" aria-label="Mai puțin" data-i="${i}" data-s="-1" ${c <= Math.max(b, 1) ? 'disabled' : ''}>−</button><output>${c}</output><button type="button" aria-label="Mai mult" data-i="${i}" data-s="1" ${c >= l.base * 2 ? 'disabled' : ''}>+</button></span></div>`; }).join('');
+    document.querySelectorAll('#caps button').forEach(btn => btn.onclick = () => { const i = +btn.dataset.i, l = LIMITS[i];
+      sel.cap[i] = Math.min(l.base * 2, Math.max(sel.booked[i], 1, sel.cap[i] + btn.dataset.s * l.step)); all(); });
+    // nothing is delivered or picked up on a Monday: it can only be closed
+    $('monday').hidden = !monday; document.querySelectorAll('.open-days').forEach(li => li.hidden = monday);
+    ['busy', 'nodel', 'closed'].forEach(k => { const on = k === 'closed' ? r : r.filter(x => x.dow !== 0), t = $('t-' + k); t.checked = on.length > 0 && on.every(x => x[k]);
+      t.onchange = () => { on.forEach(x => x[k] = t.checked); all(); }; });
+    $('busy-h').textContent = `Comenzile noi cer ${notice.busy} zile de avans în loc de ${notice.normal}.`;
+    $('done').hidden = true; $('save-error').hidden = true; $('actions').hidden = false;
   }
 
-  // notice settings: part of the same save
+  // the notice: part of the same save
   document.querySelectorAll('.notice button').forEach(btn => btn.onclick = () => {
-    const k = btn.dataset.n; notice[k] = Math.max(1, notice[k] + +btn.dataset.s);
-    document.getElementById('n-' + k).textContent = notice[k]; panel(); effect();
+    const k = btn.dataset.n; notice[k] = Math.min(60, Math.max(1, notice[k] + +btn.dataset.s)); $('n-' + k).textContent = notice[k]; panel(); effect();
   });
 
-  // deliveries on Sunday 14 (placeholders), made on Saturday 13
+  // "13 februarie", "10 – 14 februarie", "27 martie – 4 aprilie"
+  const span = r => { const a = r[0], b = r[r.length - 1]; return a === b ? `${a.d} ${months[a.m]}` : a.m === b.m ? `${a.d} – ${b.d} ${months[a.m]}` : `${a.d} ${months[a.m]} – ${b.d} ${months[b.m]}`; };
+
+  // Plan 12: what still has orders cannot be closed or left without deliveries.
+  function blocking() {
+    const groups = [], was = x => start.days.get(x), nr = l => `nr. ${l.join(', ')}`;
+    days.forEach(x => {
+      if (x.closed && !was(x).closed) {
+        const due = [...x.due.delivery, ...x.due.pickup].sort(), next = days[x.i + 1], made = next && !(next.closed && !was(next).closed) ? [...next.due.delivery, ...next.due.pickup].sort() : [];
+        if (due.length) groups.push([`De livrat sau de ridicat ${long(x)}`, nr(due), due.length]);
+        if (made.length) groups.push([`Pregătite ${long(x)}, pentru ${long(next)}`, nr(made), made.length]);
+      } else if (x.nodel && !was(x).nodel && x.due.delivery.length) groups.push([`De livrat ${long(x)}`, nr(x.due.delivery), x.due.delivery.length]);
+    });
+    return groups;
+  }
+
+  // plan 17: deliveries on Sunday 14 (placeholders), made on Saturday 13
   const deliveries = [['1203', 'Nume tort, 2,0 kg', 'Sibiu'], ['1207', 'Nume tort, 1,5 kg', 'Șelimbăr'], ['1211', 'Nume prăjitură, 2 cutii', 'Sibiu'], ['1214', 'Nume tort, 3,0 kg', 'Cisnădie']];
   const options = ['marți, 16 februarie, 12:00 – 15:00', 'miercuri, 17 februarie, 12:00 – 15:00', 'joi, 18 februarie, 12:00 – 15:00'];
+
   function effect() {
-    const lead = document.getElementById('lead'), moves = document.getElementById('moves'), save = document.getElementById('save');
-    const was = x => start.days.get(x);
-    const dayChanged = days.some(x => ['cap', 'busy', 'nodel', 'closed'].some(k => x[k] !== was(x)[k]));
-    const noticeChanged = notice.normal !== start.notice.normal || notice.busy !== start.notice.busy;
-    const changed = dayChanged || noticeChanged;
-    const d14 = days[13], moving = (d14.nodel || d14.closed) && !(was(d14).nodel || was(d14).closed) ? deliveries : [];
+    const lead = $('lead'), moves = $('moves'), save = $('save'), was = x => start.days.get(x);
+    const dayChanged = days.some(x => x.cap.some((c, i) => c !== was(x).cap[i]) || ['busy', 'nodel', 'closed'].some(k => x[k] !== was(x)[k]));
+    const changed = dayChanged || notice.normal !== start.notice.normal || notice.busy !== start.notice.busy;
+    const blocked = proposals ? [] : blocking(), moving = proposals && days[13].nodel && !was(days[13]).nodel ? deliveries : [];
     const parts = [];
-    if (sel.cap !== was(sel).cap) parts.push(`Încă ${sel.cap - was(sel).cap} torturi pot fi comandate pentru ${document.querySelector('#prod-block .sub').textContent.replace('pentru livrările și ridicările de ', '')}.`);
-    const busy = days.filter(x => x.busy && !was(x).busy), closed = days.filter(x => x.closed && !was(x).closed);
-    if (busy.length) parts.push(`Comenzile noi pentru ${span(busy)} cer ${notice.busy} zile de avans.`);
-    if (closed.length && !moving.length) parts.push(`${span(closed)}: închis, nu se mai pot plasa comenzi.`);
+    days.forEach(x => { const c = LIMITS.map((l, i) => x.cap[i] !== was(x).cap[i] ? `${l.name.toLowerCase()} ${x.cap[i] - x.booked[i]} (era ${was(x).cap[i] - x.booked[i]})` : null).filter(Boolean);
+      if (c.length) parts.push(`Locuri libere pentru ${long(days[x.i + 1])}: ${c.join(', ')}.`); });
+    const now = (k, on) => days.filter(x => x[k] === on && was(x)[k] !== on);
+    if (now('busy', true).length) parts.push(`Comenzile noi pentru ${span(now('busy', true))} cer ${notice.busy} zile de avans.`);
+    if (now('busy', false).length) parts.push(`Comenzile noi pentru ${span(now('busy', false))} cer ${notice.normal} zile de avans.`);
+    if (!moving.length && now('nodel', true).length) parts.push(`${span(now('nodel', true))}: clienții pot alege doar ridicarea.`);
+    if (now('nodel', false).length) parts.push(`${span(now('nodel', false))}: se poate livra din nou.`);
+    if (now('closed', true).length) parts.push(`${span(now('closed', true))}: închis, clienții nu mai pot alege aceste zile.`);
+    if (now('closed', false).length) parts.push(`${span(now('closed', false))}: deschis din nou.`);
     if (notice.normal !== start.notice.normal) parts.push(`Comenzile noi cer ${notice.normal} zile de avans (era ${start.notice.normal}).`);
     if (notice.busy !== start.notice.busy) parts.push(`Pentru zilele aglomerate, comenzile noi cer ${notice.busy} zile de avans (era ${start.notice.busy}).`);
     if (moving.length) parts.push(`${moving.length} livrări de duminică, 14 februarie nu mai pot fi făcute. Pentru fiecare propunem cea mai apropiată dată posibilă; o poți schimba.`);
-    else if (changed) parts.push('Nicio comandă nu trebuie mutată.');
-    lead.textContent = changed ? parts.join(' ') : 'Nimic, deocamdată. Schimbă o setare ca să vezi efectul ei aici.';
+    else if (changed && !blocked.length) parts.push('Comenzile deja plasate rămân cum sunt.');
+    lead.textContent = !changed ? 'Nimic, deocamdată. Schimbă o setare ca să vezi efectul ei aici.' : blocked.length ? '' : parts.join(' ');
+    lead.hidden = blocked.length > 0;
+    const n = blocked.reduce((s, g) => s + g[2], 0), stop = days.some(x => x.closed && !was(x).closed) ? (range().length > 1 ? 'le poți închide' : 'o poți închide') : 'poți opri livrările';
+    $('blocked').hidden = !blocked.length;
+    $('blocked').innerHTML = `<strong>Nu se poate salva</strong><p>${n === 1 ? 'O comandă deja plasată are nevoie' : `${n}${n >= 20 ? ' de' : ''} comenzi deja plasate au nevoie`} de ${stop === 'poți opri livrările' ? 'livrare în ' : ''}${range().length > 1 ? 'aceste zile' : 'această zi'}, așa că nu ${stop}.</p>
+      <dl>${blocked.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join('')}</dl>`;
     moves.innerHTML = moving.map(([no, p, z]) => `<li class="move"><div class="who"><span class="label">Nr. ${no} · ${z}</span><span class="label" style="color: var(--color-text-muted)">${p}</span></div>
       <span class="from">duminică, 14 februarie, 10:00 – 13:00</span>
       <span class="to"><label class="label" for="m${no}">Data propusă</label><select id="m${no}">${options.map(o => `<option>${o}</option>`).join('')}</select></span></li>`).join('');
-    document.getElementById('moves-hint').hidden = !moving.length;
+    $('moves-hint').hidden = !moving.length;
     save.textContent = moving.length ? `Salvează și trimite ${moving.length} propuneri` : 'Salvează';
-    save.disabled = !changed; document.getElementById('reset').disabled = !changed;
+    save.disabled = !changed || blocked.length > 0; $('reset').disabled = !changed;
     save.onclick = () => {
-      document.getElementById('done-text').textContent = moving.length ? `Am trimis ${moving.length} propuneri. Le vezi mai jos până răspunde fiecare client.` : 'Modificările sunt în calendar.';
+      $('done-text').textContent = moving.length ? `Am trimis ${moving.length} propuneri. Le vezi mai jos până răspunde fiecare client.` : 'Clienții văd acum calendarul așa.';
       document.querySelectorAll('.move .to').forEach(t => { const v = t.querySelector('select').value; t.innerHTML = `<span class="label">Data propusă</span><span class="italic" style="font-size: var(--text-lg)">${v}</span><span class="status">Așteaptă clientul</span>`; });
-      document.getElementById('moves-hint').hidden = true; document.getElementById('actions').hidden = true; document.getElementById('done').hidden = false;
-      lead.textContent = moving.length ? 'Comenzile mutate:' : ''; start = keep();
+      $('moves-hint').hidden = true; $('actions').hidden = true; $('save-error').hidden = true; $('done').hidden = false;
+      lead.textContent = moving.length ? 'Comenzile mutate:' : ''; lead.hidden = !moving.length; start = keep();
     };
-    document.getElementById('reset').onclick = () => {
-      days.forEach(x => Object.assign(x, was(x))); Object.assign(notice, start.notice);
-      ['normal', 'busy'].forEach(k => document.getElementById('n-' + k).textContent = notice[k]);
-      panel(); effect(); render();
+    $('reset').onclick = () => {
+      days.forEach(x => Object.assign(x, snap(was(x)))); Object.assign(notice, start.notice);
+      ['normal', 'busy'].forEach(k => $('n-' + k).textContent = notice[k]); all();
     };
   }
 
-  // default: the owner has just raised Saturday 13's cakes from 20 to 40 (not saved yet)
-  days[12].cap = 20; start = keep(); days[12].cap = 40; select(days[12]);
-  if (state === 'courier' || state === 'sent') { select(days[13]); days[13].nodel = true; panel(); effect(); render(); }
-  if (state === 'range') { select(days[9]); until = 14; panel(); range().forEach(x => x.busy = true); panel(); effect(); render(); }
-  if (state === 'sent') document.getElementById('save').click();
+  const on = (m, d) => days.find(x => x.m === m && x.d === d), mark = k => { range().forEach(x => { if (k === 'closed' || x.dow !== 0) x[k] = true; }); all(); };
+  if (state === 'range') { select(on(1, 10), on(1, 14)); mark('busy'); }
+  else if (state === 'months') { select(on(2, 27), on(3, 4)); mark('closed'); }
+  else if (state === 'monday') select(on(1, 15));
+  else if (state === 'blocked') { select(on(1, 13)); mark('closed'); }
+  else if (state === 'blocked-delivery' || proposals) { select(on(1, 14)); mark('nodel'); if (state === 'sent') $('save').click(); }
+  else { sel = on(1, 13); sel.cap[0] = 40; sel.cap[3] = 400; select(sel); } // raised for Valentine's, not saved yet
+  if (state === 'saving') { $('save').textContent = 'Se salvează…'; $('save').disabled = $('reset').disabled = true; $('effect').setAttribute('aria-busy', 'true'); }
+  if (state === 'save-error') $('save-error').hidden = false;
+  if (state === 'saved') $('save').click();
+  if (state === 'loading' || state === 'load-error') {
+    $(state).hidden = false; ['panel', 'notice', 'legend'].forEach(id => $(id).hidden = true);
+    grid.querySelectorAll('.gap').forEach(e => e.remove());
+    if (state === 'load-error') grid.hidden = true;
+    else grid.querySelectorAll('.day').forEach(b => { const s = document.createElement('span'); s.className = 'day skeleton'; b.replaceWith(s); });
+  }
 </script>
 </body>
 </html>

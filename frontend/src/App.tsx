@@ -12,6 +12,7 @@ import Courier from './pages/Courier'
 import Login from './pages/Login'
 import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
+import OwnerCalendar from './pages/OwnerCalendar'
 import Placeholder from './pages/Placeholder'
 import Production from './pages/Production'
 import Product from './pages/Product'
@@ -27,6 +28,7 @@ const screensFor = (viewer: Viewer, user: User | null): Record<string, ReactNode
   [BASKET_PATH]: <Checkout unconfirmed={user && !user.email_verified ? user.email : undefined} />,
   '/comenzile-mele': <MyOrders />,
   '/produse': <Products />,
+  '/calendar': <OwnerCalendar />,
   '/productie': <Production owner={viewer === 'owner'} />,
   '/traseu': <Courier />,
 })
