@@ -404,7 +404,7 @@
     lead.hidden = blocked.length > 0;
     const n = blocked.reduce((s, g) => s + g[2], 0), stop = days.some(x => x.closed && !was(x).closed) ? (range().length > 1 ? 'le poți închide' : 'o poți închide') : 'poți opri livrările';
     $('blocked').hidden = !blocked.length;
-    $('blocked').innerHTML = `<strong>Nu se poate salva</strong><p>${n === 1 ? 'O comandă e deja făcută' : `${n}${n >= 20 ? ' de' : ''} comenzi sunt deja făcute`} pentru ${range().length > 1 ? 'aceste zile' : 'această zi'}, așa că nu ${stop}.</p>
+    $('blocked').innerHTML = `<strong>Nu se poate salva</strong><p>${n === 1 ? 'O comandă deja plasată are nevoie' : `${n}${n >= 20 ? ' de' : ''} comenzi deja plasate au nevoie`} de ${stop === 'poți opri livrările' ? 'livrare în ' : ''}${range().length > 1 ? 'aceste zile' : 'această zi'}, așa că nu ${stop}.</p>
       <dl>${blocked.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join('')}</dl>`;
     moves.innerHTML = moving.map(([no, p, z]) => `<li class="move"><div class="who"><span class="label">Nr. ${no} · ${z}</span><span class="label" style="color: var(--color-text-muted)">${p}</span></div>
       <span class="from">duminică, 14 februarie, 10:00 – 13:00</span>
