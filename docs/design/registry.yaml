@@ -80,7 +80,7 @@ designs:
     source: none yet
     screenshots: []
     design_ref: docs/design/mocks/DS-cake-owner-calendar.html
-    status: approved
+    status: draft
   - id: DS-cake-shell
     kind: component
     source: frontend/src/components/AppHeader.tsx, frontend/src/pages/Placeholder.tsx, frontend/src/pages/NotFound.tsx
