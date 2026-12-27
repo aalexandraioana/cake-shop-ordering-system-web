@@ -80,7 +80,7 @@ describe('MyOrders (DS-cake-my-orders)', () => {
   })
 
   it.each<[OrderStatus, string]>([
-    ['in_production', 'O pregătim astăzi.'],
+    ['in_production', 'O pregătim cu o zi înainte.'],
     ['on_the_way', 'Curierul e pe drum spre tine.'],
     ['ready_for_pickup', 'Te așteptăm la cofetărie până la 18:00.'],
     ['unfulfilled', 'Livrarea nu a reușit. O poți ridica astăzi de la cofetărie, până la 18:00.'],
@@ -90,6 +90,25 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     expect(await screen.findByText(ro[`status.${status}`])).toBeInTheDocument()
     expect(screen.getByText(text)).toBeInTheDocument()
     expect(screen.queryByText(/Nu se mai poate modifica sau anula/)).not.toBeInTheDocument()
+  })
+
+  // Plan 14 (D-020): an order ready for pickup waits one more open day, then it is "Neridicată".
+  it.each<[string, MyOrder['collect'], string]>([
+    ['still today', { date: '2026-12-23', until: '18:00', today: true }, 'O mai poți ridica astăzi, până la 18:00.'],
+    ['closed today', { date: '2026-12-29', until: '18:00', today: false }, 'Astăzi e închis. O mai poți ridica marți, 29 decembrie, până la 18:00.'],
+  ])('says until when an order not collected on its day can still be, %s', async (_, collect, text) => {
+    render([{ ...late, status: 'ready_for_pickup', collect }])
+    expect(await screen.findByText(ro['status.ready_for_pickup'])).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
+    expect(screen.queryByText(/Te așteptăm la cofetărie/)).not.toBeInTheDocument()
+  })
+
+  // The two others: the clock was off all that day.
+  it.each<OrderStatus>(['ready_for_pickup', 'in_production', 'confirmed'])('calls an order nobody collected "Neridicată" among the finished ones (%s)', async (status) => {
+    render([{ ...old, fulfilment: 'pickup', status }])
+    const finished = within(await screen.findByRole('region', { name: ro['orders.finished'] }))
+    expect(finished.getByText('Neridicată')).toBeInTheDocument()
+    expect(finished.queryByText(ro[`status.${status}`])).not.toBeInTheDocument()
   })
 
   it('invites to the catalog when there are no orders', async () => {

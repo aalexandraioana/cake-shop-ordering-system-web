@@ -435,7 +435,7 @@ function Pickups({ today, onPickUp }: { today: TodaysPickups; onPickUp: (id: num
 }
 
 function PickupCard({ pickup, onPickUp }: { pickup: Pickup; onPickUp: (pickedUp: boolean) => Promise<void> }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const amount = useAmount()
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -476,10 +476,14 @@ function PickupCard({ pickup, onPickUp }: { pickup: Pickup; onPickUp: (pickedUp:
         <h3>{pickup.customer}</h3>
         {no}
       </div>
+      {pickup.since && (
+        <p className="late">
+          <strong>{t('pickups.late_title', { day: formatDay(pickup.since, lang) })}</strong> {t('pickups.late_text')}
+        </p>
+      )}
       {pickup.failed_delivery && (
         <p className="missed">
-          <strong>{t('pickups.failed_title')}</strong>
-          {t('pickups.failed_text')}
+          <strong>{t('pickups.failed_title')}</strong> {t('pickups.failed_text')}
         </p>
       )}
       <dl>

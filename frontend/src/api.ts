@@ -412,6 +412,8 @@ export interface Pickup {
   id: number
   /** A delivery that failed today, now waiting at the shop (D-017). */
   failed_delivery: boolean
+  /** Its own day, when it was not collected then: today is the last day it can be (D-020). */
+  since?: string
   picked_up_at: string | null
   customer: string
   recipient: string | null
@@ -515,6 +517,8 @@ export interface MyOrder {
   recipient_name: string | null
   estimate: string
   finished: boolean
+  /** Ready for pickup and not collected on its day: the last day it still can be (D-020), and whether that is today. */
+  collect?: { date: string; until: string; today: boolean }
   /** The server decides: confirmed, and no later than `change_until` (D-008). */
   can_change: boolean
   change_until: string

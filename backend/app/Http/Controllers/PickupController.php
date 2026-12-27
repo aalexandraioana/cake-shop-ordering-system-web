@@ -14,25 +14,28 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * "Comenzi ridicate astăzi", the owner's only (D-025, contract C-008): today's pickups and the day's failed
- * deliveries (D-017), with who comes for them, each marked picked up or put back the same day.
+ * deliveries (D-017), with who comes for them, each marked picked up or put back the same day. An order not collected on
+ * its day is there on the next open day too (D-020).
  */
 class PickupController extends Controller
 {
     private const ERROR_CODES = ['required' => 'required', 'boolean' => 'invalid'];
 
-    /** A pickup can go before plan 14 sets "ready for pickup" on its own. */
-    private const TO_PICK_UP = [OrderStatus::Confirmed, OrderStatus::InProduction, OrderStatus::ReadyForPickup];
+    /** Names, emails and phone numbers: never kept by a shared computer's browser. */
+    private const NOT_STORED = ['Cache-Control' => 'private, no-store'];
 
-    public function index(Feasibility $feasibility): JsonResponse
+    public function __construct(private Feasibility $feasibility) {}
+
+    public function index(): JsonResponse
     {
         $today = today()->toDateString();
 
         return response()->json([
             'date' => $today,
-            ...$feasibility->hours($today, Fulfilment::Pickup),
+            ...$this->feasibility->hours($today, Fulfilment::Pickup),
             'orders' => $this->todays()->with(['user', 'items' => fn ($items) => $items->orderBy('id'), 'items.product'])
-                ->orderBy('id')->get()->map($this->present(...)),
-        ]);
+                ->orderBy('fulfilment_date')->orderBy('id')->get()->map($this->present(...)),
+        ], 200, self::NOT_STORED);
     }
 
     public function update(Request $request, int $id): JsonResponse
@@ -52,15 +55,19 @@ class PickupController extends Controller
             return $order;
         });
 
-        return response()->json($this->present($order));
+        return response()->json($this->present($order), 200, self::NOT_STORED);
     }
 
     private function todays(): Builder
     {
-        return Order::query()->where('fulfilment_date', today()->toDateString())->where(fn (Builder $either) => $either
-            ->where(fn (Builder $pickup) => $pickup->where('fulfilment', Fulfilment::Pickup)->whereIn('status', self::TO_PICK_UP))
-            ->orWhere(fn (Builder $failed) => $failed->where('fulfilment', Fulfilment::Delivery)->where('status', OrderStatus::Unfulfilled))
-            ->orWhere('status', OrderStatus::PickedUp));
+        $today = today()->toDateString();
+        // Today's, and those not collected since the last open day; on a closed day, only its own.
+        $since = $this->feasibility->collectableSince() ?? $today;
+
+        return Order::query()->where(fn (Builder $any) => $any
+            ->where(fn (Builder $pickup) => $pickup->whereBetween('fulfilment_date', [$since, $today])->where('fulfilment', Fulfilment::Pickup)->whereIn('status', Order::TO_PICK_UP))
+            ->orWhere(fn (Builder $failed) => $failed->where('fulfilment_date', $today)->where('fulfilment', Fulfilment::Delivery)->where('status', OrderStatus::Unfulfilled))
+            ->orWhere(fn (Builder $taken) => $taken->where('status', OrderStatus::PickedUp)->whereDate('picked_up_at', $today)));
     }
 
     private function present(Order $order): array
@@ -68,6 +75,8 @@ class PickupController extends Controller
         return [
             'id' => $order->id,
             'failed_delivery' => $order->fulfilment === Fulfilment::Delivery,
+            // Its own day, when it was not collected then.
+            ...($order->fulfilment_date->lt(today()) ? ['since' => $order->fulfilment_date->toDateString()] : []),
             'picked_up_at' => $order->picked_up_at?->format('H:i'),
             'customer' => $order->user->name,
             'recipient' => $order->recipient_name,

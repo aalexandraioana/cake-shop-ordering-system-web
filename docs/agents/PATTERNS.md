@@ -107,4 +107,5 @@
 - **Why:** The worker sends after the answer, so a slow mail server never holds an order; a job without data keeps addresses and phones out of the jobs table and failed_jobs.
 - **Evidence:** backend/tests/Feature/OrderEmailsTest.php (plan 10)
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-23
 

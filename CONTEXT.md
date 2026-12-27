@@ -80,7 +80,7 @@ _Avoid_: fresh product, fragile product
 **Production board** (noun) — the confectioner's view of what to produce today and tomorrow (for delivery tomorrow and the day after), by deadline, with a checklist per order (_tablou de producție_).
 _Avoid_: kitchen view, dashboard
 
-**Order status** (noun) — where an order is: confirmed, in production, on the way, delivered, ready for pickup, picked up, unfulfilled, waiting for the customer, cancelled (D-020) (_stare_).
+**Order status** (noun) — where an order is: confirmed, in production, on the way, delivered, ready for pickup, picked up, unfulfilled, waiting for the customer, cancelled (D-020) (_stare_). An order ready for pickup that nobody collected by the next open day is shown as not collected (_neridicată_).
 _Avoid_: state, phase
 
 **Reschedule proposal** (noun) — a suggested new date or window for an order that is no longer feasible, offered instead of cancelling; the owner sends it and the customer accepts it or picks another feasible date (Q-020).

@@ -121,6 +121,9 @@
   .pickup .what { list-style: none; margin: 0; padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-1); background: var(--color-surface-soft); font-size: var(--text-lg); }
   .pickup .missed { color: var(--color-error); font: italic var(--text-md) var(--font-display); }
   .pickup .missed strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; margin-right: var(--space-2); }
+  /* plan 14: ready since the last open day, collectable today only */
+  .pickup .late { font: italic var(--text-md) var(--font-display); }
+  .pickup .late strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-gold-strong); margin-right: var(--space-2); }
   .pickup .btn { width: 100%; }
   @media (min-width: 600px) { .pickup .btn { width: auto; justify-self: start; } }
   /* picked up: one line, the details are no longer needed */
@@ -183,6 +186,16 @@
       <p class="sub" id="pickups-sub">luni, 7 decembrie, 10:00 – 18:00 · 1 din 4 ridicate</p>
     </div>
     <ul class="pickup-list" id="pickup-list">
+      <li class="pickup" id="pickup-late" hidden>
+        <div class="top"><h3>Nume Client</h3><span class="no label">Nr. 1019</span></div>
+        <p class="late"><strong>De duminică, 6 decembrie</strong>Azi e ultima zi în care poate fi ridicată.</p>
+        <dl>
+          <dt class="label">Telefon</dt><dd><a href="#">0755 000 000</a></dd>
+          <dt class="label">Email</dt><dd><a href="#">client@example.ro</a></dd>
+        </dl>
+        <ul class="what" aria-label="Produsele"><li>Nume tort, 1,5 kg</li></ul>
+        <button class="btn btn-primary" type="button">A fost ridicată</button>
+      </li>
       <li class="pickup" id="pickup-first">
         <div class="top"><h3>Nume Client</h3><span class="no label">Nr. 1029</span></div>
         <dl>
@@ -393,6 +406,7 @@
     <option value="load-error">Nu se încarcă</option>
     <option value="stale">Nu e la zi</option>
     <option value="owner">Proprietar: ridicări</option>
+    <option value="owner-late">Proprietar: neridicată de duminică (14)</option>
     <option value="owner-empty">Proprietar: nicio ridicare</option>
     <option value="owner-error">Proprietar: nu s-a salvat</option>
   </select>
@@ -431,6 +445,7 @@
     'load-error'() { board(false); $('load-error').hidden = false; },
     stale() { $('stale').hidden = false; },
     owner() { owner(); dayLater(); },
+    'owner-late'() { owner(); dayLater(); $('pickup-late').hidden = false; $('pickups-sub').textContent = 'marți, 8 decembrie, 10:00 – 18:00 · 1 din 5 ridicate'; },
     'owner-empty'() { owner(); $('pickup-list').hidden = true; $('pickups-empty').hidden = false; $('pickups-sub').textContent = 'luni, 7 decembrie'; },
     'owner-error'() { owner(); dayLater(); $('pickup-error').hidden = false; },
   }[state] || (() => {}))();

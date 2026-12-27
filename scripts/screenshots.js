@@ -512,6 +512,7 @@ async function production(browser, theme) {
       await p.getByRole('alert').waitFor()
     }),
     state('-owner', shown, { role: 'owner' }),
+    state('-owner-late', shown, { role: 'owner', pickups: { ...PICKUPS, orders: [pickupOf(1019, { since: '2026-12-06', phone: '0755 000 000' }), ...PICKUPS.orders] } }),
     state('-owner-empty', shown, { role: 'owner', pickups: { date: '2026-12-07', from: null, to: null, orders: [] } }),
     state('-owner-error', async (p) => {
       await refuse(p, '**/api/pickups/1029')
@@ -567,6 +568,9 @@ async function myOrders(browser, theme) {
     state(''),
     state('-open', (p) => p.locator('summary').first().click()),
     state('-statuses', shown, orders(MY_STATUSES)),
+    state('-second-day', shown, orders([{ ...MY_PICKUP, id: 135, status: 'ready_for_pickup', collect: { date: '2026-12-23', until: '18:00', today: true } }])),
+    state('-second-day-closed', shown, orders([{ ...MY_PICKUP, id: 136, status: 'ready_for_pickup', fulfilment_date: '2026-12-20', to: '14:00', pickup_until: '14:00', collect: { date: '2026-12-22', until: '18:00', today: false } }])),
+    state('-not-collected', (p) => p.locator('summary').first().click(), orders([MY_PICKUP, MY_DELIVERY, { ...MY_PICKUP, id: 118, status: 'ready_for_pickup', fulfilment_date: '2026-12-19', finished: true }, ...MY_FINISHED])),
     state('-empty', (p) => p.getByText('Încă nu ai nicio comandă.').waitFor(), orders([])),
     state('-loading', (p) => p.getByRole('status').waitFor(), { list: () => {} }),
     state('-load-error', (p) => p.getByRole('alert').waitFor(), { list: (r) => r.fulfill({ status: 500, json: {} }) }),
