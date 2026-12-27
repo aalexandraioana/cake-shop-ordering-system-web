@@ -80,7 +80,7 @@ describe('MyOrders (DS-cake-my-orders)', () => {
   })
 
   it.each<[OrderStatus, string]>([
-    ['in_production', 'O pregătim astăzi.'],
+    ['in_production', 'O pregătim cu o zi înainte.'],
     ['on_the_way', 'Curierul e pe drum spre tine.'],
     ['ready_for_pickup', 'Te așteptăm la cofetărie până la 18:00.'],
     ['unfulfilled', 'Livrarea nu a reușit. O poți ridica astăzi de la cofetărie, până la 18:00.'],
@@ -103,11 +103,12 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     expect(screen.queryByText(/Te așteptăm la cofetărie/)).not.toBeInTheDocument()
   })
 
-  it('calls an order nobody collected "Neridicată" among the finished ones', async () => {
-    render([{ ...old, status: 'ready_for_pickup' }])
+  // The two others: the clock was off all that day.
+  it.each<OrderStatus>(['ready_for_pickup', 'in_production', 'confirmed'])('calls an order nobody collected "Neridicată" among the finished ones (%s)', async (status) => {
+    render([{ ...old, fulfilment: 'pickup', status }])
     const finished = within(await screen.findByRole('region', { name: ro['orders.finished'] }))
     expect(finished.getByText('Neridicată')).toBeInTheDocument()
-    expect(finished.queryByText(ro['status.ready_for_pickup'])).not.toBeInTheDocument()
+    expect(finished.queryByText(ro[`status.${status}`])).not.toBeInTheDocument()
   })
 
   it('invites to the catalog when there are no orders', async () => {

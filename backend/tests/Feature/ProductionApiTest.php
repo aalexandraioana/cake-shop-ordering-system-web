@@ -382,6 +382,16 @@ class ProductionApiTest extends TestCase
         $this->assertSame($status, $order->fresh()->status->value);
     }
 
+    public function test_no_browser_keeps_a_copy_of_who_comes_for_the_pickups(): void
+    {
+        $order = $this->order('2027-01-06');
+        $this->as(Role::Owner);
+
+        foreach ([$this->getJson('/api/pickups'), $this->putJson("/api/pickups/{$order->id}", ['picked_up' => true])] as $response) {
+            $this->assertStringContainsString('no-store', $response->assertOk()->headers->get('Cache-Control'));
+        }
+    }
+
     public function test_only_what_is_in_todays_list_can_be_marked(): void
     {
         $this->as(Role::Owner);

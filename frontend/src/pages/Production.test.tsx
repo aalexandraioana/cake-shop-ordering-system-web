@@ -228,7 +228,7 @@ describe('Production (DS-cake-production)', () => {
       expect(card(29).getByText('Tort de test, 2,0 kg')).toBeInTheDocument()
       expect(card(29).getByText('Ecler de test, 2 cutii')).toBeInTheDocument()
       expect(card(29).queryByText(ro['pickups.failed_title'])).not.toBeInTheDocument()
-      expect(card(30).getByText(ro['pickups.failed_title'])).toBeInTheDocument()
+      expect(card(30).getByText(ro['pickups.failed_title']).parentElement).toHaveTextContent(`${ro['pickups.failed_title']} ${ro['pickups.failed_text']}`)
       expect(card(30).queryByText(ro['pickups.recipient'])).not.toBeInTheDocument()
       expect(card(25).getByText('Ridicată la 10:20 · Client plecat')).toBeInTheDocument()
     })
@@ -240,6 +240,8 @@ describe('Production (DS-cake-production)', () => {
       expect(card(19).getByText('De duminică, 20 decembrie')).toBeInTheDocument()
       expect(card(19).getByText('Azi e ultima zi în care poate fi ridicată.')).toBeInTheDocument()
       expect(card(29).queryByText(/ultima zi/)).not.toBeInTheDocument()
+      // Read as two sentences, not one word.
+      expect(card(19).getByText('De duminică, 20 decembrie').parentElement).toHaveTextContent('De duminică, 20 decembrie Azi e ultima zi')
     })
 
     it('marks one picked up, and puts it back', async () => {

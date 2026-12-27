@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\PlacesOrders;
@@ -139,6 +140,29 @@ class ScheduledStatusesTest extends TestCase
         $this->assertSame('30 3 * * *', $jobs['photos:delete-old'] ?? null);
     }
 
+    /** @return array<string, array{string}> */
+    public static function jobs(): array
+    {
+        return ['the statuses' => ['orders:advance'], 'the photos' => ['photos:delete-old']];
+    }
+
+    #[DataProvider('jobs')]
+    public function test_what_a_job_says_reaches_the_log_only_when_it_fails(string $command): void
+    {
+        $event = collect(app(Schedule::class)->events())->first(fn ($event) => str_contains($event->command, $command));
+        $this->assertStringStartsWith(storage_path('logs/'), $event->output, 'its output is thrown away');
+        $event->sendOutputTo(tempnam(sys_get_temp_dir(), 'job'));
+        file_put_contents($event->output, 'what went wrong');
+        Log::spy();
+
+        $event->finish(app(), 0);
+        Log::shouldNotHaveReceived('error');
+        $event->finish(app(), 1);
+        Log::shouldHaveReceived('error')->once()->with('Scheduled job failed: what went wrong');
+
+        unlink($event->output);
+    }
+
     // --- the emails (DS-cake-email: in-production, ready, ready-sunday) ---
 
     public function test_the_in_production_email(): void
@@ -214,6 +238,42 @@ class ScheduledStatusesTest extends TestCase
         $this->assertTrue($this->mine($order)['collect']['today']);
         $this->travelTo('2027-01-13 00:00:00');
         $this->assertTrue($this->mine($order)['finished']);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function missedByTheClock(): array
+    {
+        return ['made, not marked ready' => ['in_production'], 'never moved' => ['confirmed']];
+    }
+
+    #[DataProvider('missedByTheClock')]
+    public function test_a_pickup_the_clock_missed_all_day_can_still_be_collected_the_next_day(string $status): void
+    {
+        $order = $this->order('2027-01-06', ['status' => $status]);
+
+        $this->travelTo('2027-01-07 11:00:00');
+        $this->assertFalse($this->mine($order)['finished']);
+        $this->assertSame(['date' => '2027-01-07', 'until' => '18:00', 'today' => true], $this->mine($order)['collect']);
+        $this->owner();
+        $this->assertSame([$order->id], array_column($this->getJson('/api/pickups')->json('orders'), 'id'));
+        $this->putJson("/api/pickups/{$order->id}", ['picked_up' => true])->assertOk()->assertJson(['since' => '2027-01-06']);
+        $this->putJson("/api/pickups/{$order->id}", ['picked_up' => false])->assertOk();
+        $this->assertSame($status, $this->statusOf($order));
+
+        $this->travelTo('2027-01-08 11:00:00');
+        $this->assertTrue($this->mine($order)['finished']);
+        $this->owner();
+        $this->assertSame([], $this->getJson('/api/pickups')->json('orders'));
+    }
+
+    public function test_a_delivery_of_yesterday_is_never_a_late_pickup(): void
+    {
+        $order = $this->order('2027-01-05', $this->delivery(['status' => 'in_production']));
+
+        $this->assertTrue($this->mine($order)['finished']);
+        $this->assertArrayNotHasKey('collect', $this->mine($order));
+        $this->owner();
+        $this->assertSame([], $this->getJson('/api/pickups')->json('orders'));
     }
 
     // --- the day after: the owner's list (D-025) ---
