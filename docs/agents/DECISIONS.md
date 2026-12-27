@@ -286,9 +286,8 @@
 - **Date:** 2026-12-10
 - **Rule:** When the owner lowers a day's capacity, the orders that no longer fit are the ones placed last. Each gets a reschedule proposal for the nearest feasible date (D-020: the order waits for the customer; declining cancels it). Until the proposals are built (plan 17), nothing moves: the calendar refuses to go below what is ordered, to close a day with orders due on it or made on it, and to stop the deliveries of a day that has some, and lists their numbers (2026-12-27).
 - **Why:** The user (2026-12-10): "the ones placed last, each customer then gets the nearest possible date".
-- **Evidence:** user decisions 2026-12-10 and 2026-12-27 (plan 12); Q-020; DS-cake-owner-calendar; no code yet
+- **Evidence:** user decisions 2026-12-10 and 2026-12-27 (plan 12); Q-020; DS-cake-owner-calendar; the refusal: backend/app/Services/ChangeCalendar.php, backend/tests/Feature/OwnerCalendarApiTest.php; the proposals: no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-27
 
 ## D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
 - **Status:** approved

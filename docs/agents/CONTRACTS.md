@@ -17,6 +17,7 @@
 - C-007 · Orders API — the preview, placing an order, a customer's own orders, changing and cancelling one · provided
 - C-008 · Production API — the board and the day's pickups · provided
 - C-009 · Courier API — today's route, starting it, delivered with a photo, a problem · provided
+- C-010 · Calendar API — the owner's month and one save for capacities, marked days and the notice · provided
 - C-006 · Nominatim — OpenStreetMap's address search · external
 
 ---
@@ -141,6 +142,20 @@
 - **Evidence:** backend/app/Http/Controllers/CourierController.php; backend/app/Services/CourierRoute.php; backend/tests/Feature/CourierApiTest.php; frontend/src/api.ts, frontend/src/pages/Courier.tsx (plan 16)
 - **Source:** user (plan 16 approved 2026-12-22: the window, Navighează, no undo, the map tiles; 2026-12-23: the emails' wording) · confidence high
 - **Confirmed:** 2026-12-23
+
+### C-010 · Calendar API — the owner's month and one save for capacities, marked days and the notice
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004), owner only: `GET /api/calendar`, `PUT /api/calendar`
+- **Consumers:** the React SPA's calendar at `/calendar` (`frontend/src/pages/OwnerCalendar.tsx`)
+- **Shape:**
+  - A day: `{date, busy, closed, no_delivery, capacity: [{category, used, capacity, default}], deliveries, pickups, made}`. `capacity` has one entry per daily limit, in menu order, as on the production board (C-008): `prajituri` is the one shared with tarts and eclairs (D-009); `default` is the usual limit. `deliveries` and `pickups` are the numbers of the orders due that day, `made` of those made that day for the next one; delivered, picked-up and cancelled orders are left out.
+  - `GET /api/calendar?month=2027-02` → 200 `{month, today, last_date, notice_days, busy_notice_days, days}`. Without `month`, the current one. `days` are the whole month and the 61 days after it, so that a range starting in it is complete, but not past `last_date`, a year from today. 422 `{errors: {month: ["invalid"]}}`: a month before this one or after the one of `last_date`.
+  - `PUT /api/calendar` `{notice_days, busy_notice_days, days: [{date, busy, closed, no_delivery, capacity?: {cake?, prajituri?, saratele?, bucata?}}]}` → 200 `{notice_days, busy_notice_days, days}`, the days sent as they are now. Everything is saved, or nothing. A limit left out stays as it is.
+  - 409 `{message: "has_orders", days}`: orders need these days, given as they are now. A day cannot be closed with orders due on it or made on it, its deliveries cannot be stopped while it has some, and a limit cannot be lowered below what is ordered (D-024). A day already closed, without deliveries or below what is ordered can still be changed otherwise, and its limit raised.
+  - 422 `{errors: {field: [code]}}`, code `required`, `invalid` or `max`: the notice is 1 to 60 days; at most 62 days, each once, from today to `last_date`; a limit is 1 to double the default (D-009). 401 | 403.
+- **Rules:** the server holds each changed day and the day before it while it checks and saves (PATTERN-003). No order is moved and no customer is written to: that is plan 17.
+- **Evidence:** backend/app/Http/Controllers/OwnerCalendarController.php; backend/app/Services/ChangeCalendar.php; backend/app/Services/Feasibility.php (`calendar`); backend/tests/Feature/OwnerCalendarApiTest.php; frontend/src/api.ts, frontend/src/pages/OwnerCalendar.tsx (plan 12)
+- **Source:** user (plan 12 approved 2026-12-27: the refusal, the year ahead, 62 days, the notice's limits) · confidence high
 
 ## Consumed
 

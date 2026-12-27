@@ -48,9 +48,8 @@
 - **How:** Inside `DB::transaction`: `insertOrIgnore` the row for the production date (a day with no orders has none), then `where('date', …)->lockForUpdate()->first()`, then read the units and check (`Feasibility::check`), then write. A write that touches two days (moving an order) locks both, earlier date first, so two such writes cannot deadlock. Closing a day or stopping its deliveries locks the day before it too: an order for that day only holds its production day. Pricing and anything that does not depend on the day's load runs before the transaction, to keep the lock short.
 - **Example:** backend/app/Services/PlaceOrder.php (place)
 - **Why:** Two orders for the last unit must not both pass the check (T-03). Locking one row per day serialises only the writes for that day; a table lock or SERIALIZABLE would block or retry every other day too.
-- **Evidence:** backend/app/Services/PlaceOrder.php, backend/tests/Feature/SimultaneousOrdersTest.php; D-009, D-034
+- **Evidence:** backend/app/Services/PlaceOrder.php, backend/app/Services/ChangeCalendar.php, backend/tests/Feature/SimultaneousOrdersTest.php; D-009, D-034
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-12-27
 
 
 ## PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier

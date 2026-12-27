@@ -35,7 +35,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 10b | after 10 | **Confirm the email:** a 24-hour link at sign-up, sent again; ordering needs a confirmed address (Q-029) | M | CR-05, M-07 | 10 | merged (#44) |
 | 11a | ‖ with 10 | **"Comenzile mele":** mock first; the list and cancelling | M | M-02 | 9d | merged |
 | 11b | after 11a | **Change an order:** in the checkout, checked again on the server | M | M-02 | 11a | merged |
-| 12 | Fri 18 | **Owner calendar:** notice, busy, closed and no-delivery days, capacity per day | M | M-03 | 2 | approved 2026-12-27; mock redrawn, to confirm |
+| 12 | Fri 18 | **Owner calendar:** notice, busy, closed and no-delivery days, capacity per day | M | M-03 | 2 | built |
 | 13 | ‖ with 12 | **Production board:** today and tomorrow, the checklist, pickups (mock change) | M | M-04 | 9a, question 4 | merged |
 | 14 | Sat 19 | **Scheduled statuses:** "în producție" in the morning, "gata de ridicare", with their emails; an uncollected order one more open day, then "Neridicată"; photos deleted after 30 days (D-028) | M | M-07 | 10, 13, question 5 | merged (#48) |
 | 15 | Sun 20 – Mon 21 | **Route planner:** nearest neighbour + 2-opt, windows, 2 hours in the car; the route checked when an order is placed | M | T-02, W-03, W-04, DOD-03 | 9a, question 5 | merged (#45) |

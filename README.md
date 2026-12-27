@@ -94,11 +94,12 @@ Done:
 - "Comenzile mele": a customer's own orders, each changed or cancelled until midnight before its production day
 - The production board: what is made today and tomorrow with a checklist per product, and the owner's pickups of the day
 - The courier's route of the day: the map, navigation, delivered with a photo, a problem
+- The owner's calendar: the capacity of each day, busy, closed and no-delivery days, and how many days ahead customers order
 - Emails to the customer when an order is confirmed, changed or cancelled, when it goes into production, is ready for pickup, leaves with the courier or could not be delivered, sent by the queue worker through Brevo (D-013, D-023; live once Brevo is set up, [docs/DEPLOY.md](docs/DEPLOY.md) step 10)
 - Approved mocks: catalog, cake order, box order, checkout, sign-up, "Comenzile mele", production board, courier, owner calendar ([docs/design](docs/design))
 
 Not done yet:
-- The owner calendar and the 8 March simulation
+- Moving the orders of a day the owner closes (reschedule proposals), the owner's reports and the 8 March simulation
 - The shop's product list with prices (Q-017) and a real week of orders for `ORDERS.md` (Q-018)
 
 ## Repo map

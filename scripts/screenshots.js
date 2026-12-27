@@ -740,7 +740,78 @@ async function login(browser, theme) {
   })
 }
 
-const GROUPS = { login, signup, catalog, shell, products, checkout, production, myOrders, changing, courier }
+// DS-cake-owner-calendar: every state of the mock, with its made-up counts and order numbers, in C-010's shape
+// (PATTERN-007). Today is Tuesday 9 February 2027 in the samples; nothing is saved.
+const CALENDAR_LIMITS = [['cake', 20], ['prajituri', 50], ['saratele', 50], ['bucata', 300]]
+const CALENDAR_CAKES = [12, 9, 11, 14, 17, 16, 0, 10, 12, 14, 15, 17, 19, 0, 7, 9, 11, 13, 16, 14, 0, 6, 9, 10, 12, 15, 13, 0, 8, 6, 5, 7, 4, 6, 0, 5, 3, 2]
+const calendarDay = (i, over = {}) => {
+  const c = CALENDAR_CAKES[i] ?? 0
+  const used = [c, Math.min(50, c * 2), Math.floor(c / 2), c * 9]
+  const special = i === 12 ? { deliveries: [1158, 1159, 1160, 1161], pickups: [1162, 1163, 1164], made: [1203, 1205, 1207, 1209, 1211, 1214] }
+    : i === 13 ? { busy: true, deliveries: [1203, 1207, 1211, 1214], pickups: [1205, 1209] } : {}
+  return {
+    date: new Date(Date.UTC(2027, 1, 1 + i)).toISOString().slice(0, 10), busy: false, closed: false, no_delivery: false, deliveries: [], pickups: [], made: [],
+    capacity: CALENDAR_LIMITS.map(([category, base], k) => ({ category, used: used[k], capacity: base, default: base })), ...special, ...over,
+  }
+}
+const calendarAnswer = (month, from, length) => ({
+  month, today: '2027-02-09', last_date: '2028-02-09', notice_days: 2, busy_notice_days: 4, days: Array.from({ length }, (_, i) => calendarDay(from + i)),
+})
+async function ownerCalendar(browser, theme) {
+  if (!passwords.owner) return
+  const owner = await sessionOf(browser, 'owner')
+  const february = (r) => r.fulfill({ json: calendarAnswer('2027-02', 0, 89) })
+  const day = (p, name) => p.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).click()
+  const until = (p, label) => p.getByLabel('Până la').selectOption({ label })
+  const mark = (p, name) => p.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
+  const save = (p) => p.getByRole('button', { name: 'Salvează' }).click()
+  const raise = async (p) => {
+    await day(p, 'sâmbătă, 13 februarie')
+    const more = (limit) => p.getByRole('group', { name: `Capacitate, ${limit}` }).getByRole('button', { name: 'Mai mult' })
+    for (let i = 0; i < 4; i++) await more('torturi').click()
+    for (let i = 0; i < 4; i++) await more('la bucată').click()
+  }
+  const state = (id, after, { load = february, put } = {}) => () =>
+    shoot(browser, `DS-cake-owner-calendar${id}`, theme, async (p) => {
+      // Before the server answers, the screen shows the browser's month.
+      await p.clock.setFixedTime(new Date('2027-02-09T08:00:00Z'))
+      await p.route('**/api/calendar?month=2027-03', (r) => r.fulfill({ json: calendarAnswer('2027-03', 28, 92) }))
+      await p.route('**/api/calendar', (r) => (r.request().method() === 'PUT' ? put(r) : load(r)))
+      await p.goto(`${base}/calendar`)
+      await after(p)
+      await p.mouse.move(0, 0)
+      await p.evaluate(() => window.scrollTo(0, 0))
+    }, owner)
+  const shots = [
+    state('', raise),
+    state('-range', async (p) => { await day(p, 'miercuri, 10 februarie'); await until(p, 'duminică, 14 februarie'); await mark(p, 'Zi aglomerată') }),
+    state('-months', async (p) => {
+      await p.getByRole('button', { name: 'Luna următoare' }).click()
+      await day(p, 'sâmbătă, 27 martie'); await until(p, 'duminică, 4 aprilie'); await mark(p, 'Închis')
+    }),
+    state('-monday', (p) => day(p, 'luni, 15 februarie')),
+    state('-blocked', async (p) => { await day(p, 'sâmbătă, 13 februarie'); await mark(p, 'Închis') }),
+    state('-blocked-delivery', async (p) => { await day(p, 'duminică, 14 februarie'); await mark(p, 'Fără livrări') }),
+    // Not in the mock: orders placed while the capacity was being lowered.
+    state('-blocked-capacity', async (p) => {
+      await day(p, 'miercuri, 17 februarie')
+      await p.getByRole('group', { name: 'Capacitate, torturi' }).getByRole('button', { name: 'Mai puțin' }).click()
+      await save(p)
+      await p.getByRole('alert').waitFor()
+    }, { put: (r) => r.fulfill({ status: 409, json: { message: 'has_orders', days: [calendarDay(16, { capacity: calendarDay(16).capacity.map((l, k) => (k ? l : { ...l, used: 18 })) })] } }) }),
+    state('-saving', async (p) => { await raise(p); await save(p) }, { put: () => {} }),
+    state('-save-error', async (p) => { await raise(p); await save(p); await p.getByRole('alert').waitFor() }, { put: (r) => r.abort() }),
+    state('-saved', async (p) => { await raise(p); await save(p); await p.getByText('Clienții văd acum').waitFor() }, {
+      put: (r) => r.fulfill({ json: { notice_days: 2, busy_notice_days: 4, days: [calendarDay(12, { capacity: calendarDay(12).capacity.map((l, k) => ({ ...l, capacity: [40, 50, 50, 400][k] })) })] } }),
+    }),
+    state('-loading', (p) => p.getByRole('status').waitFor(), { load: () => {} }),
+    state('-load-error', (p) => p.getByRole('alert').waitFor(), { load: (r) => r.fulfill({ status: 500, json: {} }) }),
+  ]
+  // Six at a time: each waits for the entrance animations.
+  while (shots.length) await Promise.all(shots.splice(0, 6).map((shot) => shot()))
+}
+
+const GROUPS = { login, signup, catalog, shell, products, checkout, production, myOrders, changing, courier, ownerCalendar }
 
 ;(async () => {
   const unknown = only.filter((name) => !GROUPS[name])
