@@ -156,6 +156,7 @@
 - **Rules:** the server holds each changed day and the day before it while it checks and saves (PATTERN-003). No order is moved and no customer is written to: that is plan 17.
 - **Evidence:** backend/app/Http/Controllers/OwnerCalendarController.php; backend/app/Services/ChangeCalendar.php; backend/app/Services/Feasibility.php (`calendar`); backend/tests/Feature/OwnerCalendarApiTest.php; frontend/src/api.ts, frontend/src/pages/OwnerCalendar.tsx (plan 12)
 - **Source:** user (plan 12 approved 2026-12-27: the refusal, the year ahead, 62 days, the notice's limits) · confidence high
+- **Confirmed:** 2026-12-27
 
 ## Consumed
 

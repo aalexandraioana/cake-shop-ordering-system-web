@@ -50,6 +50,7 @@
 - **Why:** Two orders for the last unit must not both pass the check (T-03). Locking one row per day serialises only the writes for that day; a table lock or SERIALIZABLE would block or retry every other day too.
 - **Evidence:** backend/app/Services/PlaceOrder.php, backend/app/Services/ChangeCalendar.php, backend/tests/Feature/SimultaneousOrdersTest.php; D-009, D-034
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-27
 
 
 ## PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier

@@ -288,6 +288,7 @@
 - **Why:** The user (2026-12-10): "the ones placed last, each customer then gets the nearest possible date".
 - **Evidence:** user decisions 2026-12-10 and 2026-12-27 (plan 12); Q-020; DS-cake-owner-calendar; the refusal: backend/app/Services/ChangeCalendar.php, backend/tests/Feature/OwnerCalendarApiTest.php; the proposals: no code yet
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-27
 
 ## D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
 - **Status:** approved
