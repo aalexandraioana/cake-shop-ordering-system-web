@@ -295,4 +295,29 @@ class SimultaneousOrdersTest extends TestCase
         $this->assertCount(2, $placed, json_encode($results));
         $this->assertSame([$second, $first], [$early->fresh()->fulfilment_date->toDateString(), $late->fresh()->fulfilment_date->toDateString()]);
     }
+
+    public function test_closing_a_day_while_an_order_for_it_is_placed_only_one_succeeds(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        $date = $this->fulfilmentDate();
+        $production = date('Y-m-d', strtotime("{$date} -1 day"));
+        CalendarDay::query()->create(['date' => $production]);
+        $product = Product::factory()->create();
+        $customer = User::factory()->create();
+
+        // The order holds only its production day, the day before the one being closed: closing must wait there too.
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$production]);
+        $this->startScript('change-calendar.php', $date);
+        $this->start($customer->id, $product->id, $date);
+
+        [$placed, $refused, $results] = $this->releaseTogether();
+
+        $this->assertCount(1, $placed, json_encode($results));
+        $this->assertCount(1, $refused, json_encode($results));
+        $closed = CalendarDay::query()->where('date', $date)->where('is_closed', true)->exists();
+        $order = Order::query()->value('id');
+        $this->assertSame($closed ? ['refused' => 'closed', 'categories' => []] : ['refused' => 'has_orders', 'orders' => [$order]], $refused[0]);
+        $this->assertSame($closed ? 0 : 1, Order::query()->count());
+    }
 }
