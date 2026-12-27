@@ -358,6 +358,46 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     expect(within(screen.getByLabelText('Până la')).getAllByRole('option')).toHaveLength(2)
   })
 
+  it('a month that could not be asked for again is shown as it was loaded, and a range stays within it', async () => {
+    renderCalendar({ 'GET /api/calendar?month=2027-03': () => json(500, {}) })
+    await day('sâmbătă, 13 februarie')
+    await userEvent.click(button('Luna următoare'))
+    await pick('miercuri, 31 martie')
+
+    const options = within(screen.getByLabelText('Până la')).getAllByRole('option')
+    expect(options.at(-1)).toHaveTextContent('vineri, 30 aprilie')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('asks again for a month that was on its way while the calendar was saved', async () => {
+    const february = calendarBody()
+    let answer = (_: Response) => {}
+    const march = [() => new Promise<Response>((resolve) => (answer = resolve)), loads(calendarBody('2027-03'))]
+    renderCalendar({
+      'GET /api/calendar': loads({ ...february, days: february.days.slice(0, 28) }),
+      'GET /api/calendar?month=2027-03': () => march.shift()!(),
+      'PUT /api/calendar': saves(ownerDay('2027-02-17', { busy: true })),
+    })
+    await pick('miercuri, 17 februarie')
+    await userEvent.click(box(/^Zi aglomerată/))
+    await userEvent.click(button('Luna următoare'))
+    await userEvent.click(button('Salvează'))
+    await screen.findByText('Clienții văd acum calendarul așa.')
+    answer(json(200, calendarBody('2027-03')))
+
+    expect(await day('luni, 1 martie')).toBeInTheDocument()
+    expect(march).toHaveLength(0)
+  })
+
+  it('open since yesterday, it says to reload the page', async () => {
+    renderCalendar({ 'PUT /api/calendar': () => json(422, { message: 'invalid', errors: { 'days.0.date': ['invalid'] } }) })
+    await day('sâmbătă, 13 februarie')
+    await userEvent.click(box(/^Zi aglomerată/))
+    await userEvent.click(button('Salvează'))
+
+    expect(await within(effect()).findByRole('alert')).toHaveTextContent('Calendarul e deschis de ieri. Reîncarcă pagina și încearcă din nou.')
+  })
+
   it('shows that it is loading, and an error with a way to try again', async () => {
     const answers = [() => json(500, {}), loads()]
     renderCalendar({ 'GET /api/calendar': () => answers.shift()!() })

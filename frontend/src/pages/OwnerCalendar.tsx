@@ -99,6 +99,7 @@ export default function OwnerCalendar() {
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const [noticeEdit, setNoticeEdit] = useState<Partial<Notice>>({})
   const [saving, setSaving] = useState<Saving>('no')
+  // Changes when a save starts and when it ends.
   const saves = useRef(0)
   const panel = useRef<HTMLElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -111,8 +112,9 @@ export default function OwnerCalendar() {
     const before = saves.current
     ownerCalendar(month)
       .then(({ days, today, last_date, notice_days, busy_notice_days }) => {
-        // An answer from before a save would bring the old days back.
-        if (!live || saves.current !== before) return
+        if (!live) return
+        // Asked before a save ended, it may bring the old days back: ask again.
+        if (saves.current !== before) return setAttempt((a) => a + 1)
         setCalendar((c) => ({ today, last_date, notice_days, busy_notice_days, days: { ...c?.days, ...byDate(days) } }))
       })
       .catch(() => live && setLoadFailed(true))
@@ -197,11 +199,13 @@ export default function OwnerCalendar() {
     })
     try {
       const saved = await saveCalendar({ ...notice, days: sent })
+      saves.current += 1
       setCalendar((c) => c && { ...c, notice_days: saved.notice_days, busy_notice_days: saved.busy_notice_days, days: { ...c.days, ...byDate(saved.days) } })
       setEdits({})
       setNoticeEdit({})
       setSaving('saved')
     } catch (e) {
+      saves.current += 1
       const error = e instanceof ApiError ? e : null
       if (error?.status === 409) {
         // An order was placed meanwhile: with the days as they are now, the panel says which.
@@ -343,7 +347,7 @@ export default function OwnerCalendar() {
                 </label>
                 <select id="until" aria-describedby="until-hint" value={to} disabled={busy} onChange={(e) => setRange({ from, to: e.target.value })}>
                   {Array.from({ length: MAX_DAYS }, (_, i) => addDays(from, i))
-                    .filter((date) => date <= calendar.last_date)
+                    .filter((date) => date <= calendar.last_date && calendar.days[date])
                     .map((date) => (
                       <option key={date} value={date}>
                         {date === from ? t('owner_calendar.only_this_day') : formatDay(date, lang)}
