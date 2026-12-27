@@ -15,7 +15,7 @@ class RescheduleProposalConstraintTest extends TestCase
     private function propose(int $order, string $status = 'open'): void
     {
         DB::table('reschedule_proposals')->insert([
-            'order_id' => $order, 'proposed_date' => '2026-12-17', 'reason' => 'capacity', 'status' => $status,
+            'order_id' => $order, 'original_date' => '2026-12-15', 'proposed_date' => '2026-12-17', 'reason' => 'capacity', 'status' => $status,
         ]);
     }
 

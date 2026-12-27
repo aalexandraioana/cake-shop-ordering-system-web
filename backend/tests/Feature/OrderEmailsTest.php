@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\OrderEmail;
+use App\Models\CalendarDay;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -287,5 +288,95 @@ class OrderEmailsTest extends TestCase
     public function test_the_sender_is_named_after_the_shop(): void
     {
         $this->assertSame('Cofetăria Doi Frați', config('mail.from.name'));
+    }
+
+    // --- when the owner's calendar changes (plan 17) ---
+
+    /** My order for Thursday the 14th, moved to Wednesday the 13th, with its proposal. */
+    private function proposed(string $reason, array $over = []): Order
+    {
+        $order = Order::factory()->create($over + [
+            'user_id' => $this->me->id, 'status' => 'waiting_for_customer', 'fulfilment_date' => '2027-01-13', 'production_date' => '2027-01-12', 'estimate' => '200.00',
+        ]);
+        OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => $this->cake->id, 'weight_g' => 2000]);
+        $order->proposals()->forceCreate(['original_date' => self::DAY, 'proposed_date' => '2027-01-13', 'reason' => $reason, 'status' => 'open']);
+
+        return $order;
+    }
+
+    public function test_the_proposal_says_which_day_is_gone_which_is_proposed_and_until_when_to_answer(): void
+    {
+        $order = $this->proposed('no_delivery', ['fulfilment' => 'delivery', 'address' => 'Strada de probă 10, Cisnădie']);
+
+        $mail = new OrderEmail($order, 'proposal');
+
+        $mail->assertHasSubject("Comanda nr. {$order->id}: îți propunem altă zi");
+        $mail->assertSeeInOrderInHtml(['Îți propunem altă zi', 'Bună, Ana Pop! Joi, 14 ianuarie nu mai putem livra comanda ta. Ne pare rău! Îți propunem ziua de mai jos.',
+            'Ziua propusă', 'miercuri, 13 ianuarie, 12:00 – 15:00', 'Adresa', 'Strada de probă 10, Cisnădie', 'Tort de probă, 2,0 kg', '≈ 200,00 lei',
+            'Poți accepta ziua, alege alta sau anula comanda. Plătești la livrare.',
+            'Răspunde până luni, 11 ianuarie, inclusiv. Dacă nu primim un răspuns, comanda se anulează.', 'Răspunde la propunere'], false);
+        $mail->assertSeeInOrderInText(['Ziua propusă: miercuri, 13 ianuarie, 12:00 – 15:00', 'Răspunde până luni, 11 ianuarie, inclusiv.', '/comenzile-mele'], false);
+    }
+
+    public function test_a_day_the_shop_cannot_make_the_order_for_is_said_so(): void
+    {
+        foreach (['closed', 'capacity'] as $reason) {
+            (new OrderEmail($this->proposed($reason), 'proposal'))
+                ->assertSeeInOrderInHtml(['Pentru joi, 14 ianuarie nu mai putem pregăti comanda ta. Ne pare rău!', 'miercuri, 13 ianuarie, 10:00 – 18:00', 'Plătești la ridicare.'], false);
+        }
+    }
+
+    public function test_an_order_cancelled_without_an_answer_says_why(): void
+    {
+        $order = $this->proposed('closed');
+
+        $mail = new OrderEmail($order, 'no_answer');
+
+        $mail->assertHasSubject("Comanda nr. {$order->id} a fost anulată");
+        $mail->assertSeeInOrderInHtml(['Comanda e anulată', 'Nu am primit un răspuns la ziua propusă, așa că am anulat comanda. Nu ai nimic de plătit.',
+            'Ziua propusă', 'miercuri, 13 ianuarie, 10:00 – 18:00', 'Dacă încă o dorești, poți face oricând o comandă nouă.', 'Vezi catalogul'], false);
+        $mail->assertSeeInHtml(rtrim((string) config('app.url'), '/').'/catalog', false);
+        $mail->assertDontSeeInHtml('Total estimat', false);
+        $mail->assertDontSeeInHtml('cum ai cerut', false);
+        $mail->assertDontSeeInText('Total estimat', false);
+    }
+
+    public function test_a_delivery_that_becomes_a_pickup_says_where_and_until_when(): void
+    {
+        $order = Order::factory()->create(['user_id' => $this->me->id, 'status' => 'in_production', 'fulfilment_date' => '2027-01-07', 'production_date' => '2027-01-06']);
+        OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => $this->cake->id]);
+
+        $mail = new OrderEmail($order, 'pickup_instead');
+
+        $mail->assertHasSubject("Comanda nr. {$order->id} se ridică de la cofetărie");
+        $mail->assertSeeInOrderInHtml(['Comanda se ridică de la cofetărie',
+            'Joi, 7 ianuarie nu putem livra. Ne pare rău! Comanda ta e deja în lucru și te așteaptă la cofetărie în aceeași zi.',
+            'Ridicare', 'joi, 7 ianuarie, 10:00 – 18:00', 'De unde', 'Cofetăria Doi Frați', 'Plătești la ridicare. Prețul final', 'Vezi comanda'], false);
+        $mail->assertDontSeeInHtml('O poți modifica', false);
+    }
+
+    public function test_a_new_last_day_to_collect_says_which_day_is_closed(): void
+    {
+        CalendarDay::query()->create(['date' => '2027-01-07', 'is_closed' => true]);
+        $order = Order::factory()->create(['user_id' => $this->me->id, 'status' => 'ready_for_pickup', 'fulfilment_date' => '2027-01-06', 'production_date' => '2027-01-05']);
+        OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => $this->cake->id]);
+
+        $mail = new OrderEmail($order, 'new_pickup_day', '2027-01-07');
+
+        $mail->assertHasSubject("Comanda nr. {$order->id}: altă zi de ridicare");
+        $mail->assertSeeInOrderInHtml(['Altă zi de ridicare', 'Joi, 7 ianuarie cofetăria e închisă. Dacă nu ajungi azi, comanda ta te așteaptă și vineri.',
+            'Ridicare', 'azi, miercuri, 6 ianuarie, până la 18:00, sau vineri, 8 ianuarie, până la 18:00', 'Plătești la ridicare.', 'Vezi comanda'], false);
+    }
+
+    public function test_yesterdays_order_is_not_told_it_can_be_collected_on_a_day_that_is_closed(): void
+    {
+        CalendarDay::query()->create(['date' => '2027-01-06', 'is_closed' => true]);
+        $order = Order::factory()->create(['user_id' => $this->me->id, 'status' => 'ready_for_pickup', 'fulfilment_date' => '2027-01-05', 'production_date' => '2027-01-04']);
+        OrderItem::factory()->create(['order_id' => $order->id, 'product_id' => $this->cake->id]);
+
+        $mail = new OrderEmail($order, 'new_pickup_day', '2027-01-06');
+
+        $mail->assertSeeInOrderInHtml(['Miercuri, 6 ianuarie cofetăria e închisă. Comanda ta te așteaptă joi.', 'joi, 7 ianuarie, până la 18:00'], false);
+        $mail->assertDontSeeInHtml('azi', false);
     }
 }

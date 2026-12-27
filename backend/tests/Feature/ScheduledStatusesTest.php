@@ -115,8 +115,7 @@ class ScheduledStatusesTest extends TestCase
             'picked up already' => ['2027-01-06', ['status' => 'picked_up']],
             'cancelled, made today' => ['2027-01-07', ['status' => 'cancelled']],
             'cancelled, picked up today' => ['2027-01-06', ['status' => 'cancelled']],
-            'waiting for the customer, made today' => ['2027-01-07', ['status' => 'waiting_for_customer']],
-            'waiting for the customer, picked up today' => ['2027-01-06', ['status' => 'waiting_for_customer']],
+            'waiting for the customer, made tomorrow' => ['2027-01-08', ['status' => 'waiting_for_customer']],
             'a pickup of yesterday' => ['2027-01-05', []],
         ];
     }
