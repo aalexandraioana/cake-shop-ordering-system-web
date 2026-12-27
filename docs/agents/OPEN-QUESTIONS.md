@@ -13,7 +13,7 @@
 - Q-007 · Which delivery zones (polygons), fees, delivery windows and per-window delivery limits does the shop use? Is pickup offered? · _answered_
 - Q-016 · Who delivers today, and who would use the courier and confectioner screens? · _answered_
 - Q-019 · What happens after the courier reports a problem (the customer doesn't answer)? · _answered_
-- Q-023 · When the person who delivers is ill, what happens to that day's deliveries?
+- Q-023 · When the person who delivers is ill, what happens to that day's deliveries? · _answered_
 - Q-024 · Which territory is each delivery zone: the administrative unit, or only the built-up town? · _answered_
 - Q-025 · Is an address exactly on a zone's outer boundary inside or outside the zone? · _answered_
 - Q-026 · Sibiu's administrative unit has a separate part in the mountains, most likely Păltiniș. Is it a free delivery zone? · _answered_

@@ -32,10 +32,12 @@
 - **Recorded as:** D-017
 
 ## Q-023 · When the person who delivers is ill, what happens to that day's deliveries?
-- **Status:** open
+- **Status:** answered 2026-12-27
 - **Blocks:** the twist's "un curier se îmbolnăvește" case: which orders stay feasible, the reschedule proposals, the owner calendar
 - **Who answers:** the shop owner
 - **Context:** the brief asks the app to recalculate and propose reschedules when a courier is ill. The shop has no courier of its own: "Cineva de la cofetărie" delivers (INTERVIEW.md Q28). Not known: whether someone else delivers that day, the deliveries become pickups at the shop, or the orders move to another day (Q-020: the owner sends the proposals, the customer accepts).
+- **Answer (the user, 2026-12-27):** "pickup": the owner marks the day without deliveries. The deliveries already being made (today's and tomorrow's) become pickups at the shop the same day, with an email; the later ones get a reschedule proposal (Q-020). If someone else delivers, nothing changes in the app.
+- **Recorded as:** D-024, D-013
 
 ## Q-024 · Which territory is each delivery zone: the administrative unit, or only the built-up town?
 - **Status:** answered 2026-12-13

@@ -7,7 +7,9 @@
 <!--
   Mock of the customer emails (plan 10, D-013, D-023, D-030), drafted 2026-12-22.
   ?state= confirmed (a delivery) · pickup · pieces-only · changed · cancelled · verify (plan 10b, approved 2026-12-22)
-  · on-the-way and unfulfilled (plan 16, D-013, D-017, approved 2026-12-22).
+  · on-the-way and unfulfilled (plan 16, D-013, D-017, approved 2026-12-22)
+  · proposal, no-answer, pickup-instead, new-pickup-day (plan 17, D-013, D-020, D-024, Q-023, drafted 2026-12-27). An accepted proposal gets the
+  "confirmed" email, with the new day.
   An email is not a page: many clients ignore dark mode, web fonts and <style>, so the email
   itself is a 600 px table with inline styles, fixed light colours from the tokens
   The options line under a product uses the text colour: muted on the vernil panel is under 4.5:1 (review of PR #43).
@@ -201,6 +203,51 @@
     $('where').textContent = 'Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie'
     $('phone-row').remove()
     $('note').textContent = 'Plătești la ridicare. Dacă nu o ridici azi, comanda se încheie.'
+    $('until').remove()
+    $('action').textContent = 'Vezi comanda'
+  }
+  if (state === 'proposal') {
+    // Plan 17: the day is no longer possible and the owner proposes another; answered from "Comenzile mele".
+    $('subject').textContent = 'Comanda nr. 128: îți propunem altă zi'
+    $('title').textContent = 'Îți propunem altă zi'
+    $('lead').textContent = 'Bună, Ana! Joi, 24 decembrie nu mai putem livra comanda ta. Ne pare rău! Îți propunem ziua de mai jos.'
+    $('when-label').textContent = 'Ziua propusă'
+    $('when').textContent = 'miercuri, 23 decembrie, 12:00 – 15:00'
+    $('note').textContent = 'Poți accepta ziua, alege alta sau anula comanda. Plătești la livrare.'
+    $('until').textContent = 'Răspunde până luni, 21 decembrie, inclusiv. Dacă nu primim un răspuns, comanda se anulează.'
+    $('until').style.color = '#2A3329'
+    $('action').textContent = 'Răspunde la propunere'
+  }
+  if (state === 'no-answer') {
+    // Plan 17: no answer by midnight before the new production day.
+    $('subject').textContent = 'Comanda nr. 128 a fost anulată'
+    $('title').textContent = 'Comanda e anulată'
+    $('lead').textContent = 'Bună, Ana! Nu am primit un răspuns la ziua propusă, așa că am anulat comanda. Nu ai nimic de plătit.'
+    $('when-label').textContent = 'Ziua propusă'
+    $('when').textContent = 'miercuri, 23 decembrie, 12:00 – 15:00'
+    $('where-row').remove(); $('phone-row').remove(); $('total-row').remove(); $('until').remove()
+    $('note').textContent = 'Dacă încă o dorești, poți face oricând o comandă nouă.'
+    $('action').textContent = 'Vezi catalogul'
+    $('action').href = 'https://cake-shop-ordering.swedencentral.cloudapp.azure.com/catalog'
+  }
+  if (state === 'pickup-instead') {
+    // Plan 17 (Q-023): nobody can deliver and the order is already being made.
+    $('subject').textContent = 'Comanda nr. 128 se ridică de la cofetărie'
+    $('title').textContent = 'Comanda se ridică de la cofetărie'
+    $('lead').textContent = 'Bună, Ana! Joi, 24 decembrie nu putem livra. Ne pare rău! Comanda ta e deja în lucru și te așteaptă la cofetărie în aceeași zi.'
+    pickup()
+    $('note').textContent = 'Plătești la ridicare. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.'
+    $('until').remove()
+    $('action').textContent = 'Vezi comanda'
+  }
+  if (state === 'new-pickup-day') {
+    // Plan 17: the owner closed the last day this order could be collected (D-020).
+    $('subject').textContent = 'Comanda nr. 128: altă zi de ridicare'
+    $('title').textContent = 'Altă zi de ridicare'
+    $('lead').textContent = 'Bună, Ana! Marți, 15 decembrie cofetăria e închisă. Dacă nu ajungi azi, comanda ta te așteaptă și miercuri.'
+    pickup()
+    $('when').textContent = 'azi, duminică, 13 decembrie, până la 14:00, sau miercuri, 16 decembrie, până la 18:00'
+    $('note').textContent = 'Plătești la ridicare. Prețul final se stabilește după greutatea reală a tortului și poate varia ușor.'
     $('until').remove()
     $('action').textContent = 'Vezi comanda'
   }

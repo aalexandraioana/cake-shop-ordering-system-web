@@ -57,6 +57,11 @@
   .list dd { margin: 0; overflow-wrap: anywhere; }
   .list dd.total { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6); padding: var(--space-4) 3px 3px; border-top: var(--rule) solid var(--color-hairline); }
+  /* plan 17: the day proposed instead of the one that is no longer possible */
+  .offer { display: grid; gap: var(--space-1); padding: var(--space-4); border: var(--rule) solid var(--color-gold-strong); }
+  .offer .new { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
+  .order.moved h3, .order.moved .how { text-decoration: line-through; text-decoration-thickness: 1px; }
+  @media (max-width: 599px) { .order.moved .acts .btn { flex: 1 1 100%; } }
   .until { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
   .acts .until { flex-basis: 100%; }
   .linkish { min-height: var(--hit-target); border: 0; padding: 0; background: none; cursor: pointer; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
@@ -120,7 +125,9 @@
      Changing and cancelling: until midnight before the production day (D-008, D-020; the user, 2026-12-21), so an order for Thursday, made on
      Wednesday, through Tuesday. Cancelling asks once, wants no reason and cannot be undone (the user, 2026-12-21). Statuses: D-020.
      "Modifică" opens the order in the checkout (DS-cake-checkout ?state=edit); it is built in part 11b, so until then the sentence says
-     only "O poți anula până…". A reschedule proposal is answered here in plan 17, which draws it.
+     only "O poți anula până…".
+     Plan 17 (approved 2026-12-27): a reschedule proposal is answered here (D-018, Q-020): accepted, another day in the checkout, or cancelled, until
+     midnight before the new production day; without an answer the order is cancelled. Made for Friday 11 on Thursday 10, so through Wednesday 9.
      EXAMPLE DATA: numbers, names, products, address and phone are placeholders; prices are "—" (Q-017). Today is Monday 7 December 2026. -->
 <main class="wrap">
   <section class="hero">
@@ -181,11 +188,45 @@
         <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
         <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
       </li>
-      <li class="order bad">
+    </ul>
+    <!-- Plan 17: the day is no longer possible and another one is proposed; the reason decides the first sentence. -->
+    <ul class="orders" id="proposal" hidden>
+      <li class="order bad moved" id="o134">
         <div class="top"><div><h3>joi, 10 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 134</span></div>
-        <p class="status"><strong>Așteaptă răspunsul tău</strong>Ziua aleasă nu mai e posibilă; ți-am propus alta.</p>
-        <ul class="what" aria-label="Produsele"><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul>
-        <dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+        <p class="status"><strong>Așteaptă răspunsul tău</strong>În această zi nu mai putem livra. Îți propunem altă zi.</p>
+        <div class="offer"><span class="label">Ziua propusă</span><p class="new">vineri, 11 decembrie, 12:00 – 15:00</p><p class="until">Răspunde până miercuri, 9 decembrie, inclusiv. Fără răspuns, comanda se anulează.</p></div>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!”</span></li></ul>
+        <dl><dt class="label">Adresa</dt><dd>Str. Cetatii 10, Cisnadie</dd><dt class="label">Telefon</dt><dd>0722 000 000</dd><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+        <p class="field-error" role="alert" data-error hidden></p>
+        <div class="acts">
+          <button class="btn btn-primary" type="button" data-accept aria-label="Accept ziua propusă pentru comanda 134">Accept ziua propusă</button>
+          <a class="btn btn-outline" href="DS-cake-checkout.html?state=edit" aria-label="Altă zi sau ridicare, comanda 134">Altă zi sau ridicare</a>
+          <button class="linkish label" type="button" data-cancel aria-label="Anulează comanda 134">Anulează comanda</button>
+        </div>
+      </li>
+    </ul>
+    <ul class="orders" id="proposal-closed" hidden>
+      <li class="order bad moved" id="o134b">
+        <div class="top"><div><h3>joi, 10 decembrie</h3><p class="how">Livrare, 12:00 – 15:00</p></div><span class="no label">Nr. 134</span></div>
+        <p class="status"><strong>Așteaptă răspunsul tău</strong>Pentru această zi nu mai putem pregăti comanda. Îți propunem altă zi.</p>
+        <div class="offer"><span class="label">Ziua propusă</span><p class="new">miercuri, 9 decembrie, 12:00 – 15:00</p><p class="until">Răspunde până azi, la miezul nopții. Fără răspuns, comanda se anulează.</p></div>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!”</span></li></ul>
+        <dl><dt class="label">Adresa</dt><dd>Str. Cetatii 10, Cisnadie</dd><dt class="label">Telefon</dt><dd>0722 000 000</dd><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
+        <p class="field-error" role="alert" data-error hidden></p>
+        <div class="acts">
+          <button class="btn btn-primary" type="button" data-accept aria-label="Accept ziua propusă pentru comanda 134">Accept ziua propusă</button>
+          <a class="btn btn-outline" href="DS-cake-checkout.html?state=edit" aria-label="Altă zi, comanda 134">Altă zi</a>
+          <button class="linkish label" type="button" data-cancel aria-label="Anulează comanda 134">Anulează comanda</button>
+        </div>
+      </li>
+    </ul>
+    <!-- Plan 17: the courier is ill and the order is already being made (Q-023): it is picked up the same day, nothing to answer. -->
+    <ul class="orders" id="pickup-instead" hidden>
+      <li class="order bad">
+        <div class="top"><div><h3>marți, 8 decembrie</h3><p class="how">Ridicare, 10:00 – 18:00</p></div><span class="no label">Nr. 134</span></div>
+        <p class="status"><strong>De ridicat</strong>În această zi nu putem livra. Comanda ta te așteaptă la cofetărie.</p>
+        <ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!”</span></li></ul>
+        <dl><dt class="label">De unde</dt><dd>Cofetăria Doi Frați, Strada Octav Doicescu nr. 2, Cisnădie</dd><dt class="label">Telefon</dt><dd>0722 000 000</dd><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl>
       </li>
     </ul>
     <!-- Plan 14: an order ready for pickup can still be collected on the next day the shop is open. -->
@@ -210,6 +251,10 @@
       <li class="past" id="p128" tabindex="-1" hidden>
         <details><summary><span class="d">joi, 10 decembrie</span><span class="st">Anulată</span><span class="no label">Nr. 128</span></summary>
           <div class="in"><p class="how">Livrare, 12:00 – 15:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!” · figurine sau design special · cu fotografie</span></li><li><span class="name">Nume ecler, 2 cutii</span><span class="sum">— lei</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
+      </li>
+      <li class="past" id="p134" hidden>
+        <details><summary><span class="d">vineri, 11 decembrie</span><span class="st">Anulată</span><span class="no label">Nr. 134</span></summary>
+          <div class="in"><p class="until">Nu am primit un răspuns la ziua propusă, așa că am anulat comanda. Nu ai nimic de plătit.</p><p class="how">Livrare, 12:00 – 15:00</p><ul class="what" aria-label="Produsele"><li><span class="name">Nume tort, 2,0 kg</span><span class="sum">— lei</span><span class="opts">mesaj: „La mulți ani, Ana!”</span></li></ul><dl><dt class="label">Total estimat</dt><dd class="total">≈ — lei</dd></dl></div></details>
       </li>
       <li class="past" id="p118" hidden>
         <details><summary><span class="d">sâmbătă, 5 decembrie</span><span class="st">Neridicată</span><span class="no label">Nr. 118</span></summary>
@@ -253,6 +298,14 @@
     <option value="pieces-only">O comandă doar cu produse la bucată (20c)</option>
     <option value="open">Încheiată, deschisă</option>
     <option value="statuses">Celelalte stări ale comenzii</option>
+    <option value="proposal">Altă zi propusă, nu se livrează (17)</option>
+    <option value="proposal-closed">Altă zi propusă, răspuns până azi (17)</option>
+    <option value="accepting">Se acceptă (17)</option>
+    <option value="accept-error">Nu s-a acceptat (17)</option>
+    <option value="accept-late">Prea târziu ca să accepte (17)</option>
+    <option value="accepted">Acceptată (17)</option>
+    <option value="no-answer">Fără răspuns, anulată (17)</option>
+    <option value="pickup-instead">Ridicare în loc de livrare (17)</option>
     <option value="second-day">Gata de ridicare, a doua zi (14)</option>
     <option value="second-day-closed">Gata de ridicare, a doua zi e închis (14)</option>
     <option value="not-collected">Neridicată (14)</option>
@@ -283,6 +336,15 @@
       const total = document.querySelector('#o127 dd.total'); total.previousElementSibling.textContent = 'Total'; total.textContent = '113,40 lei'; },
     open() { document.querySelectorAll('.past details')[1].open = true; },
     statuses() { hide('upcoming', 'done'); show('statuses'); },
+    proposal() { hide('upcoming', 'done'); show('proposal'); },
+    'proposal-closed'() { hide('upcoming', 'done'); show('proposal-closed'); },
+    accepting() { hide('upcoming', 'done'); show('proposal'); const b = document.querySelector('#o134 [data-accept]'); b.textContent = 'Se trimite…'; document.querySelectorAll('#o134 button').forEach(e => e.disabled = true); },
+    'accept-error'() { hide('upcoming', 'done'); show('proposal'); const e = document.querySelector('#o134 [data-error]'); e.hidden = false; e.innerHTML = '<strong>Nu am primit răspuns</strong>S-ar putea ca acceptarea să fi reușit. Verifică internetul și apasă din nou: nu se întâmplă nimic în plus.'; },
+    'accept-late'() { hide('upcoming'); show('notice', 'p134'); $('notice').innerHTML = '<strong>Nu se mai poate accepta</strong>Termenul pentru comanda nr. 134 a trecut între timp. O vezi la „Încheiate”.'; hide('next'); },
+    accepted() { hide('done'); show('notice'); $('notice').innerHTML = '<strong>Comanda nr. 134 e confirmată</strong>O pregătim pentru vineri, 11 decembrie. Ți-am trimis și un email.'; hide('o127');
+      const o = $('o128'); o.querySelector('h3').textContent = 'vineri, 11 decembrie'; o.querySelector('.no').textContent = 'Nr. 134'; o.querySelector('.until').textContent = 'O poți modifica sau anula până miercuri, 9 decembrie, inclusiv.'; },
+    'no-answer'() { hide('next'); show('p134'); $('p134').querySelector('details').open = true; },
+    'pickup-instead'() { hide('upcoming', 'done'); show('pickup-instead'); },
     'second-day'() { hide('upcoming', 'done'); show('second-day'); },
     'second-day-closed'() { hide('upcoming', 'done'); show('second-day-closed'); },
     'not-collected'() { show('p118'); $('p118').querySelector('details').open = true; },
