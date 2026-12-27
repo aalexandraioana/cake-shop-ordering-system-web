@@ -290,6 +290,29 @@ class OwnerCalendarApiTest extends TestCase
         $this->assertNull($this->refusal('2027-01-14', Fulfilment::Delivery));
     }
 
+    /** A calendar opened before another save must not undo it (review of PR #49). */
+    public function test_what_is_not_sent_stays_as_it_is(): void
+    {
+        CalendarDay::query()->create(['date' => '2027-01-13', 'is_busy' => true, 'is_closed' => true, 'is_no_delivery' => true]);
+        ShopSetting::query()->sole()->update(['notice_days' => 3, 'busy_notice_days' => 7]);
+        $this->as(Role::Owner);
+
+        $this->putJson('/api/calendar', ['days' => [['date' => '2027-01-13', 'capacity' => ['cake' => 30]]]])->assertOk()
+            ->assertJson(['notice_days' => 3, 'busy_notice_days' => 7, 'days' => [['date' => '2027-01-13', 'busy' => true, 'closed' => true, 'no_delivery' => true]]])
+            ->assertJsonPath('days.0.capacity.0.capacity', 30);
+        $this->putJson('/api/calendar', ['busy_notice_days' => 5, 'days' => [['date' => '2027-01-13', 'closed' => false]]])->assertOk()
+            ->assertJson(['notice_days' => 3, 'busy_notice_days' => 5, 'days' => [['busy' => true, 'closed' => false, 'no_delivery' => true]]]);
+    }
+
+    public function test_a_mark_that_is_not_sent_is_not_refused_for_its_orders(): void
+    {
+        $this->order('2027-01-09', $this->delivery());
+        CalendarDay::query()->create(['date' => '2027-01-09', 'is_closed' => true]);
+        $this->as(Role::Owner);
+
+        $this->putJson('/api/calendar', ['days' => [['date' => '2027-01-09', 'busy' => true]]])->assertOk()->assertJsonPath('days.0.closed', true);
+    }
+
     public function test_a_day_with_orders_cannot_be_closed_and_nothing_else_is_saved(): void
     {
         $delivery = $this->order('2027-01-09', $this->delivery());

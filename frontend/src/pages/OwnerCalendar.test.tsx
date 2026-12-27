@@ -95,7 +95,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     await userEvent.click(button('Salvează'))
 
     expect(puts(fetchMock)).toEqual([
-      { notice_days: 2, busy_notice_days: 4, days: [{ date: SAT, busy: false, closed: false, no_delivery: false, capacity: { cake: 25, bucata: 325 } }] },
+      { days: [{ date: SAT, capacity: { cake: 25, bucata: 325 } }] },
     ])
     // The save button is gone, so the focus goes to what replaced it.
     const done = await screen.findByText('Clienții văd acum calendarul așa.')
@@ -143,7 +143,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     // Sunday 14 was busy already.
     expect(effect()).toHaveTextContent('Comenzile noi pentru 12 – 13 februarie, 16 februarie cer 4 zile de avans.')
     await userEvent.click(button('Salvează'))
-    expect(puts(fetchMock)[0].days).toEqual(['2027-02-12', SAT, '2027-02-16'].map((date) => ({ date, busy: true, closed: false, no_delivery: false })))
+    expect(puts(fetchMock)[0].days).toEqual(['2027-02-12', SAT, '2027-02-16'].map((date) => ({ date, busy: true })))
   })
 
   it('closes a holiday that goes into the next month', async () => {
@@ -191,6 +191,90 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     expect(screen.queryByRole('group', { name: 'Capacitate, torturi' })).not.toBeInTheDocument()
   })
 
+  it('a Monday that is closed only stops the production', async () => {
+    renderCalendar()
+    await pick('luni, 15 februarie')
+    await userEvent.click(box(/^Închis/))
+    expect(effect()).toHaveTextContent('15 februarie: închis, nu se produce. Nu se mai poate comanda nici pentru marți, 16 februarie: s-ar face în ziua închisă.')
+  })
+
+  it('says when a day opened again still cannot be ordered for', async () => {
+    const holiday = Object.fromEntries(['2027-02-17', '2027-02-18', '2027-02-19', '2027-02-20'].map((d) => [d, { closed: true }]))
+    renderCalendar({ 'GET /api/calendar': loads(calendarBody('2027-02', holiday)) })
+    await pick('vineri, 19 februarie')
+    await until('sâmbătă, 20 februarie')
+    await userEvent.click(box(/^Închis/))
+
+    expect(effect()).toHaveTextContent('19 – 20 februarie: deschis din nou. Pentru vineri, 19 februarie tot nu se poate comanda: s-ar face joi, 18 februarie, când e închis. Comenzile')
+  })
+
+  it('promises no free places for a day customers cannot order for', async () => {
+    renderCalendar({ 'GET /api/calendar': loads(calendarBody('2027-02', { '2027-02-18': { closed: true } })) })
+    // Tomorrow is inside the 2 days of notice.
+    await pick('marți, 9 februarie')
+    await step('Capacitate, torturi', 'Mai mult')
+    expect(effect()).toHaveTextContent('Capacitatea se schimbă, dar pentru miercuri, 10 februarie nu se poate comanda.')
+    expect(effect()).not.toHaveTextContent('Locuri libere')
+    await userEvent.click(button('Renunță la modificări'))
+
+    // Made on a closed day, or due on one.
+    for (const [made, due] of [['miercuri, 17 februarie', 'joi, 18 februarie'], ['joi, 18 februarie', 'vineri, 19 februarie']]) {
+      await pick(made)
+      await step('Capacitate, torturi', 'Mai mult')
+      expect(effect()).toHaveTextContent(`Capacitatea se schimbă, dar pentru ${due} nu se poate comanda.`)
+      await userEvent.click(button('Renunță la modificări'))
+    }
+
+    // The longer notice counts for a busy day: 12 February is 3 days ahead.
+    await pick('vineri, 12 februarie')
+    await userEvent.click(box(/^Zi aglomerată/))
+    await pick('joi, 11 februarie')
+    await step('Capacitate, torturi', 'Mai mult')
+    expect(effect()).toHaveTextContent('Capacitatea se schimbă, dar pentru vineri, 12 februarie nu se poate comanda.')
+  })
+
+  it('a closed day says nothing about its other marks', async () => {
+    renderCalendar({ 'GET /api/calendar': loads(calendarBody('2027-02', { '2027-02-24': { closed: true } })) })
+    await pick('miercuri, 17 februarie')
+    await userEvent.click(box(/^Zi aglomerată/))
+    await userEvent.click(box(/^Fără livrări/))
+    await userEvent.click(box(/^Închis/))
+    expect(effect()).not.toHaveTextContent('ridicarea')
+    expect(effect()).not.toHaveTextContent('de avans')
+    expect(effect()).toHaveTextContent('17 februarie: închis, clienții nu mai pot alege această zi.')
+    await userEvent.click(button('Renunță la modificări'))
+
+    await pick('miercuri, 24 februarie')
+    await userEvent.click(box(/^Fără livrări/))
+    expect(effect()).toHaveTextContent('24 februarie: închis, așa că pentru clienți nu se schimbă nimic.')
+    expect(button('Salvează')).toBeEnabled()
+  })
+
+  it('a range with only some days marked says so, and one click marks them all', async () => {
+    renderCalendar({ 'GET /api/calendar': loads(calendarBody('2027-02', { '2027-02-18': { closed: true } })) })
+    await pick('miercuri, 17 februarie')
+    expect(box(/^Închis/)).not.toBePartiallyChecked()
+    await until('vineri, 19 februarie')
+    expect(box(/^Închis/)).toBePartiallyChecked()
+    expect(box(/^Zi aglomerată/)).not.toBePartiallyChecked()
+
+    await userEvent.click(box(/^Închis/))
+    expect(box(/^Închis/)).toBeChecked()
+    expect(box(/^Închis/)).not.toBePartiallyChecked()
+  })
+
+  it('closing one day and stopping the deliveries of another are refused in two sentences', async () => {
+    renderCalendar({ 'GET /api/calendar': loads(calendarBody('2027-02', { '2027-02-17': { pickups: [1300] }, '2027-02-23': { deliveries: [1301, 1302] } })) })
+    await pick('miercuri, 17 februarie')
+    await userEvent.click(box(/^Închis/))
+    await pick('marți, 23 februarie')
+    await userEvent.click(box(/^Fără livrări/))
+
+    const alert = within(effect()).getByRole('alert')
+    expect(alert).toHaveTextContent('O comandă deja plasată are nevoie de această zi, așa că nu o poți închide.')
+    expect(alert).toHaveTextContent('2 comenzi deja plasate au nevoie de livrare în această zi, așa că nu poți opri livrările.')
+  })
+
   it('says at once which orders keep a day from being closed, and cannot save', async () => {
     renderCalendar()
     await pick('sâmbătă, 13 februarie')
@@ -198,7 +282,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
 
     const alert = within(effect()).getByRole('alert')
     expect(alert).toHaveTextContent('Nu se poate salva')
-    expect(alert).toHaveTextContent('9 comenzi sunt deja făcute pentru această zi, așa că nu o poți închide.')
+    expect(alert).toHaveTextContent('9 comenzi deja plasate au nevoie de această zi, așa că nu o poți închide.')
     expect(alert).toHaveTextContent('De livrat sau de ridicat sâmbătă, 13 februarienr. 1158, 1159, 1160')
     expect(alert).toHaveTextContent('Pregătite sâmbătă, 13 februarie, pentru duminică, 14 februarienr. 1203, 1205, 1207, 1209, 1211, 1214')
     expect(button('Salvează')).toBeDisabled()
@@ -206,7 +290,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     // With Sunday closed too, its orders are named once.
     await until('duminică, 14 februarie')
     await userEvent.click(box(/^Închis/))
-    expect(alert).toHaveTextContent('9 comenzi sunt deja făcute pentru aceste zile, așa că nu le poți închide.')
+    expect(alert).toHaveTextContent('9 comenzi deja plasate au nevoie de aceste zile, așa că nu le poți închide.')
     expect(alert).toHaveTextContent('De livrat sau de ridicat duminică, 14 februarienr. 1203, 1205, 1207, 1209, 1211, 1214')
     expect(alert).not.toHaveTextContent('Pregătite')
   })
@@ -215,7 +299,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     renderCalendar({ 'GET /api/calendar': loads(calendarBody('2027-02', { '2027-02-17': { deliveries: [1300], pickups: [1301] }, '2027-02-18': { pickups: [1302] } })) })
     await pick('miercuri, 17 februarie')
     await userEvent.click(box(/^Fără livrări/))
-    expect(within(effect()).getByRole('alert')).toHaveTextContent('O comandă e deja făcută pentru această zi, așa că nu poți opri livrările.De livrat miercuri, 17 februarienr. 1300')
+    expect(within(effect()).getByRole('alert')).toHaveTextContent('O comandă deja plasată are nevoie de livrare în această zi, așa că nu poți opri livrările.De livrat miercuri, 17 februarienr. 1300')
     await userEvent.click(box(/^Fără livrări/))
     expect(within(effect()).queryByRole('alert')).not.toBeInTheDocument()
 
@@ -231,7 +315,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     await userEvent.click(box(/^Închis/))
     await userEvent.click(button('Salvează'))
 
-    expect(await within(effect()).findByRole('alert')).toHaveTextContent('O comandă e deja făcută pentru această zi, așa că nu o poți închide.De livrat sau de ridicat miercuri, 17 februarienr. 1400')
+    expect(await within(effect()).findByRole('alert')).toHaveTextContent('O comandă deja plasată are nevoie de această zi, așa că nu o poți închide.De livrat sau de ridicat miercuri, 17 februarienr. 1400')
     expect(box(/^Închis/)).toBeChecked()
     expect(button('Salvează')).toBeDisabled()
   })
@@ -389,6 +473,21 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     expect(march).toHaveLength(0)
   })
 
+  it.each([
+    [419, 'Sesiunea a expirat.'],
+    [401, 'Nu mai ești autentificat.'],
+  ])('a session that ended (%i) does not promise that the changes are kept', async (status, text) => {
+    renderCalendar({ 'PUT /api/calendar': () => json(status, {}) })
+    await day('sâmbătă, 13 februarie')
+    await userEvent.click(box(/^Zi aglomerată/))
+    await userEvent.click(button('Salvează'))
+
+    const alert = await within(effect()).findByRole('alert')
+    expect(alert).toHaveTextContent(text)
+    expect(alert).toHaveTextContent('Modificările nesalvate se pierd la reîncărcare.')
+    expect(alert).not.toHaveTextContent('încă aici')
+  })
+
   it('open since yesterday, it says to reload the page', async () => {
     renderCalendar({ 'PUT /api/calendar': () => json(422, { message: 'invalid', errors: { 'days.0.date': ['invalid'] } }) })
     await day('sâmbătă, 13 februarie')
@@ -412,6 +511,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
   })
 
   it('works from the keyboard', async () => {
+    vi.stubGlobal('innerWidth', 1440)
     renderCalendar()
     const wednesday = await day('miercuri, 17 februarie')
     wednesday.focus()
@@ -430,9 +530,11 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     vi.stubGlobal('innerWidth', 390)
     await pick('miercuri, 17 februarie')
     expect(scroll).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('heading', { level: 2, name: 'miercuri, 17 februarie' })).toHaveFocus()
     vi.stubGlobal('innerWidth', 1440)
     await pick('joi, 18 februarie')
     expect(scroll).toHaveBeenCalledTimes(1)
+    expect(await day('joi, 18 februarie')).toHaveFocus()
     scroll.mockRestore()
   })
 
@@ -444,6 +546,6 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /^Closed/ }))
 
     expect(screen.getByRole('heading', { level: 2, name: 'Saturday 13 February' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('9 orders are already placed for this day, so you cannot close it.'))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('9 orders already placed need this day, so you cannot close it.'))
   })
 })

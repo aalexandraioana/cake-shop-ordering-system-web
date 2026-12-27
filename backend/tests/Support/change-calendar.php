@@ -23,5 +23,5 @@ if (DB::connection()->getDatabaseName() !== 'app_test') {
 
 [, $date] = $argv;
 
-$refused = app(ChangeCalendar::class)->change(2, 4, [['date' => $date, 'busy' => false, 'closed' => true, 'no_delivery' => false]]);
+$refused = app(ChangeCalendar::class)->change([], [['date' => $date, 'closed' => true]]);
 echo json_encode($refused === [] ? ['placed' => $date] : ['refused' => 'has_orders', 'orders' => $refused[0]['pickups']]), "\n";
