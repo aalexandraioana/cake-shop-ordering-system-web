@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ApiError, cancelOrder, myOrders, type MyOrder } from '../api'
+import { acceptProposal, ApiError, cancelOrder, myOrders, type MyOrder } from '../api'
 import { useBasket } from '../basket'
-import { formatDay } from '../dates'
+import { formatDay, romanianToday } from '../dates'
 import { useT } from '../i18n'
 import type { MessageKey } from '../i18n/ro'
 import { boxesKey, formatKg, formatLei, piecesKey } from '../money'
 import { BASKET_PATH, CHANGE_PARAM } from '../routes'
 import './Page.css'
 import './MyOrders.css'
+
+/** What just happened to an order, said above the list. */
+type Notice = { title: MessageKey; text: MessageKey; order: MyOrder }
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ok'; orders: MyOrder[] }
 
@@ -24,14 +27,15 @@ const STATUS_TEXT: Partial<Record<MyOrder['status'], MessageKey>> = {
 
 // Screen DS-cake-my-orders, built from its approved mock (docs/design/mocks/DS-cake-my-orders.html): the customer's own
 // orders (D-018, C-007), each changed (in the checkout) or cancelled until midnight before its production day (D-008).
+// One that no longer fits its day waits for the customer to accept another, until the same midnight (D-020, D-024).
 export default function MyOrders() {
-  const { t } = useT()
+  const { t, lang } = useT()
   const { editing, stopEditing } = useBasket()
   const [load, setLoad] = useState<Load>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [asking, setAsking] = useState<MyOrder | null>(null)
-  const [cancelled, setCancelled] = useState<number | null>(null)
-  const notice = useRef<HTMLParagraphElement>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const noticeText = useRef<HTMLParagraphElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
 
   // Come here by giving up changes: the button pressed is gone.
@@ -50,18 +54,29 @@ export default function MyOrders() {
     }
   }, [attempt])
 
-  // The cancelled order's button is gone, so the focus goes to what happened.
+  // The button that was pressed is gone, so the focus goes to what happened.
   useEffect(() => {
-    if (cancelled !== null) notice.current?.focus()
-  }, [cancelled])
+    if (notice) noticeText.current?.focus()
+  }, [notice])
 
   function done(order: MyOrder) {
     // First among the finished ones, where they look for it now; by date after the next load.
     setLoad((l) => (l.status === 'ok' ? { status: 'ok', orders: [order, ...l.orders.filter((o) => o.id !== order.id)] } : l))
     // Changes begun and not saved are for an order that is no more.
     if (editing?.id === order.id) stopEditing()
-    setCancelled(order.id)
+    setNotice({ title: 'orders.cancelled_title', text: 'orders.cancelled_text', order })
     setAsking(null)
+  }
+
+  function accepted(order: MyOrder) {
+    setLoad((l) => (l.status === 'ok' ? { status: 'ok', orders: l.orders.map((o) => (o.id === order.id ? order : o)) } : l))
+    setNotice({ title: 'orders.accepted_title', text: 'orders.accepted_text', order })
+  }
+
+  /** Too late, or another day is proposed by now: the orders as they are say the rest. */
+  function notAccepted(order: MyOrder, why: 'late' | 'changed') {
+    setNotice({ title: `orders.accept_${why}_title`, text: `orders.accept_${why}_text`, order })
+    setAttempt((a) => a + 1)
   }
 
   const orders = load.status === 'ok' ? load.orders : []
@@ -82,10 +97,10 @@ export default function MyOrders() {
         </section>
 
         <div className="list">
-          {cancelled !== null && (
-            <p className="notice" role="status" tabIndex={-1} ref={notice}>
-              <strong>{t('orders.cancelled_title', { n: String(cancelled) })}</strong>
-              {t('orders.cancelled_text')}
+          {notice && (
+            <p className="notice" role="status" tabIndex={-1} ref={noticeText}>
+              <strong>{t(notice.title, { n: String(notice.order.id) })}</strong>
+              {t(notice.text, { n: String(notice.order.id), day: formatDay(notice.order.fulfilment_date, lang) })}
             </p>
           )}
           {load.status === 'loading' && (
@@ -134,7 +149,7 @@ export default function MyOrders() {
               </h2>
               <ul className="orders">
                 {next.map((order) => (
-                  <NextOrder key={order.id} order={order} onCancel={() => setAsking(order)} />
+                  <NextOrder key={order.id} order={order} onCancel={() => setAsking(order)} onAccepted={accepted} onNotAccepted={notAccepted} />
                 ))}
               </ul>
             </section>
@@ -177,10 +192,12 @@ export default function MyOrders() {
   )
 }
 
-function When({ order }: { order: MyOrder }) {
+function When({ order: { fulfilment, proposal, from, to } }: { order: MyOrder }) {
   const { t } = useT()
-  const how = t(`checkout.${order.fulfilment}`)
-  return <p className="how">{order.from && order.to ? t('orders.when', { how, from: order.from, to: order.to }) : how}</p>
+  const how = t(`checkout.${fulfilment}`)
+  // The day it was for, while another one is proposed.
+  const hours = proposal ?? { from, to }
+  return <p className="how">{hours.from && hours.to ? t('orders.when', { how, from: hours.from, to: hours.to }) : how}</p>
 }
 
 function Products({ items }: { items: MyOrder['items'] }) {
@@ -225,27 +242,90 @@ function Total({ estimate, items }: { estimate: string; items: MyOrder['items'] 
   )
 }
 
-function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }) {
+interface NextOrderProps {
+  order: MyOrder
+  onCancel: () => void
+  onAccepted: (order: MyOrder) => void
+  onNotAccepted: (order: MyOrder, why: 'late' | 'changed') => void
+}
+
+function NextOrder({ order, onCancel, onAccepted, onNotAccepted }: NextOrderProps) {
   const { t, lang } = useT()
+  const [accepting, setAccepting] = useState<'no' | 'sending' | Refusal>('no')
+  const accept = useRef<HTMLButtonElement>(null)
   const n = String(order.id)
-  const { collect } = order
-  const text = collect ? (collect.today ? 'status.collect_today_text' : 'status.collect_closed_text') : STATUS_TEXT[order.status]
-  // The two that ask something of the customer stand out; the word says it, the colour only repeats it.
-  const bad = order.status === 'unfulfilled' || order.status === 'waiting_for_customer'
+  const { collect, proposal } = order
+  const sending = accepting === 'sending'
+  const refusal = typeof accepting === 'object' ? accepting : null
+  // Nobody could deliver it that day (Q-023); once that day has passed, until when it can be collected matters more.
+  const instead = order.pickup_instead && !collect && TO_PICK_UP.includes(order.status)
+  // The ones that ask something of the customer stand out; the word says it, the colour only repeats it.
+  const bad = order.status === 'unfulfilled' || order.status === 'waiting_for_customer' || instead
   const until = { day: formatDay(order.change_until, lang) }
+
+  // Disabled while it was sent, the button lost the focus.
+  useEffect(() => {
+    if (refusal) accept.current?.focus()
+  }, [refusal])
+
+  function statusText(): string | null {
+    if (collect) return t(collect.today ? 'status.collect_today_text' : 'status.collect_closed_text', { time: collect.until, day: formatDay(collect.date, lang) })
+    if (proposal) return t(proposal.reason === 'no_delivery' ? 'status.no_delivery_text' : 'status.not_made_text')
+    if (instead) return t('status.pickup_instead_text')
+    const text = STATUS_TEXT[order.status]
+    return text ? t(text, { time: order.pickup_until ?? '' }) : null
+  }
+  const text = statusText()
+
+  async function send() {
+    setAccepting('sending')
+    try {
+      const now = await acceptProposal(order.id, order.fulfilment_date)
+      setAccepting('no')
+      onAccepted(now)
+    } catch (e) {
+      const { status, code, kind } = asApiError(e)
+      if (status === 409) {
+        setAccepting('no')
+        onNotAccepted(order, code === 'changed' ? 'changed' : 'late')
+      } else if (isLost(status)) {
+        // It may have been accepted all the same; asking again changes nothing more (C-007).
+        setAccepting({ late: false, title: 'orders.cancel_no_answer_title', text: 'orders.accept_no_answer_text' })
+      } else {
+        setAccepting({ late: false, title: 'orders.accept_error_title', text: `error.${kind}` })
+      }
+    }
+  }
+
+  const cancel = (
+    <button className="linkish label" type="button" disabled={sending} aria-label={t('orders.cancel_label', { n })} onClick={onCancel}>
+      {t('orders.cancel')}
+    </button>
+  )
+  const change = `${BASKET_PATH}?${CHANGE_PARAM}=${n}`
   return (
-    <li className={`order${bad ? ' bad' : ''}`}>
+    <li className={`order${bad ? ' bad' : ''}${proposal ? ' moved' : ''}`}>
       <div className="top">
         <div>
-          <h3>{formatDay(order.fulfilment_date, lang)}</h3>
+          <h3>{formatDay(proposal?.date ?? order.fulfilment_date, lang)}</h3>
           <When order={order} />
         </div>
         <span className="no label">{t('production.no', { n })}</span>
       </div>
       <p className="status">
-        <strong>{t(`status.${order.status}`)}</strong>
-        {text && <span>{t(text, collect ? { time: collect.until, day: formatDay(collect.date, lang) } : { time: order.pickup_until ?? '' })}</span>}
+        <strong>{t(instead ? 'status.pickup_instead' : `status.${order.status}`)}</strong>
+        {text && <span>{text}</span>}
       </p>
+      {proposal && (
+        <div className="offer">
+          <span className="label">{t('orders.proposed')}</span>
+          <p className="new">
+            {formatDay(order.fulfilment_date, lang)}
+            {order.from && order.to && `, ${order.from} – ${order.to}`}
+          </p>
+          <p className="until">{order.change_until === romanianToday() ? t('orders.answer_until_today') : t('orders.answer_until', until)}</p>
+        </div>
+      )}
       <Products items={order.items} />
       <dl>
         <dt className="label">{t(order.fulfilment === 'delivery' ? 'checkout.placed_address' : 'checkout.placed_where')}</dt>
@@ -260,18 +340,32 @@ function NextOrder({ order, onCancel }: { order: MyOrder; onCancel: () => void }
         )}
         <Total estimate={order.estimate} items={order.items} />
       </dl>
-      {order.can_change ? (
+      {refusal && (
+        <p className="field-error" role="alert">
+          <strong>{t(refusal.title)}</strong>
+          {t(refusal.text)}
+        </p>
+      )}
+      {!order.can_change ? (
+        order.status === 'confirmed' && !instead && <p className="until">{t('orders.too_late', until)}</p>
+      ) : proposal ? (
         <div className="acts">
-          <p className="until">{t('orders.until', until)}</p>
-          <Link className="btn btn-outline" to={`${BASKET_PATH}?${CHANGE_PARAM}=${n}`} aria-label={t('orders.change_label', { n })}>
-            {t('orders.change')}
-          </Link>
-          <button className="linkish label" type="button" aria-label={t('orders.cancel_label', { n })} onClick={onCancel}>
-            {t('orders.cancel')}
+          <button className="btn btn-primary" type="button" ref={accept} disabled={sending} aria-label={t('orders.accept_label', { n })} onClick={() => void send()}>
+            {t(sending ? 'orders.accepting' : 'orders.accept')}
           </button>
+          <Link className="btn btn-outline" to={change} aria-label={t(proposal.reason === 'no_delivery' ? 'orders.other_way_label' : 'orders.other_day_label', { n })}>
+            {t(proposal.reason === 'no_delivery' ? 'orders.other_way' : 'orders.other_day')}
+          </Link>
+          {cancel}
         </div>
       ) : (
-        order.status === 'confirmed' && <p className="until">{t('orders.too_late', until)}</p>
+        <div className="acts">
+          <p className="until">{t('orders.until', until)}</p>
+          <Link className="btn btn-outline" to={change} aria-label={t('orders.change_label', { n })}>
+            {t('orders.change')}
+          </Link>
+          {cancel}
+        </div>
       )}
     </li>
   )
@@ -292,6 +386,7 @@ function FinishedOrder({ order }: { order: MyOrder }) {
           <span className="no label">{t('production.no', { n: String(order.id) })}</span>
         </summary>
         <div className="in">
+          {order.unanswered && <p className="until">{t('orders.unanswered')}</p>}
           <When order={order} />
           <Products items={order.items} />
           <dl>
@@ -303,7 +398,11 @@ function FinishedOrder({ order }: { order: MyOrder }) {
   )
 }
 
-/** Why it was not cancelled, as far as is known; `late`: it cannot be any more. */
+/** Anything else thrown is an answer cut short: no answer. */
+const asApiError = (e: unknown) => (e instanceof ApiError ? e : new ApiError('network', 0))
+const isLost = (status: number) => status === 0 || status === 502 || status === 504
+
+/** Why it was not cancelled or accepted, as far as is known; `late`: it cannot be any more. */
 interface Refusal {
   late: boolean
   title: MessageKey
@@ -335,12 +434,11 @@ function CancelDialog({ order, onDone, onLate, onClose }: CancelDialogProps) {
     try {
       onDone(await cancelOrder(order.id))
     } catch (e) {
-      // Anything else thrown is an answer cut short: no answer.
-      const { status, kind } = e instanceof ApiError ? e : new ApiError('network', 0)
+      const { status, kind } = asApiError(e)
       if (status === 409) {
         setState({ late: true, title: 'orders.cancel_late_title', text: 'orders.cancel_late_text' })
         onLate()
-      } else if (status === 0 || status === 502 || status === 504) {
+      } else if (isLost(status)) {
         // It may have been cancelled all the same; asking again changes nothing more (C-007).
         setState({ late: false, title: 'orders.cancel_no_answer_title', text: 'orders.cancel_no_answer_text' })
       } else {
@@ -355,7 +453,7 @@ function CancelDialog({ order, onDone, onLate, onClose }: CancelDialogProps) {
       <h2 className="caps" id="cancel-title">
         {t('orders.cancel_title')}
       </h2>
-      <p>{t('orders.cancel_text', { n: String(order.id), day: formatDay(order.fulfilment_date, lang) })}</p>
+      <p>{t('orders.cancel_text', { n: String(order.id), day: formatDay(order.proposal?.date ?? order.fulfilment_date, lang) })}</p>
       {refusal && (
         <p className="field-error" role="alert">
           <strong>{t(refusal.title)}</strong>

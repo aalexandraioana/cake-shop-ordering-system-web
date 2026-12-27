@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MyOrder, OrderStatus } from '../api'
 import { en } from '../i18n/en'
 import { ro } from '../i18n/ro'
@@ -223,6 +223,16 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     render([{ ...proposed, proposal: { ...proposed.proposal!, reason } }])
     expect(await screen.findByText('Pentru această zi nu mai putem pregăti comanda. Îți propunem altă zi.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Altă zi, comanda 128' })).toBeInTheDocument()
+  })
+
+  it('on the last day to answer it says until midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T22:30:00Z') }) // already the 21st in the shop
+    try {
+      render([proposed])
+      expect(await screen.findByText('Răspunde până azi, la miezul nopții. Fără răspuns, comanda se anulează.')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('once the deadline has passed, the answers are gone', async () => {

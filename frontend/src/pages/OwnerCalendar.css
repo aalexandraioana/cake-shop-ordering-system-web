@@ -82,16 +82,35 @@
 .owner-calendar .effect .lead { font: italic var(--text-lg) var(--font-display); }
 .owner-calendar .effect .lead:empty { display: none; }
 
-/* a day that still has orders cannot be closed (plan 12) */
+/* plan 17: the orders that move, by the day they were for */
+.owner-calendar .moves { display: grid; gap: var(--space-4); }
+.owner-calendar .moves h4 { margin: 0 0 var(--space-2); font: italic var(--text-lg) var(--font-display); }
+.owner-calendar .moves h4::first-letter { text-transform: uppercase; }
+.owner-calendar .moves ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.owner-calendar .move { display: grid; gap: 0; padding: var(--space-3) var(--space-4); background: var(--color-surface); border: var(--rule) solid var(--color-hairline); }
+.owner-calendar .move select { width: 100%; min-width: 0; }
+.owner-calendar .move .what { font: italic var(--text-md) var(--font-display); overflow-wrap: anywhere; }
+.owner-calendar .move .until { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.owner-calendar .move .until.soon { color: var(--color-gold-strong); }
+.owner-calendar .waiting { margin-top: var(--space-6); }
+.owner-calendar .waiting ul { list-style: none; margin: 0; padding: 0; }
+.owner-calendar .waiting li { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); align-items: center; padding: var(--space-3) 0; border-bottom: var(--rule) solid var(--color-hairline); }
+.owner-calendar .waiting p { grid-column: 1 / -1; font: italic var(--text-lg) var(--font-display); }
+.owner-calendar .waiting .hint { grid-column: 1 / -1; }
+.owner-calendar .waiting a { min-height: var(--hit-target); display: inline-flex; align-items: center; color: var(--color-gold-strong); }
+.owner-calendar .day .load.over { color: var(--color-error); }
+
+/* a day whose orders are already being made cannot be closed */
 .owner-calendar .blocked { display: grid; gap: var(--space-3); border-top: var(--rule) solid var(--color-error); border-bottom: var(--rule) solid var(--color-error); padding: var(--space-3) 0; }
 .owner-calendar .blocked strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-error); }
 .owner-calendar .blocked p { font: italic var(--text-lg) var(--font-display); }
 .owner-calendar .blocked dl { margin: 0; display: grid; gap: var(--space-2); }
 .owner-calendar .blocked dt { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
 .owner-calendar .blocked dd { margin: 0; font: 500 var(--text-xs) var(--font-label); letter-spacing: 0.08em; line-height: 1.8; font-variant-numeric: lining-nums tabular-nums; }
-.owner-calendar .range select { min-height: var(--hit-target); border: 0; border-bottom: var(--rule) solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-text); font: italic var(--text-lg) var(--font-display); padding: 0; }
-.owner-calendar .range select:focus-visible { outline: none; border-bottom: 2px solid var(--color-focus); }
+.owner-calendar :is(.range, .move) select { min-height: var(--hit-target); border: 0; border-bottom: var(--rule) solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-text); font: italic var(--text-lg) var(--font-display); padding: 0; }
+.owner-calendar :is(.range, .move) select:focus-visible { outline: none; border-bottom: 2px solid var(--color-focus); }
+@media (max-width: 599px) { .owner-calendar .move select { font-size: var(--text-md); padding-inline: 0; } } /* the longest day keeps its hours */
 .owner-calendar .actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-.owner-calendar .actions .btn { flex: 1 1 220px; }
+.owner-calendar .actions .btn { flex: 1 1 100%; } /* one under the other: the button that sends has a long text */
 .owner-calendar .done { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: var(--rule) solid var(--color-gold-strong); border-bottom: var(--rule) solid var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
 .owner-calendar .done strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); }

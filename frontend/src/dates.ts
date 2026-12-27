@@ -28,3 +28,6 @@ export function addDays(date: string, days: number): string {
   day.setUTCDate(day.getUTCDate() + days)
   return day.toISOString().slice(0, 10)
 }
+
+/** Today in Romania, whatever the browser's time zone. */
+export const romanianToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })
