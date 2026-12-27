@@ -42,6 +42,7 @@
 .owner-calendar .day.in-range { border-color: var(--color-primary); background: var(--color-surface-soft); }
 .owner-calendar .day.closed { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-hairline) 6px 7px); }
 .owner-calendar .day[aria-pressed="true"] { border-color: var(--color-primary); outline: 2px solid var(--color-primary); outline-offset: -2px; background: var(--color-surface-soft); }
+.owner-calendar .day[aria-pressed="true"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
 .owner-calendar .day.closed.in-range, .owner-calendar .day.closed[aria-pressed="true"] { background: repeating-linear-gradient(135deg, transparent 0 6px, var(--color-border) 6px 7px), var(--color-surface-soft); }
 .owner-calendar .legend u { text-decoration-color: var(--color-gold-strong); text-underline-offset: 4px; }
 .owner-calendar .legend { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); color: var(--color-text-muted); }

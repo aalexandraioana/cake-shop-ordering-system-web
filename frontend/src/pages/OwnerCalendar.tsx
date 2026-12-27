@@ -17,6 +17,8 @@ const WIDE = 1100
 const monthOf = (date: string) => date.slice(0, 7)
 const isMonday = (date: string) => utc(date).getUTCDay() === 1
 const isSunday = (date: string) => utc(date).getUTCDay() === 0
+/** These ask to reload the page or log in again, and the changes are only in this page. */
+const RELOAD: readonly MessageKey[] = ['owner_calendar.outdated', 'error.session_expired', 'error.unauthenticated']
 /** Until the server says its day: today in Romania (D-029). */
 const romanianToday = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Bucharest' })
 const plural = (n: number) => (n === 1 ? 'one' : n % 100 >= 1 && n % 100 <= 19 ? 'few' : 'many')
@@ -31,6 +33,7 @@ interface Loaded extends Notice {
 /** What the owner changed on a day and has not saved. */
 type Edit = Partial<DayMarks> & { capacity?: Partial<Record<CategoryKey, number>> }
 type Change = { was: OwnerDay; now: OwnerDay }
+const MARKS = ['busy', 'no_delivery', 'closed'] as const
 type Saving = 'no' | 'saving' | 'saved' | 'refused' | { failed: MessageKey }
 
 const byDate = (days: OwnerDay[]) => Object.fromEntries(days.map((d) => [d.date, d]))
@@ -73,6 +76,8 @@ function blockedBy(changes: Change[]): Blocked[] {
   })
 }
 
+const changedMarks = ({ was, now }: Change) => MARKS.filter((mark) => now[mark] !== was[mark])
+
 /** Days one after the other become one span; `skipMonday`: a Monday left out does not cut it. */
 function spansOf(dates: string[], skipMonday: boolean): [string, string][] {
   const spans: [string, string][] = []
@@ -101,6 +106,8 @@ export default function OwnerCalendar() {
   const [saving, setSaving] = useState<Saving>('no')
   // Changes when a save starts and when it ends.
   const saves = useRef(0)
+  // A day was chosen on a small screen, where the panel is below the month.
+  const toPanel = useRef(false)
   const panel = useRef<HTMLElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const saveButton = useRef<HTMLButtonElement>(null)
@@ -122,6 +129,13 @@ export default function OwnerCalendar() {
       live = false
     }
   }, [month, attempt])
+
+  useEffect(() => {
+    if (!toPanel.current) return
+    toPanel.current = false
+    panel.current?.scrollIntoView({ block: 'start' })
+    title.current?.focus({ preventScroll: true })
+  }, [range])
 
   // The save button was disabled while saving, or is gone: the focus goes where the answer is.
   useEffect(() => {
@@ -147,9 +161,9 @@ export default function OwnerCalendar() {
   const changes: Change[] = Object.keys(edits)
     .sort()
     .map((date) => ({ was: calendar!.days[date], now: dayOf(date)! }))
-    .filter((c) => c.now.busy !== c.was.busy || c.now.closed !== c.was.closed || c.now.no_delivery !== c.was.no_delivery || changedLimits(c).length > 0)
-  const noticeChanged = calendar !== null && (notice.notice_days !== calendar.notice_days || notice.busy_notice_days !== calendar.busy_notice_days)
-  const changed = changes.length > 0 || noticeChanged
+    .filter((c) => changedMarks(c).length > 0 || changedLimits(c).length > 0)
+  const changedNotice = (['notice_days', 'busy_notice_days'] as const).filter((key) => calendar && notice[key] !== calendar[key])
+  const changed = changes.length > 0 || changedNotice.length > 0
   const busy = saving === 'saving'
 
   function move(by: number) {
@@ -165,7 +179,7 @@ export default function OwnerCalendar() {
   function select(date: string) {
     setRange({ from: date, to: date })
     if (!busy) setSaving('no')
-    if (window.innerWidth < WIDE) panel.current?.scrollIntoView({ block: 'start' })
+    toPanel.current = window.innerWidth < WIDE
   }
 
   function edit(dates: string[], change: Edit) {
@@ -192,13 +206,17 @@ export default function OwnerCalendar() {
   async function save() {
     saves.current += 1
     setSaving('saving')
+    // Only what was changed here: the rest may have been changed on another screen since this one was opened.
     const sent: ChangedDay[] = changes.map((c) => {
-      const { date, busy, closed, no_delivery } = c.now
       const limits = changedLimits(c)
-      return { date, busy, closed, no_delivery, ...(limits.length > 0 && { capacity: Object.fromEntries(limits.map((l) => [l.category, l.capacity])) }) }
+      return {
+        date: c.now.date,
+        ...Object.fromEntries(changedMarks(c).map((mark) => [mark, c.now[mark]])),
+        ...(limits.length > 0 && { capacity: Object.fromEntries(limits.map((l) => [l.category, l.capacity])) }),
+      }
     })
     try {
-      const saved = await saveCalendar({ ...notice, days: sent })
+      const saved = await saveCalendar({ ...Object.fromEntries(changedNotice.map((key) => [key, notice[key]])), days: sent })
       saves.current += 1
       setCalendar((c) => c && { ...c, notice_days: saved.notice_days, busy_notice_days: saved.busy_notice_days, days: { ...c.days, ...byDate(saved.days) } })
       setEdits({})
@@ -384,14 +402,23 @@ export default function OwnerCalendar() {
                 </h3>
                 {from === to && isMonday(from) && <p className="note-none">{t('owner_calendar.monday')}</p>}
                 <ul className="toggles" aria-labelledby="due-title">
-                  {(['busy', 'no_delivery', 'closed'] as const).map((mark) => {
+                  {MARKS.map((mark) => {
                     // Nothing is delivered or picked up on a Monday: it can only be closed.
                     const on = mark === 'closed' ? chosen : chosen.filter((d) => !isMonday(d))
                     if (on.length === 0) return null
+                    const marked = on.filter((d) => dayOf(d)?.[mark]).length
                     return (
                       <li key={mark}>
                         <label>
-                          <input type="checkbox" disabled={busy} checked={on.every((d) => dayOf(d)?.[mark])} onChange={(e) => edit(on, { [mark]: e.target.checked })} />
+                          <input
+                            type="checkbox"
+                            disabled={busy}
+                            checked={marked === on.length}
+                            ref={(input) => {
+                              if (input) input.indeterminate = marked > 0 && marked < on.length
+                            }}
+                            onChange={(e) => edit(on, { [mark]: e.target.checked })}
+                          />
                           <span>
                             <span className="t">
                               {mark !== 'closed' && <b aria-hidden="true">{mark === 'busy' ? '◆' : '⊘'}</b>}
@@ -415,6 +442,7 @@ export default function OwnerCalendar() {
                 changed={changed}
                 saving={saving}
                 isClosed={(date) => dayOf(date)?.closed ?? false}
+                isBusy={(date) => dayOf(date)?.busy ?? false}
                 refs={{ saveButton, done, refusal }}
                 onSave={save}
                 onReset={reset}
@@ -559,13 +587,14 @@ interface EffectProps {
   changed: boolean
   saving: Saving
   isClosed: (date: string) => boolean
+  isBusy: (date: string) => boolean
   refs: { saveButton: RefObject<HTMLButtonElement | null>; done: RefObject<HTMLDivElement | null>; refusal: RefObject<HTMLDivElement | null> }
   onSave: () => void
   onReset: () => void
 }
 
 /** What saving would change, or why it cannot be saved, with the buttons. */
-function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, onSave, onReset }: EffectProps) {
+function Effect({ calendar, changes, notice, changed, saving, isClosed, isBusy, refs, onSave, onReset }: EffectProps) {
   const { t, lang } = useT()
   const ordered = useOrdered()
   const days = (n: number) => t(`owner_calendar.days_${plural(n)}`, { n: String(n) })
@@ -576,7 +605,9 @@ function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, on
 
   function effects(): string {
     if (!changed) return t('owner_calendar.effect_nothing')
-    const turned = (mark: keyof DayMarks, on: boolean) => changes.filter((c) => c.now[mark] === on && c.was[mark] !== on).map((c) => c.now.date)
+    // A closed day takes no orders, whatever its other marks.
+    const turned = (mark: keyof DayMarks, on: boolean) =>
+      changes.filter((c) => c.now[mark] === on && c.was[mark] !== on && (mark === 'closed' || !c.now.closed)).map((c) => c.now.date)
     // Mondays are left out of a range marked busy or without deliveries.
     const span = (dates: string[], skipMonday = false) => spansOf(dates, skipMonday).map(([a, b]) => formatSpan(a, b, lang)).join(', ')
     const parts: string[] = []
@@ -584,7 +615,11 @@ function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, on
       const limits = changedLimits(change).map((l) =>
         t('owner_calendar.effect_free_limit', { limit: t(limitName(l.category)).toLowerCase(), n: String(Math.max(0, l.capacity - l.used)), was: String(Math.max(0, l.was - l.used)) }),
       )
-      if (limits.length > 0) parts.push(t('owner_calendar.effect_free', { day: formatDay(addDays(change.now.date, 1), lang), list: limits.join(', ') }))
+      if (limits.length === 0) continue
+      const due = addDays(change.now.date, 1)
+      const day = formatDay(due, lang)
+      const early = due < addDays(calendar.today, isBusy(due) ? notice.busy_notice_days : notice.notice_days)
+      parts.push(early || change.now.closed || isClosed(due) ? t('owner_calendar.effect_free_none', { day }) : t('owner_calendar.effect_free', { day, list: limits.join(', ') }))
     }
     for (const [dates, n] of [[turned('busy', true), notice.busy_notice_days], [turned('busy', false), notice.notice_days]] as const) {
       if (dates.length > 0) parts.push(t('owner_calendar.effect_notice_days', { span: span(dates, true), days: days(n) }))
@@ -595,25 +630,33 @@ function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, on
     const reopen = turned('closed', false)
     if (stop.length > 0) parts.push(t('owner_calendar.effect_no_delivery', { span: span(stop, true) }))
     if (deliver.length > 0) parts.push(t('owner_calendar.effect_delivery', { span: span(deliver, true) }))
-    if (close.length > 0) parts.push(t(close.length === 1 ? 'owner_calendar.effect_closed_one' : 'owner_calendar.effect_closed', { span: span(close) }))
+    if (close.length > 0) {
+      const what = close.length > 1 ? 'effect_closed' : isMonday(close[0]) ? 'effect_closed_monday' : 'effect_closed_one'
+      parts.push(t(`owner_calendar.${what}`, { span: span(close) }))
+    }
     // Everything is made the day before (D-009), so the day after a closed one is lost too; nothing is due on a Monday.
     for (const next of close.map((d) => addDays(d, 1))) {
       if (!isMonday(next) && !isClosed(next)) parts.push(t('owner_calendar.effect_closed_next', { day: formatDay(next, lang) }))
     }
     if (reopen.length > 0) parts.push(t('owner_calendar.effect_open', { span: span(reopen) }))
+    for (const date of reopen) {
+      const before = addDays(date, -1)
+      if (!isMonday(date) && isClosed(before)) parts.push(t('owner_calendar.effect_open_not_yet', { day: formatDay(date, lang), before: formatDay(before, lang) }))
+    }
     if (notice.notice_days !== calendar.notice_days) parts.push(t('owner_calendar.effect_notice', { days: days(notice.notice_days), was: String(calendar.notice_days) }))
     if (notice.busy_notice_days !== calendar.busy_notice_days) {
       parts.push(t('owner_calendar.effect_busy_notice', { days: days(notice.busy_notice_days), was: String(calendar.busy_notice_days) }))
     }
+    // Only other marks of closed days.
+    if (parts.length === 0) return t('owner_calendar.effect_still_closed', { span: span(changes.map((c) => c.now.date)) })
     return [...parts, t('owner_calendar.effect_placed')].join(' ')
   }
 
-  /** "9 comenzi sunt deja făcute pentru această zi, așa că nu o poți închide." */
-  function refusedOrders(): string | null {
-    const held = blocked.filter((b) => b.orders.length > 0)
+  /** "9 comenzi deja plasate au nevoie de această zi, așa că nu o poți închide." */
+  function refusedOrders(what: 'close' | 'delivery'): string | null {
+    const held = blocked.filter((b) => (what === 'delivery' ? b.why === 'delivery' : b.why === 'due' || b.why === 'made'))
     if (held.length === 0) return null
     const n = new Set(held.flatMap((b) => b.orders)).size
-    const what = held.some((b) => b.why !== 'delivery') ? 'close' : 'delivery'
     const one = new Set(held.map((b) => b.date)).size === 1
     return t(`owner_calendar.blocked_${what}${one ? '_one' : ''}`, { orders: t(`owner_calendar.orders_${plural(n)}`, { n: String(n) }) })
   }
@@ -624,7 +667,7 @@ function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, on
     return why === 'made' ? t('owner_calendar.orders_made', { day, next: formatDay(addDays(date, 1), lang) }) : t(`owner_calendar.orders_${why}`, { day })
   }
 
-  const refused = refusedOrders()
+  const refused = [refusedOrders('close'), refusedOrders('delivery')].filter((text) => text !== null)
   return (
     <section className="effect" aria-labelledby="effect-title" aria-busy={saving === 'saving'}>
       <h3 className="label" id="effect-title">
@@ -637,7 +680,9 @@ function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, on
         <div className="blocked" role="alert" ref={refs.refusal} tabIndex={-1}>
           <strong>{t('owner_calendar.blocked')}</strong>
           {tooMany && <p>{t('owner_calendar.blocked_many')}</p>}
-          {refused && <p>{refused}</p>}
+          {refused.map((text) => (
+            <p key={text}>{text}</p>
+          ))}
           {blocked.some((b) => b.why === 'capacity') && <p>{t('owner_calendar.blocked_capacity')}</p>}
           <dl>
             {blocked.map((b) => (
@@ -663,7 +708,7 @@ function Effect({ calendar, changes, notice, changed, saving, isClosed, refs, on
         <div className="alert" role="alert">
           <span>
             <strong>{t('owner_calendar.save_failed')}</strong>
-            {t(failed)} {failed !== 'owner_calendar.outdated' && t('owner_calendar.kept')}
+            {t(failed)} {t(RELOAD.includes(failed) ? 'owner_calendar.lost' : 'owner_calendar.kept')}
           </span>
         </div>
       )}

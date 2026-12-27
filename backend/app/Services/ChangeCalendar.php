@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\DayCapacity;
 use App\Models\ShopSetting;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,15 +21,18 @@ class ChangeCalendar
     /**
      * The days that orders keep as they are, as Feasibility::calendar gives them; nothing is saved then. Empty when saved.
      *
-     * @param  list<array{date: string, busy: bool, closed: bool, no_delivery: bool, capacity?: array<string, int>}>  $days  a limit left out stays as it is
+     * What is left out stays as it is.
+     *
+     * @param  array{notice_days?: int, busy_notice_days?: int}  $notice
+     * @param  list<array{date: string, busy?: bool, closed?: bool, no_delivery?: bool, capacity?: array<string, int>}>  $days
      * @return list<array<string, mixed>>
      */
-    public function change(int $noticeDays, int $busyNoticeDays, array $days): array
+    public function change(array $notice, array $days): array
     {
-        return DB::transaction(function () use ($noticeDays, $busyNoticeDays, $days) {
+        return DB::transaction(function () use ($notice, $days) {
             $refused = $days === [] ? [] : $this->changeDays($days);
             if ($refused === []) {
-                ShopSetting::query()->sole()->update(['notice_days' => $noticeDays, 'busy_notice_days' => $busyNoticeDays]);
+                ShopSetting::query()->sole()->update($notice);
             }
 
             return $refused;
@@ -43,6 +47,7 @@ class ChangeCalendar
         CalendarDay::hold(...$dates, ...array_map(fn (string $date) => CarbonImmutable::parse($date)->subDay()->toDateString(), $dates));
 
         $now = $this->feasibility->calendar(min($dates), max($dates));
+        $days = array_map(fn (array $day) => $day + Arr::only($now[$day['date']], ['busy', 'closed', 'no_delivery']), $days);
         $refused = array_filter($days, fn (array $day) => $this->leavesOrdersOut($day, $now[$day['date']]));
         if ($refused !== []) {
             return array_values(array_map(fn (array $day) => $now[$day['date']], $refused));

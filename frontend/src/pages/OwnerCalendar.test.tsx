@@ -455,7 +455,7 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
 
   it('asks again for a month that was on its way while the calendar was saved', async () => {
     const february = calendarBody()
-    let answer = (_: Response) => {}
+    let answer: (response: Response) => void = () => {}
     const march = [() => new Promise<Response>((resolve) => (answer = resolve)), loads(calendarBody('2027-03'))]
     renderCalendar({
       'GET /api/calendar': loads({ ...february, days: february.days.slice(0, 28) }),

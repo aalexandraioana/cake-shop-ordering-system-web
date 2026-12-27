@@ -596,9 +596,9 @@ export async function ownerCalendar(month: string | null): Promise<OwnerCalendar
   return (await (await request(`/api/calendar${month ? `?month=${month}` : ''}`)).json()) as OwnerCalendar
 }
 
-export type ChangedDay = DayMarks & { date: string; capacity?: Partial<Record<CategoryKey, number>> }
+export type ChangedDay = Partial<DayMarks> & { date: string; capacity?: Partial<Record<CategoryKey, number>> }
 
-/** Saves everything or nothing; a 409 brings the days that orders keep as they are (`ApiError.days`). */
-export async function saveCalendar(change: Notice & { days: ChangedDay[] }): Promise<Notice & { days: OwnerDay[] }> {
+/** Saves everything or nothing, and what is left out stays as it is; a 409 brings the days that orders keep as they are (`ApiError.days`). */
+export async function saveCalendar(change: Partial<Notice> & { days: ChangedDay[] }): Promise<Notice & { days: OwnerDay[] }> {
   return (await (await put('/api/calendar', change)).json()) as Notice & { days: OwnerDay[] }
 }

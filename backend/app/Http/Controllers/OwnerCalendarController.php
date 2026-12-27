@@ -8,6 +8,7 @@ use App\Services\ChangeCalendar;
 use App\Services\Feasibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
@@ -62,8 +63,9 @@ class OwnerCalendarController extends Controller
     {
         // Each daily limit goes up to double (D-009); the kinds that share one have no limit of their own.
         $limits = Category::query()->whereNull('capacity_category_id')->pluck('default_capacity', 'key');
-        $notice = ['bail', 'required', 'integer:strict', 'between:1,60'];
-        $mark = ['bail', 'required', 'boolean:strict'];
+        // What is left out stays as it is, so a screen opened before another save does not undo it.
+        $notice = ['bail', 'sometimes', 'required', 'integer:strict', 'between:1,60'];
+        $mark = ['bail', 'sometimes', 'required', 'boolean:strict'];
         $data = $request->validate([
             'notice_days' => $notice,
             'busy_notice_days' => $notice,
@@ -76,7 +78,7 @@ class OwnerCalendarController extends Controller
             ...$limits->mapWithKeys(fn (int $default, string $key) => ["days.*.capacity.{$key}" => ['bail', 'integer:strict', 'between:1,'.$default * 2]]),
         ], self::ERROR_CODES);
 
-        $refused = $calendar->change($data['notice_days'], $data['busy_notice_days'], $data['days']);
+        $refused = $calendar->change(Arr::only($data, ['notice_days', 'busy_notice_days']), $data['days']);
         if ($refused !== []) {
             return response()->json(['message' => 'has_orders', 'days' => $refused], 409);
         }
