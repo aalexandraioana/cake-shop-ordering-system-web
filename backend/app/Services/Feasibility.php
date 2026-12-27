@@ -6,6 +6,7 @@ use App\Enums\Fulfilment;
 use App\Exceptions\OrderNotFeasible;
 use App\Models\CalendarDay;
 use App\Models\Category;
+use App\Models\Order;
 use App\Models\ShopSetting;
 use App\Support\RoutePlanner;
 use Carbon\CarbonImmutable;
@@ -85,6 +86,47 @@ class Feasibility
         }
 
         return $usage;
+    }
+
+    /**
+     * Every day from $from to $to as the owner's calendar shows it (C-010): its marks, its limits, and the numbers of the
+     * orders that still need it: delivered or picked up that day, or made that day for the next one.
+     *
+     * @return array<string, array{date: string, busy: bool, closed: bool, no_delivery: bool, capacity: list<array{category: string, used: int, capacity: int, default: int}>, deliveries: list<int>, pickups: list<int>, made: list<int>}> by date
+     */
+    public function calendar(string $from, string $to): array
+    {
+        $first = CarbonImmutable::parse($from);
+        $last = CarbonImmutable::parse($to);
+        $context = $this->load($first, $last);
+        $orders = Order::query()->whereNotIn('status', Order::ENDED)
+            ->where(fn ($due) => $due->whereBetween('fulfilment_date', [$from, $to])->orWhereBetween('production_date', [$from, $to]))
+            ->orderBy('id')->get(['id', 'fulfilment', 'fulfilment_date', 'production_date']);
+        $due = $orders->groupBy([fn (Order $order) => $order->fulfilment_date->toDateString(), fn (Order $order) => $order->fulfilment->value]);
+        $made = $orders->groupBy(fn (Order $order) => $order->production_date->toDateString());
+
+        $days = [];
+        for ($day = $first; $day->lte($last); $day = $day->addDay()) {
+            $date = $day->toDateString();
+            $marks = $context['days'][$date] ?? null;
+            $capacity = [];
+            foreach ($this->remainingOn($date, $context) as $key => $remaining) {
+                $used = $context['used'][$date][$key] ?? 0;
+                $capacity[] = ['category' => $key, 'used' => $used, 'capacity' => $remaining + $used, 'default' => $context['defaults'][$key]];
+            }
+            $days[$date] = [
+                'date' => $date,
+                'busy' => (bool) $marks?->is_busy,
+                'closed' => (bool) $marks?->is_closed,
+                'no_delivery' => (bool) $marks?->is_no_delivery,
+                'capacity' => $capacity,
+                'deliveries' => $due->get($date)?->get(Fulfilment::Delivery->value)?->modelKeys() ?? [],
+                'pickups' => $due->get($date)?->get(Fulfilment::Pickup->value)?->modelKeys() ?? [],
+                'made' => $made->get($date)?->modelKeys() ?? [],
+            ];
+        }
+
+        return $days;
     }
 
     /**
