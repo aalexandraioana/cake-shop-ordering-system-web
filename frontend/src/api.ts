@@ -1,6 +1,6 @@
 // Client for the API: auth (contract C-002: sign-up, login, the current user, logout), the catalog (C-003),
 // the owner's menu (C-004), the address check (C-005), orders (C-007),
-// the production board (C-008) and the courier's route (C-009). Same origin as the backend (D-004):
+// the production board (C-008), the courier's route (C-009) and the owner's calendar (C-010). Same origin as the backend (D-004):
 // the session cookie travels automatically; POSTs carry the CSRF token.
 
 export type Role = 'customer' | 'confectioner' | 'courier' | 'owner'
@@ -42,14 +42,17 @@ export class ApiError extends Error {
   /** Seconds to wait before asking again, from a 429's Retry-After header. */
   readonly retryAfter: number | null
   readonly notFeasible: NotFeasible | null
+  /** The days that orders keep as they are, from the calendar's 409 (C-010). */
+  readonly days: OwnerDay[]
 
-  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null, notFeasible: NotFeasible | null = null) {
+  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null, notFeasible: NotFeasible | null = null, days: OwnerDay[] = []) {
     super(kind)
     this.kind = kind
     this.status = status
     this.fields = fields
     this.retryAfter = retryAfter
     this.notFeasible = notFeasible
+    this.days = days
   }
 }
 
@@ -84,20 +87,22 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
 
   if (!response.ok) {
     const retryAfter = response.status === 429 ? Number(response.headers.get('Retry-After')) || null : null
-    const { fields, notFeasible } = await invalid(response)
-    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, fields, retryAfter, notFeasible)
+    const { fields, notFeasible, days } = await refusal(response)
+    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, fields, retryAfter, notFeasible, days)
   }
   return response
 }
 
-async function invalid(response: Response): Promise<{ fields: FieldErrors; notFeasible: NotFeasible | null }> {
-  if (response.status !== 422) return { fields: {}, notFeasible: null }
+/** What a 422 or a 409 says besides its status. */
+async function refusal(response: Response): Promise<{ fields: FieldErrors; notFeasible: NotFeasible | null; days: OwnerDay[] }> {
+  const nothing = { fields: {}, notFeasible: null, days: [] }
+  if (response.status !== 422 && response.status !== 409) return nothing
   try {
-    const body = (await response.json()) as { message?: string; errors?: FieldErrors } & Partial<NotFeasible>
+    const body = (await response.json()) as { message?: string; errors?: FieldErrors; days?: OwnerDay[] } & Partial<NotFeasible>
     const notFeasible = body.message === 'not_feasible' ? { categories: body.categories ?? [], alternatives: body.alternatives ?? [] } : null
-    return { fields: body.errors ?? {}, notFeasible }
+    return { fields: body.errors ?? {}, notFeasible, days: (body.message === 'has_orders' && body.days) || [] }
   } catch {
-    return { fields: {}, notFeasible: null }
+    return nothing
   }
 }
 
@@ -552,4 +557,48 @@ export interface OrderToChange extends MyOrder {
 
 export async function orderToChange(id: number): Promise<OrderToChange> {
   return (await (await request(`/api/orders/${id}`)).json()) as OrderToChange
+}
+
+/** The marks the owner puts on a day (D-008). */
+export interface DayMarks {
+  busy: boolean
+  closed: boolean
+  no_delivery: boolean
+}
+
+/** A day of the owner's calendar (C-010). */
+export interface OwnerDay extends DayMarks {
+  date: string
+  /** One for each daily limit, as on the production board; `default` is the usual one. */
+  capacity: { category: CategoryKey; used: number; capacity: number; default: number }[]
+  /** The numbers of the orders not finished yet: due that day, or made that day for the next one. */
+  deliveries: number[]
+  pickups: number[]
+  made: number[]
+}
+
+export interface Notice {
+  notice_days: number
+  busy_notice_days: number
+}
+
+export interface OwnerCalendar extends Notice {
+  month: string
+  /** The server's day, and the last one that can be changed. */
+  today: string
+  last_date: string
+  /** The month, then the days a range starting in it can reach. */
+  days: OwnerDay[]
+}
+
+/** A month such as "2027-02"; without one, the current month. */
+export async function ownerCalendar(month: string | null): Promise<OwnerCalendar> {
+  return (await (await request(`/api/calendar${month ? `?month=${month}` : ''}`)).json()) as OwnerCalendar
+}
+
+export type ChangedDay = DayMarks & { date: string; capacity?: Partial<Record<CategoryKey, number>> }
+
+/** Saves everything or nothing; a 409 brings the days that orders keep as they are (`ApiError.days`). */
+export async function saveCalendar(change: Notice & { days: ChangedDay[] }): Promise<Notice & { days: OwnerDay[] }> {
+  return (await (await put('/api/calendar', change)).json()) as Notice & { days: OwnerDay[] }
 }

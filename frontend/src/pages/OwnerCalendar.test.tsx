@@ -244,9 +244,10 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
 
     const alert = await within(effect()).findByRole('alert')
     expect(alert).toHaveTextContent('Nu se poate salvaCapacitatea nu poate coborî sub cât e deja comandat.miercuri, 17 februarietorturi: 18 comandate')
-    // Raised to at least what is ordered, it can be saved.
+    // Raised back to 20, as it was: nothing is left to save or to refuse.
     await step('Capacitate, torturi', 'Mai mult')
-    expect(button('Salvează')).toBeEnabled()
+    expect(within(effect()).queryByRole('alert')).not.toBeInTheDocument()
+    expect(effect()).toHaveTextContent('Nimic, deocamdată.')
   })
 
   it('keeps the changes when saving fails, and saves them on the next try', async () => {
