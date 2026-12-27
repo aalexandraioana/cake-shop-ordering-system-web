@@ -40,7 +40,7 @@ S is about half a day, M about a day. `‖` marks plans that can run in parallel
 | 14 | Sat 19 | **Scheduled statuses:** "în producție" in the morning, "gata de ridicare", with their emails; an uncollected order one more open day, then "Neridicată"; photos deleted after 30 days (D-028) | M | M-07 | 10, 13, question 5 | merged (#48) |
 | 15 | Sun 20 – Mon 21 | **Route planner:** nearest neighbour + 2-opt, windows, 2 hours in the car; the route checked when an order is placed | M | T-02, W-03, W-04, DOD-03 | 9a, question 5 | merged (#45) |
 | 16 | Tue 22 | **Courier app:** the route, map, Navighează, Sună, photo, problem, the "pe drum" email | M | M-06, DOD-04 | 15, questions 1 and 7 | merged (#46, #47) |
-| 17 | ‖ with 15 | **Reschedule proposals:** capacity lowered, day closed, no-delivery day, courier ill; accept, another day or cancel | L | W-05, W-06 | 11b, 12, question 3, Q-023 | approved; mocks |
+| 17 | ‖ with 15 | **Reschedule proposals:** capacity lowered, day closed, no-delivery day, courier ill; accept, another day or cancel | L | W-05, W-06 | 11b, 12, question 3, Q-023 | built |
 | 18 | Wed 23 | **Reports:** mock first; orders per product, load per day, deliveries on time | S | M-08 | 13, 16 | TODO |
 | 19 | ‖ with 18 | **Handover data and docs:** the `ORDERS.md` import, the 8 March simulation command, `docs/API.md`, the security checklist | M | DOD-01, DOD-05, H-02, CR-02 | Q-018, question 6 | TODO |
 | 20a | Mon 21 | **Shared daily limits and sărățele:** 50 boxes for prăjituri, tarts and eclairs together; sărățele with their own 50 | S | W-01, M-01 | 13 | merged (#39) |
