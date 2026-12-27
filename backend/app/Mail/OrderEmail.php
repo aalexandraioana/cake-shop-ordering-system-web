@@ -164,6 +164,8 @@ class OrderEmail extends Mailable implements ShouldQueue
                 $proposed => 'Răspunde până '.self::day($order->changeUntil()).', inclusiv. Dacă nu primim un răspuns, comanda se anulează.',
                 default => 'O poți modifica sau anula până '.self::day($order->changeUntil()).', inclusiv.',
             },
+            // Without an answer by then the order is cancelled, so it stands out.
+            'deadline' => $proposed,
             'action' => match (true) {
                 $cancelled => 'Vezi catalogul',
                 $proposed => 'Răspunde la propunere',

@@ -76,7 +76,7 @@
   <tr><td style="padding:16px 32px 0;">
     <p style="margin:0;{{ $muted }}">{{ $note }}</p>
     @if ($until !== null)
-    <p style="margin:10px 0 0;{{ $muted }}">{{ $until }}</p>
+    <p style="margin:10px 0 0;{{ $muted }}@if ($deadline)color:#2A3329;@endif">{{ $until }}</p>
     @endif
   </td></tr>
 

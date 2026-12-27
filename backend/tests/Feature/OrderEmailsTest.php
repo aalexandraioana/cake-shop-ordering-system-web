@@ -315,6 +315,8 @@ class OrderEmailsTest extends TestCase
             'Ziua propusă', 'miercuri, 13 ianuarie, 12:00 – 15:00', 'Adresa', 'Strada de probă 10, Cisnădie', 'Tort de probă, 2,0 kg', '≈ 200,00 lei',
             'Poți accepta ziua, alege alta sau anula comanda. Plătești la livrare.',
             'Răspunde până luni, 11 ianuarie, inclusiv. Dacă nu primim un răspuns, comanda se anulează.', 'Răspunde la propunere'], false);
+        // The deadline stands out from the notes around it.
+        $this->assertMatchesRegularExpression('/<p style="[^"]*color:#2A3329;?">Răspunde până/', $mail->render());
         $mail->assertSeeInOrderInText(['Ziua propusă: miercuri, 13 ianuarie, 12:00 – 15:00', 'Răspunde până luni, 11 ianuarie, inclusiv.', '/comenzile-mele'], false);
     }
 
