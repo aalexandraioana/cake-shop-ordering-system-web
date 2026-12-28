@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\AcceptProposal;
 use App\Services\CancelOrder;
 use App\Services\Feasibility;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +15,8 @@ use Illuminate\Http\Request;
 /** "Comenzile mele": the logged-in customer's own orders (D-018, contract C-007). */
 class MyOrdersController extends Controller
 {
+    private const ERROR_CODES = ['required' => 'required', 'string' => 'invalid', 'date_format' => 'invalid'];
+
     /** Addresses and phone numbers: never kept by a shared computer's browser. */
     private const NOT_STORED = ['Cache-Control' => 'private, no-store'];
 
@@ -48,10 +52,21 @@ class MyOrdersController extends Controller
             : response()->json($this->present($order->load($this->items()), $feasibility), 200, self::NOT_STORED);
     }
 
-    /** The products of an order, as they were added. */
+    /** The customer accepts the proposed day, the one they saw (D-024). */
+    public function accept(Request $request, int $id, AcceptProposal $proposals, Feasibility $feasibility): JsonResponse
+    {
+        // Before the field is checked: nothing is said about someone else's order.
+        $request->user()->orders()->findOrFail($id);
+        $date = $request->validate(['date' => ['bail', 'required', 'string', 'date_format:Y-m-d']], self::ERROR_CODES)['date'];
+        $order = $proposals->accept($request->user(), $id, $date);
+
+        return response()->json($this->present($order->load($this->items()), $feasibility), 200, self::NOT_STORED);
+    }
+
+    /** What an order is shown with: its products, as they were added, and the day proposed for it. */
     private function items(): array
     {
-        return ['items' => fn ($items) => $items->orderBy('id'), 'items.product'];
+        return ['items' => fn ($items) => $items->orderBy('id'), 'items.product', 'latestProposal'];
     }
 
     /** The last day a pickup nobody came for on its day can be collected (D-020); null for any other order. */
@@ -68,6 +83,8 @@ class MyOrdersController extends Controller
         $collectUntil = $this->collectUntil($order, $feasibility);
         $finished = $order->isFinished($collectUntil);
         $today = today()->toDateString();
+        $proposal = $order->latestProposal;
+        $original = $proposal?->original_date->toDateString();
 
         return [
             'id' => $order->id,
@@ -90,6 +107,12 @@ class MyOrdersController extends Controller
                 'until' => $feasibility->hours($collectUntil, Fulfilment::Pickup)['to'],
                 'today' => $collectUntil === $today,
             ]] : []),
+            // The day it was for; "fulfilment_date" is the one proposed instead.
+            ...($order->status === OrderStatus::WaitingForCustomer && $proposal !== null
+                ? ['proposal' => ['date' => $original, ...$feasibility->hours($original, $order->fulfilment), 'reason' => $proposal->reason]] : []),
+            ...($order->status === OrderStatus::Cancelled && $proposal?->status === 'declined' && $proposal->answered_at === null ? ['unanswered' => true] : []),
+            // It was to be delivered, but nobody could (Q-023).
+            ...($order->pickup_instead ? ['pickup_instead' => true] : []),
             'items' => $order->items->map(fn (OrderItem $item) => [
                 'name' => $item->product->name,
                 'weight_g' => $item->weight_g,

@@ -106,7 +106,7 @@
   /* what saving would change: the simulation */
   .effect { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--color-surface-soft); }
   .effect .lead { font: italic var(--text-lg) var(--font-display); }
-  .effect ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+  .effect ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
   /* a day that still has orders cannot be closed (plan 12) */
   .blocked { display: grid; gap: var(--space-3); border-top: var(--rule) solid var(--color-error); border-bottom: var(--rule) solid var(--color-error); padding: var(--space-3) 0; }
   .blocked strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-error); }
@@ -114,17 +114,26 @@
   .blocked dl { margin: 0; display: grid; gap: var(--space-2); }
   .blocked dt { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
   .blocked dd { margin: 0; font: 500 var(--text-xs) var(--font-label); letter-spacing: 0.08em; line-height: 1.8; font-variant-numeric: lining-nums tabular-nums; }
-  .move { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--color-surface); border: var(--rule) solid var(--color-hairline); }
-  .move .who { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); }
-  .move .from { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); text-decoration: line-through; text-decoration-color: var(--color-text-muted); }
-  .move .to { display: grid; gap: var(--space-1); min-width: 0; }
+  /* plan 17: the orders that move, by the day they were for */
+  #moves { display: grid; gap: var(--space-4); }
+  #moves:empty { display: none; }
+  #moves h4 { margin: 0 0 var(--space-2); font: italic var(--text-lg) var(--font-display); }
+  .move { display: grid; gap: 0; padding: var(--space-3) var(--space-4); background: var(--color-surface); border: var(--rule) solid var(--color-hairline); }
+  .move .what { font: italic var(--text-md) var(--font-display); overflow-wrap: anywhere; }
+  .move .until { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .move .until.soon { color: var(--color-gold-strong); }
+  .waiting { margin-top: var(--space-6); }
+  .waiting ul { list-style: none; margin: 0; padding: 0; }
+  .waiting li { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-4); align-items: center; padding: var(--space-3) 0; border-bottom: var(--rule) solid var(--color-hairline); }
+  .waiting p { grid-column: 1 / -1; font: italic var(--text-lg) var(--font-display); }
+  .waiting .hint { grid-column: 1 / -1; }
+  .waiting a { min-height: var(--hit-target); display: inline-flex; align-items: center; color: var(--color-gold-strong); }
+  .day .load.over { color: var(--color-error); }
   .move select { width: 100%; min-width: 0; }
   .range select, .move select { min-height: var(--hit-target); border: 0; border-bottom: var(--rule) solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-text); font: italic var(--text-lg) var(--font-display); padding: 0; }
   .range select:focus-visible, .move select:focus-visible { outline: none; border-bottom: 2px solid var(--color-focus); }
-  .move .status { color: var(--color-gold-strong); font: italic var(--text-md) var(--font-display); }
-  .move .status::before { content: "◆ "; }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
-  .actions .btn { flex: 1 1 220px; }
+  .actions .btn { flex: 1 1 100%; } /* one under the other: the button that sends has a long text */
   .done { display: grid; gap: var(--space-1); padding: var(--space-3) 0; border-top: var(--rule) solid var(--color-gold-strong); border-bottom: var(--rule) solid var(--color-gold-strong); font: italic var(--text-lg) var(--font-display); }
   .done strong { font: 600 var(--text-xs) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-gold-strong); }
 
@@ -157,8 +166,11 @@
      The owner sets the notice for normal days and for busy days (2 and 4 to start) and marks busy, no-delivery and closed days for one day or
      a range (D-008). No deliveries or pickups on Monday, so nothing is produced on Sunday (D-011).
      Plan 12 (approved 2026-12-27): past days are read-only; a range may go into the next months, at most 62 days; a day that still has orders cannot be
-     closed, nor its deliveries stopped: the panel lists their numbers. Moving them is plan 17: the states "courier" and "sent" (reschedule proposals;
-     the owner sends them, the customer accepts or picks another feasible date, Q-020) are that plan's, not built with plan 12.
+     closed, nor its deliveries stopped: the panel lists their numbers.
+     Plan 17 (approved 2026-12-27) replaces that refusal with reschedule proposals (Q-020, D-024): each order that no longer fits gets the nearest
+     free day, earlier or later, the earlier one on a tie; the owner can change it and sends them all with the save. The customer accepts, picks
+     another day or cancels until midnight before the new production day; without an answer the order is cancelled. Orders already being made
+     (today's and tomorrow's) are never moved: without deliveries they become pickups the same day (Q-023); a day that has them cannot be closed.
      The month is February 2027 (Valentine's Day, Sunday 14) because 1 and 8 March 2027 fall on Mondays (Q-021); "today" is Tuesday 9 February.
      EXAMPLE DATA: counts, order numbers, products and zones are placeholders, not real orders (Q-018). -->
 <main class="wrap">
@@ -199,6 +211,12 @@
           <span class="stepper" role="group" aria-label="Zile de avans, zile aglomerate"><button type="button" aria-label="Mai puțin" data-n="busy" data-s="-1">−</button><output id="n-busy">4</output><button type="button" aria-label="Mai mult" data-n="busy" data-s="1">+</button></span></div>
         <p class="hint">Se verifică atunci când clientul plasează sau modifică o comandă.</p>
       </section>
+
+      <!-- plan 17: the proposals sent, until each customer answers; the phone is here so that the owner can call -->
+      <section class="block waiting" aria-labelledby="waiting-title" id="waiting" hidden>
+        <h3 id="waiting-title"></h3>
+        <ul id="waiting-list"></ul>
+      </section>
     </section>
 
     <!-- SELECTED DAY -->
@@ -216,7 +234,7 @@
         <h3>Producție în această zi</h3>
         <p class="sub">pentru livrările și ridicările de duminică, 14 februarie</p>
         <div id="caps"></div>
-        <p class="hint">Poți cel mult dubla capacitatea obișnuită și nu poți coborî sub cât e deja comandat.</p>
+        <p class="hint">Poți cel mult dubla capacitatea obișnuită. Dacă cobori sub cât e comandat, ultimele comenzi primesc o propunere pentru altă zi.</p>
       </div>
       <div class="block" id="prod-none" hidden>
         <h3>Producție în această zi</h3>
@@ -242,8 +260,11 @@
         <h3 class="label">Ce se schimbă dacă salvezi</h3>
         <p class="lead" id="lead"></p>
         <div class="blocked" id="blocked" role="alert" hidden></div>
-        <ul id="moves"></ul>
-        <p class="hint" id="moves-hint" hidden>Fiecare client primește un email cu data propusă. O acceptă sau alege altă dată posibilă; până atunci comanda arată „așteaptă clientul”.</p>
+        <p class="state" role="status" id="searching" hidden>Căutăm zile libere pentru comenzile acestea…</p>
+        <div class="alert load" role="alert" id="search-error" hidden><span>Nu am putut căuta zile libere pentru comenzile acestea.</span><button class="arrow-link" type="button">Încearcă din nou</button></div>
+        <div class="alert" role="alert" id="conflict" hidden><span><strong>Nu am salvat încă</strong>Între timp s-au schimbat comenzile. Am refăcut lista: verific-o și salvează din nou.</span></div>
+        <div id="moves"></div>
+        <p class="hint" id="moves-hint" hidden></p>
         <div class="done" id="done" role="status" hidden><strong>Salvat</strong><span id="done-text"></span></div>
         <div class="alert" role="alert" id="save-error" hidden><span><strong>Nu am putut salva</strong>Verifică internetul și încearcă din nou. Modificările tale sunt încă aici.</span></div>
         <div class="actions" id="actions">
@@ -263,12 +284,13 @@
 <div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
 <script>
   // Mock only. ?theme=dark; ?state=: range (Wed 10 – Sun 14 busy, not saved) · months (a holiday, Sat 27 March – Sun 4 April, closed) · monday ·
-  // blocked (closing Saturday 13, which has orders) · blocked-delivery (no deliveries on Sunday 14) · saving · save-error · saved · loading · load-error.
-  // Plan 17, not plan 12: courier (Sunday 14: the courier is ill, deliveries must move) · sent (proposals sent).
+  // saving · save-error · saved · loading · load-error.
+  // Plan 17: courier (no deliveries on Sunday 14) · close (Saturday 13) · capacity (Saturday 13 lowered to 15) · over (6 March: 40 ordered, 25 possible) ·
+  // sending · sent (the proposals sent) · conflict (an order came in meanwhile) · searching · search-error · pickup-instead (no deliveries tomorrow) ·
+  // pickup-sent · blocked (closing tomorrow, whose orders are being made) · no-date (no free day for an order) · uncollected (closing the last day to collect).
   const q = new URLSearchParams(location.search), root = document.documentElement, state = q.get('state'), $ = id => document.getElementById(id);
   if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
   $('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  const proposals = state === 'courier' || state === 'sent';
 
   const names = ['luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă', 'duminică'], months = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai'];
   const cap = s => s[0].toUpperCase() + s.slice(1);
@@ -312,8 +334,8 @@
       b.type = 'button'; b.className = 'day' + (none ? ' none' : '') + (x.closed ? ' closed' : '') + (x.i === TODAY ? ' today' : '') + (sel && x.i > sel.i && x.i <= until ? ' in-range' : '');
       const marks = (raised ? '↑' : '') + (x.busy ? '◆' : '') + (x.nodel ? '⊘' : '');
       b.innerHTML = `<span class="top"><span class="d">${x.d}</span><span class="marks" aria-hidden="true">${marks}</span></span>` +
-        (none ? '<span class="load">—</span>' : `<span class="load">${x.booked[0]} / ${x.cap[0]}</span><span class="meter" aria-hidden="true"><span style="width:${Math.round(100 * x.booked[0] / x.cap[0])}%"></span></span>`);
-      b.setAttribute('aria-label', long(x) + (x.i === TODAY ? ', azi' : past ? ', a trecut' : '') + (none ? ', nu se produce' : `, torturi ${x.booked[0]} din ${x.cap[0]}`) +
+        (none ? '<span class="load">—</span>' : `<span class="load${x.booked[0] > x.cap[0] ? ' over' : ''}">${x.booked[0]} / ${x.cap[0]}</span><span class="meter" aria-hidden="true"><span style="width:${Math.min(100, Math.round(100 * x.booked[0] / x.cap[0]))}%"></span></span>`);
+      b.setAttribute('aria-label', long(x) + (x.i === TODAY ? ', azi' : past ? ', a trecut' : '') + (none ? ', nu se produce' : `, torturi ${x.booked[0]} din ${x.cap[0]}${x.booked[0] > x.cap[0] ? ', peste capacitate' : ''}`) +
         (raised ? ', capacitate mărită' : '') + (x.busy ? ', zi aglomerată' : '') + (x.nodel ? ', fără livrări' : '') + (x.closed ? ', închis' : ''));
       if (past) b.setAttribute('aria-disabled', 'true');
       else { b.setAttribute('aria-pressed', !!sel && x.i >= sel.i && x.i <= until);
@@ -345,9 +367,9 @@
     $('prod-multi').hidden = !multi;
     $('caps').innerHTML = LIMITS.map((l, i) => { const b = sel.booked[i], c = sel.cap[i];
       return `<div class="cap-row"><span class="name"><span class="label">${l.name}</span><span class="booked">${l.of ? l.of + ' · ' : ''}${b} comandate${c !== l.base ? ` · <span class="was">de obicei ${l.base}</span>` : ''}</span></span>
-       <span class="stepper" role="group" aria-label="Capacitate, ${l.name.toLowerCase()}"><button type="button" aria-label="Mai puțin" data-i="${i}" data-s="-1" ${c <= Math.max(b, 1) ? 'disabled' : ''}>−</button><output>${c}</output><button type="button" aria-label="Mai mult" data-i="${i}" data-s="1" ${c >= l.base * 2 ? 'disabled' : ''}>+</button></span></div>`; }).join('');
+       <span class="stepper" role="group" aria-label="Capacitate, ${l.name.toLowerCase()}"><button type="button" aria-label="Mai puțin" data-i="${i}" data-s="-1" ${c <= 1 ? 'disabled' : ''}>−</button><output>${c}</output><button type="button" aria-label="Mai mult" data-i="${i}" data-s="1" ${c >= l.base * 2 ? 'disabled' : ''}>+</button></span></div>`; }).join('');
     document.querySelectorAll('#caps button').forEach(btn => btn.onclick = () => { const i = +btn.dataset.i, l = LIMITS[i];
-      sel.cap[i] = Math.min(l.base * 2, Math.max(sel.booked[i], 1, sel.cap[i] + btn.dataset.s * l.step)); all(); });
+      sel.cap[i] = Math.min(l.base * 2, Math.max(1, sel.cap[i] + btn.dataset.s * l.step)); all(); });
     // nothing is delivered or picked up on a Monday: it can only be closed
     $('monday').hidden = !monday; document.querySelectorAll('.open-days').forEach(li => li.hidden = monday);
     ['busy', 'nodel', 'closed'].forEach(k => { const on = k === 'closed' ? r : r.filter(x => x.dow !== 0), t = $('t-' + k); t.checked = on.length > 0 && on.every(x => x[k]);
@@ -364,76 +386,128 @@
   // "13 februarie", "10 – 14 februarie", "27 martie – 4 aprilie"
   const span = r => { const a = r[0], b = r[r.length - 1]; return a === b ? `${a.d} ${months[a.m]}` : a.m === b.m ? `${a.d} – ${b.d} ${months[a.m]}` : `${a.d} ${months[a.m]} – ${b.d} ${months[b.m]}`; };
 
-  // Plan 12: what still has orders cannot be closed or left without deliveries.
-  function blocking() {
-    const groups = [], was = x => start.days.get(x), nr = l => `nr. ${l.join(', ')}`;
-    days.forEach(x => {
+  // Plan 17. Placeholder orders: number, product, cakes, boxes, zone.
+  const NAMED = { 1203: ['Nume tort, 2,0 kg', 1, 'Sibiu'], 1207: ['Nume tort, 1,5 kg', 1, 'Șelimbăr'], 1211: ['Nume prăjitură, 2 cutii', 0, 'Sibiu'], 1214: ['Nume tort, 3,0 kg · Nume tort, 2,0 kg', 2, 'Cisnădie'] };
+  const info = no => { const [what, cakes, zone] = NAMED[no] ?? ['Nume tort, 2,0 kg', 1, ['Sibiu', 'Șelimbăr', 'Cisnădie'][no % 3]]; return { no, what, cakes, zone }; };
+  const chosen = new Map(); // the dates the owner picked instead of the proposed ones
+  const comenzi = (n, one = 'O comandă', few = 'comenzi') => n === 1 ? one : `${n}${n >= 20 ? ' de' : ''} ${few}`;
+  const hours = (x, how) => x.dow === 6 ? (how === 'delivery' ? '10:00 – 13:00' : '10:00 – 14:00') : how === 'delivery' ? '12:00 – 15:00' : '10:00 – 18:00';
+  const orders = (x, how) => x.due[how].map(no => ({ ...info(no), how, from: x }));
+  const dueOn = x => [...orders(x, 'delivery'), ...orders(x, 'pickup')].sort((a, b) => a.no - b.no);
+
+  // What saving does with the orders it touches: moved, turned into a pickup (already being made), or refused.
+  function touched() {
+    const was = x => start.days.get(x), move = new Map(), instead = [], making = [], made = x => x.i - 1 <= TODAY; // made today, or already
+    const add = o => move.has(o.no) || move.set(o.no, o);
+    days.slice(TODAY).forEach(x => {
+      const next = days[x.i + 1];
       if (x.closed && !was(x).closed) {
-        const due = [...x.due.delivery, ...x.due.pickup].sort(), next = days[x.i + 1], made = next && !(next.closed && !was(next).closed) ? [...next.due.delivery, ...next.due.pickup].sort() : [];
-        if (due.length) groups.push([`De livrat sau de ridicat ${long(x)}`, nr(due), due.length]);
-        if (made.length) groups.push([`Pregătite ${long(x)}, pentru ${long(next)}`, nr(made), made.length]);
-      } else if (x.nodel && !was(x).nodel && x.due.delivery.length) groups.push([`De livrat ${long(x)}`, nr(x.due.delivery), x.due.delivery.length]);
+        if (made(x)) making.push(...dueOn(x)); else dueOn(x).forEach(add);
+        if (next) dueOn(next).forEach(add);
+      } else if (x.nodel && !was(x).nodel) made(x) ? instead.push(...orders(x, 'delivery')) : orders(x, 'delivery').forEach(add);
+      // over the limit: the orders placed last move, until the rest fits (D-024)
+      let over = x.booked[0] - x.cap[0];
+      if (next && over > 0 && (x === sel || x.cap[0] !== was(x).cap[0])) dueOn(next).reverse().forEach(o => { if (over > 0 && o.cakes) { add(o); over -= o.cakes; } });
     });
-    return groups;
+    // each gets the nearest free day, the ones placed first before the others
+    const used = new Map(), window = new Map(), taken = (m, x) => m.get(x.i) ?? 0;
+    const free = (o, x) => x.dow !== 0 && x !== o.from && x.i >= TODAY + (x.busy ? notice.busy : notice.normal) && x.i <= TODAY + 60 && !x.closed && !days[x.i - 1].closed &&
+      (o.how === 'pickup' || (!x.nodel && x.due.delivery.length + taken(window, x) < 10)) && days[x.i - 1].booked[0] + taken(used, x) + o.cakes <= days[x.i - 1].cap[0];
+    const list = [...move.values()].sort((a, b) => a.no - b.no).map(o => {
+      const options = state === 'no-date' && o.no === 1214 ? [] : days.filter(x => free(o, x));
+      const near = options.toSorted((a, b) => Math.abs(a.i - o.from.i) - Math.abs(b.i - o.from.i) || a.i - b.i)[0];
+      const to = options.find(x => x.i === chosen.get(o.no)) ?? near;
+      if (to) { used.set(to.i, taken(used, to) + o.cakes); if (o.how === 'delivery') window.set(to.i, taken(window, to) + 1); }
+      return { ...o, options, to };
+    });
+    return { list, instead, making, none: list.filter(o => !o.to) };
   }
 
-  // plan 17: deliveries on Sunday 14 (placeholders), made on Saturday 13
-  const deliveries = [['1203', 'Nume tort, 2,0 kg', 'Sibiu'], ['1207', 'Nume tort, 1,5 kg', 'Șelimbăr'], ['1211', 'Nume prăjitură, 2 cutii', 'Sibiu'], ['1214', 'Nume tort, 3,0 kg', 'Cisnădie']];
-  const options = ['marți, 16 februarie, 12:00 – 15:00', 'miercuri, 17 februarie, 12:00 – 15:00', 'joi, 18 februarie, 12:00 – 15:00'];
+  const deadline = x => x.i - 2 === TODAY ? 'azi, la miezul nopții' : `${long(days[x.i - 2])}, inclusiv`;
+  const byDay = (list, item) => [...new Set(list.map(o => o.from))].sort((a, b) => a.i - b.i).map(x => `<section><h4>${cap(long(x))}</h4><ul>${list.filter(o => o.from === x).map(item).join('')}</ul></section>`).join('');
+  const who = o => `<span class="label">Nr. ${o.no} · ${o.how === 'delivery' ? `Livrare, ${o.zone}` : 'Ridicare'}</span><span class="what">${o.what}</span>`;
 
   function effect() {
-    const lead = $('lead'), moves = $('moves'), save = $('save'), was = x => start.days.get(x);
+    const lead = $('lead'), save = $('save'), was = x => start.days.get(x), T = touched(), n = T.list.length, m = T.instead.length;
     const dayChanged = days.some(x => x.cap.some((c, i) => c !== was(x).cap[i]) || ['busy', 'nodel', 'closed'].some(k => x[k] !== was(x)[k]));
     const changed = dayChanged || notice.normal !== start.notice.normal || notice.busy !== start.notice.busy;
-    const blocked = proposals ? [] : blocking(), moving = proposals && days[13].nodel && !was(days[13]).nodel ? deliveries : [];
-    const parts = [];
-    days.forEach(x => { const c = LIMITS.map((l, i) => x.cap[i] !== was(x).cap[i] ? `${l.name.toLowerCase()} ${x.cap[i] - x.booked[i]} (era ${was(x).cap[i] - x.booked[i]})` : null).filter(Boolean);
+    const refused = T.making.length > 0 || T.none.length > 0, parts = [];
+    days.forEach(x => { const c = LIMITS.map((l, i) => x.cap[i] !== was(x).cap[i] && x.cap[i] >= x.booked[i] ? `${l.name.toLowerCase()} ${x.cap[i] - x.booked[i]} (era ${Math.max(0, was(x).cap[i] - x.booked[i])})` : null).filter(Boolean);
       if (c.length) parts.push(`Locuri libere pentru ${long(days[x.i + 1])}: ${c.join(', ')}.`); });
     const now = (k, on) => days.filter(x => x[k] === on && was(x)[k] !== on);
     if (now('busy', true).length) parts.push(`Comenzile noi pentru ${span(now('busy', true))} cer ${notice.busy} zile de avans.`);
     if (now('busy', false).length) parts.push(`Comenzile noi pentru ${span(now('busy', false))} cer ${notice.normal} zile de avans.`);
-    if (!moving.length && now('nodel', true).length) parts.push(`${span(now('nodel', true))}: clienții pot alege doar ridicarea.`);
+    if (now('nodel', true).length) parts.push(`${span(now('nodel', true))}: clienții pot alege doar ridicarea.`);
     if (now('nodel', false).length) parts.push(`${span(now('nodel', false))}: se poate livra din nou.`);
-    if (now('closed', true).length) parts.push(`${span(now('closed', true))}: închis, clienții nu mai pot alege aceste zile.`);
+    if (now('closed', true).length) parts.push(`${span(now('closed', true))}: închis, clienții nu mai pot alege ${now('closed', true).length > 1 ? 'aceste zile' : 'această zi'}.`);
     if (now('closed', false).length) parts.push(`${span(now('closed', false))}: deschis din nou.`);
     if (notice.normal !== start.notice.normal) parts.push(`Comenzile noi cer ${notice.normal} zile de avans (era ${start.notice.normal}).`);
     if (notice.busy !== start.notice.busy) parts.push(`Pentru zilele aglomerate, comenzile noi cer ${notice.busy} zile de avans (era ${start.notice.busy}).`);
-    if (moving.length) parts.push(`${moving.length} livrări de duminică, 14 februarie nu mai pot fi făcute. Pentru fiecare propunem cea mai apropiată dată posibilă; o poți schimba.`);
-    else if (changed && !blocked.length) parts.push('Comenzile deja plasate rămân cum sunt.');
-    lead.textContent = !changed ? 'Nimic, deocamdată. Schimbă o setare ca să vezi efectul ei aici.' : blocked.length ? '' : parts.join(' ');
-    lead.hidden = blocked.length > 0;
-    const n = blocked.reduce((s, g) => s + g[2], 0), stop = days.some(x => x.closed && !was(x).closed) ? (range().length > 1 ? 'le poți închide' : 'o poți închide') : 'poți opri livrările';
-    $('blocked').hidden = !blocked.length;
-    $('blocked').innerHTML = `<strong>Nu se poate salva</strong><p>${n === 1 ? 'O comandă deja plasată are nevoie' : `${n}${n >= 20 ? ' de' : ''} comenzi deja plasate au nevoie`} de ${stop === 'poți opri livrările' ? 'livrare în ' : ''}${range().length > 1 ? 'aceste zile' : 'această zi'}, așa că nu ${stop}.</p>
-      <dl>${blocked.map(([dt, dd]) => `<div><dt>${dt}</dt><dd>${dd}</dd></div>`).join('')}</dl>`;
-    moves.innerHTML = moving.map(([no, p, z]) => `<li class="move"><div class="who"><span class="label">Nr. ${no} · ${z}</span><span class="label" style="color: var(--color-text-muted)">${p}</span></div>
-      <span class="from">duminică, 14 februarie, 10:00 – 13:00</span>
-      <span class="to"><label class="label" for="m${no}">Data propusă</label><select id="m${no}">${options.map(o => `<option>${o}</option>`).join('')}</select></span></li>`).join('');
-    $('moves-hint').hidden = !moving.length;
-    save.textContent = moving.length ? `Salvează și trimite ${moving.length} propuneri` : 'Salvează';
-    save.disabled = !changed || blocked.length > 0; $('reset').disabled = !changed;
+    const full = days.find(x => x.booked[0] > x.cap[0] && T.list.some(o => o.from.i === x.i + 1));
+    if (n && full) parts.push(`${comenzi(n)} pentru ${long(days[full.i + 1])} nu ${n === 1 ? 'mai încape' : 'mai încap'}: ${n === 1 ? 'cea plasată ultima. Îi' : 'cele plasate ultimele. Le'} propunem cea mai apropiată zi liberă, pe care o poți schimba.`);
+    else if (n) parts.push(`${comenzi(n)} ${n === 1 ? 'trebuie mutată. Îi' : 'trebuie mutate. Le'} propunem cea mai apropiată zi liberă, pe care o poți schimba.`);
+    if (m) parts.push(`${comenzi(m, 'O livrare', 'livrări')} ${m === 1 ? 'e deja în lucru, așa că devine ridicare' : 'sunt deja în lucru, așa că devin ridicări'} în aceeași zi.`);
+    if (state === 'uncollected') parts.push('2 comenzi gata de ridicare azi se mai pot ridica joi, 11 februarie, în loc de miercuri. Clienții primesc un email.');
+    else if (changed && !n && !m) parts.push('Comenzile deja plasate rămân cum sunt.');
+    lead.textContent = !changed && !n ? 'Nimic, deocamdată. Schimbă o setare ca să vezi efectul ei aici.' : parts.join(' ');
+    lead.hidden = refused;
+    const groups = T.making.length ? [...new Set(T.making.map(o => o.from))].map(x => [`Pentru ${long(x)}`, T.making.filter(o => o.from === x).map(o => o.no)]) : [['Fără altă zi liberă', T.none.map(o => o.no)]];
+    $('blocked').hidden = !refused;
+    if (refused) $('blocked').innerHTML = `<strong>Nu se poate salva</strong><p>${T.making.length ? `${comenzi(T.making.length)} ${T.making.length === 1 ? 'e deja în lucru' : 'sunt deja în lucru'}, așa că nu poți închide ziua.` : `Pentru ${T.none.length === 1 ? 'o comandă' : comenzi(T.none.length)} nu mai e nicio zi liberă în următoarele 60 de zile. Vorbește cu ${T.none.length === 1 ? 'clientul' : 'clienții'} înainte să schimbi ziua.`}</p>
+      <dl>${groups.map(([dt, nr]) => `<div><dt>${dt}</dt><dd>nr. ${nr.join(', ')}</dd></div>`).join('')}</dl>`;
+    $('moves').innerHTML = refused ? '' : byDay(T.instead, o => `<li class="move">${who(o)}<span class="until">Ridicare de la cofetărie, ${hours(o.from, 'pickup')}</span></li>`) +
+      byDay(T.list, o => `<li class="move">${who(o)}<select id="m${o.no}" data-no="${o.no}" aria-label="Ziua propusă, comanda ${o.no}">${o.options.map(x => `<option value="${x.i}"${x === o.to ? ' selected' : ''}>${long(x)}, ${hours(x, o.how)}</option>`).join('')}</select>
+        <span class="until${o.to.i - 2 === TODAY ? ' soon' : ''}">Răspunsul clientului: până ${deadline(o.to)}</span></li>`);
+    document.querySelectorAll('#moves select').forEach(s => s.onchange = () => { chosen.set(+s.dataset.no, +s.value); effect(); $(s.id).focus(); });
+    $('moves-hint').hidden = refused || (!n && !m);
+    $('moves-hint').textContent = [n && 'Fiecare client primește un email și răspunde din „Comenzile mele”: acceptă ziua, alege alta sau anulează. Fără răspuns până la termen, comanda se anulează.', m && 'Clienții ale căror comenzi devin ridicări primesc un email; nu trebuie să răspundă.'].filter(Boolean).join(' ');
+    const send = n && m ? `trimite ${comenzi(n + m, 'un email', 'emailuri')}` : n ? `trimite ${comenzi(n, 'o propunere', 'propuneri')}` : m ? `anunță ${comenzi(m, 'un client', 'clienți')}` : '';
+    save.textContent = refused || !send ? 'Salvează' : changed ? `Salvează și ${send}` : cap(send);
+    save.disabled = refused || (!changed && !n); $('reset').disabled = !changed;
     save.onclick = () => {
-      $('done-text').textContent = moving.length ? `Am trimis ${moving.length} propuneri. Le vezi mai jos până răspunde fiecare client.` : 'Clienții văd acum calendarul așa.';
-      document.querySelectorAll('.move .to').forEach(t => { const v = t.querySelector('select').value; t.innerHTML = `<span class="label">Data propusă</span><span class="italic" style="font-size: var(--text-lg)">${v}</span><span class="status">Așteaptă clientul</span>`; });
-      $('moves-hint').hidden = true; $('actions').hidden = true; $('save-error').hidden = true; $('done').hidden = false;
-      lead.textContent = moving.length ? 'Comenzile mutate:' : ''; lead.hidden = !moving.length; start = keep();
+      T.list.forEach(o => { // the order takes its place on the new day at once
+        days[o.from.i - 1].booked[0] -= o.cakes; days[o.to.i - 1].booked[0] += o.cakes;
+        o.from.due[o.how] = o.from.due[o.how].filter(no => no !== o.no); o.to.due[o.how].push(o.no); });
+      T.instead.forEach(o => { o.from.due.delivery = o.from.due.delivery.filter(no => no !== o.no); o.from.due.pickup.push(o.no); });
+      start = keep(); all();
+      $('done-text').textContent = [n && `Am trimis ${comenzi(n, 'o propunere', 'propuneri')}. ${n === 1 ? 'O vezi' : 'Le vezi'} la „Așteaptă răspuns” până răspunde ${n === 1 ? 'clientul' : 'fiecare client'}.`, m && `Am anunțat ${comenzi(m, 'un client', 'clienți')} că ${m === 1 ? 'comanda se ridică' : 'comenzile se ridică'} de la cofetărie.`].filter(Boolean).join(' ') || 'Clienții văd acum calendarul așa.';
+      $('actions').hidden = lead.hidden = true; $('done').hidden = false;
+      waiting.push(...T.list.map(o => ({ ...o, to: o.to }))); showWaiting();
     };
     $('reset').onclick = () => {
-      days.forEach(x => Object.assign(x, snap(was(x)))); Object.assign(notice, start.notice);
+      days.forEach(x => Object.assign(x, snap(was(x)))); Object.assign(notice, start.notice); chosen.clear();
       ['normal', 'busy'].forEach(k => $('n-' + k).textContent = notice[k]); all();
     };
+  }
+
+  const waiting = [];
+  function showWaiting() {
+    $('waiting').hidden = !waiting.length;
+    $('waiting-title').textContent = `Așteaptă răspuns (${waiting.length})`;
+    $('waiting-list').innerHTML = waiting.toSorted((a, b) => a.to.i - b.to.i || a.no - b.no).map(o => `<li><span class="label">Nr. ${o.no} · Nume Client</span><a class="label" href="tel:0722000000" aria-label="Sună clientul comenzii ${o.no}">0722 000 000</a>
+      <p>${long(o.from)} → ${long(o.to)}</p><span class="hint">Până ${deadline(o.to)}. Fără răspuns, comanda se anulează.</span></li>`).join('');
   }
 
   const on = (m, d) => days.find(x => x.m === m && x.d === d), mark = k => { range().forEach(x => { if (k === 'closed' || x.dow !== 0) x[k] = true; }); all(); };
   if (state === 'range') { select(on(1, 10), on(1, 14)); mark('busy'); }
   else if (state === 'months') { select(on(2, 27), on(3, 4)); mark('closed'); }
   else if (state === 'monday') select(on(1, 15));
-  else if (state === 'blocked') { select(on(1, 13)); mark('closed'); }
-  else if (state === 'blocked-delivery' || proposals) { select(on(1, 14)); mark('nodel'); if (state === 'sent') $('save').click(); }
+  else if (['courier', 'sending', 'sent', 'conflict', 'searching', 'search-error'].includes(state)) { select(on(1, 14)); mark('nodel'); }
+  else if (state === 'close') { select(on(1, 13)); mark('closed'); }
+  else if (state === 'no-date') { select(on(1, 14)); mark('nodel'); }
+  else if (state === 'capacity') { select(on(1, 13)); sel.cap[0] = 15; all(); }
+  else if (state === 'over') { const x = on(2, 6); x.booked[0] = 40; x.cap[0] = 25; const list = Array.from({ length: 40 }, (_, k) => 1301 + k);
+    on(2, 7).due = { delivery: list.filter(k => k % 4 === 0), pickup: list.filter(k => k % 4) }; start = keep(); select(x); }
+  else if (state === 'pickup-instead' || state === 'pickup-sent') { select(on(1, 10)); mark('nodel'); }
+  else if (state === 'blocked') { select(on(1, 10)); mark('closed'); }
+  else if (state === 'uncollected') { on(1, 10).due = { delivery: [], pickup: [] }; on(1, 11).due = { delivery: [], pickup: [] }; on(1, 9).booked = [0, 0, 0, 0]; on(1, 10).booked = [0, 0, 0, 0]; start = keep(); select(on(1, 10)); mark('closed'); }
   else { sel = on(1, 13); sel.cap[0] = 40; sel.cap[3] = 400; select(sel); } // raised for Valentine's, not saved yet
   if (state === 'saving') { $('save').textContent = 'Se salvează…'; $('save').disabled = $('reset').disabled = true; $('effect').setAttribute('aria-busy', 'true'); }
   if (state === 'save-error') $('save-error').hidden = false;
-  if (state === 'saved') $('save').click();
+  if (['saved', 'sent', 'pickup-sent'].includes(state)) $('save').click();
+  if (state === 'sending') { $('save').textContent = 'Se trimite…'; $('save').disabled = $('reset').disabled = true; document.querySelectorAll('#moves select').forEach(s => s.disabled = true); $('effect').setAttribute('aria-busy', 'true'); }
+  if (state === 'conflict') $('conflict').hidden = false;
+  if (state === 'searching' || state === 'search-error') { $(state).hidden = false; $('moves').innerHTML = ''; $('moves-hint').hidden = true; $('lead').textContent = '14 februarie: clienții pot alege doar ridicarea.'; $('save').textContent = 'Salvează'; $('save').disabled = true; }
   if (state === 'loading' || state === 'load-error') {
     $(state).hidden = false; ['panel', 'notice', 'legend'].forEach(id => $(id).hidden = true);
     grid.querySelectorAll('.gap').forEach(e => e.remove());

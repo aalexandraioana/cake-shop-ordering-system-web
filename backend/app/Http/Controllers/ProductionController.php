@@ -97,9 +97,10 @@ class ProductionController extends Controller
         return [today()->toDateString(), today()->addDay()->toDateString()];
     }
 
+    /** One whose customer has not accepted its day yet is not to be made (D-020). */
     private function onTheBoard(Builder $orders): Builder
     {
-        return $orders->whereIn('production_date', $this->dates())->where('status', '<>', OrderStatus::Cancelled);
+        return $orders->whereIn('production_date', $this->dates())->whereNotIn('status', [OrderStatus::Cancelled, OrderStatus::WaitingForCustomer]);
     }
 
     private function present(Order $order, Feasibility $feasibility): array

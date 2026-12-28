@@ -40,6 +40,7 @@ class Order extends Model
             'production_date' => 'date',
             'estimate' => 'decimal:2',
             'is_simulation' => 'boolean',
+            'pickup_instead' => 'boolean',
             'cancelled_at' => 'datetime',
             'picked_up_at' => 'datetime',
             'status_before_pickup' => OrderStatus::class,
@@ -52,9 +53,10 @@ class Order extends Model
         return $this->production_date->copy()->subDay();
     }
 
+    /** One waiting for its customer too: that is how a proposal is answered (D-024). */
     public function canChange(): bool
     {
-        return $this->status === OrderStatus::Confirmed && today()->lte($this->changeUntil());
+        return in_array($this->status, [OrderStatus::Confirmed, OrderStatus::WaitingForCustomer], true) && today()->lte($this->changeUntil());
     }
 
     /**
@@ -86,6 +88,18 @@ class Order extends Model
     public function proposals(): HasMany
     {
         return $this->hasMany(RescheduleProposal::class);
+    }
+
+    /** The one that counts: the open one while the order waits for its customer. */
+    public function latestProposal(): HasOne
+    {
+        return $this->hasOne(RescheduleProposal::class)->latestOfMany();
+    }
+
+    /** @param 'accepted'|'declined' $status */
+    public function closeProposal(string $status, bool $answered = true): void
+    {
+        $this->proposals()->where('status', 'open')->update(['status' => $status, 'answered_at' => $answered ? now() : null]);
     }
 
     public function routeStop(): HasOne

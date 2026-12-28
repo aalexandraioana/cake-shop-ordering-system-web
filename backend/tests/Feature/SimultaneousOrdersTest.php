@@ -320,4 +320,30 @@ class SimultaneousOrdersTest extends TestCase
         $this->assertSame($closed ? ['refused' => 'closed', 'categories' => []] : ['refused' => 'has_orders', 'orders' => [$order]], $refused[0]);
         $this->assertSame($closed ? 0 : 1, Order::query()->count());
     }
+
+    public function test_a_proposed_day_and_a_new_order_for_the_last_cake_only_one_gets_it(): void
+    {
+        $this->seed([CategoriesSeeder::class, ShopSettingsSeeder::class]);
+        [$first, $second] = $this->twoDays();
+        Category::query()->where('key', 'cake')->update(['default_capacity' => 1]);
+        $product = Product::factory()->create();
+        $moved = $this->placed($product, $second);
+        $other = User::factory()->create();
+
+        // The owner closes the second day and proposes the first; a customer orders the first day's only cake.
+        $production = date('Y-m-d', strtotime("{$first} -1 day"));
+        CalendarDay::query()->firstOrCreate(['date' => $production]);
+        DB::beginTransaction();
+        DB::select('SELECT date FROM calendar_days WHERE date = ? FOR UPDATE', [$production]);
+        $this->startScript('change-calendar.php', $second, (string) $moved->id, $first);
+        $this->start($other->id, $product->id, $first);
+
+        [$placed, $refused, $results] = $this->releaseTogether();
+
+        $this->assertCount(1, $placed, json_encode($results));
+        $closed = CalendarDay::query()->where('date', $second)->where('is_closed', true)->exists();
+        $this->assertSame([$closed ? ['refused' => 'full', 'categories' => ['cake']] : ['refused' => 'has_orders', 'orders' => [$moved->id]]], $refused);
+        $this->assertSame($closed ? [$first, 'waiting_for_customer'] : [$second, 'confirmed'], [$moved->fresh()->fulfilment_date->toDateString(), $moved->fresh()->status->value]);
+        $this->assertSame(1, Order::query()->where('production_date', $production)->count());
+    }
 }

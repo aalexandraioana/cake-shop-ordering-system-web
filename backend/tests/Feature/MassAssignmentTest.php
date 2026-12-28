@@ -25,6 +25,7 @@ class MassAssignmentTest extends TestCase
         'delivered_at' => '2026-12-10 10:00:00', 'started_at' => '2026-12-10 10:00:00', 'answered_at' => '2026-12-10 10:00:00',
         'message_done_at' => '2026-12-10 10:00:00', 'figurines_done_at' => '2026-12-10 10:00:00',
         'picked_up_at' => '2026-12-10 10:00:00', 'status_before_pickup' => 'ready_for_pickup',
+        'original_date' => '2026-12-15', 'pickup_instead' => true,
         'proposed_date' => '2026-12-17', 'position' => 1, 'eta' => '2026-12-10 12:00:00', 'date' => '2026-12-15',
     ];
 

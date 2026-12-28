@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MyOrder, OrderStatus } from '../api'
 import { en } from '../i18n/en'
 import { ro } from '../i18n/ro'
@@ -186,6 +186,116 @@ describe('MyOrders (DS-cake-my-orders)', () => {
     await waitFor(() => expect(card(128).queryByRole('button')).not.toBeInTheDocument())
     expect(card(128).getByText(/Nu se mai poate modifica sau anula/)).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  })
+
+  // --- plan 17: another day proposed (D-020, D-024), a pickup instead of a delivery (Q-023) ---
+
+  /** Order 128, for Thursday 24, proposed for Wednesday 23. */
+  const proposed: MyOrder = {
+    ...order, status: 'waiting_for_customer', fulfilment_date: '2026-12-23', change_until: '2026-12-21',
+    proposal: { date: '2026-12-24', from: '12:00', to: '15:00', reason: 'no_delivery' },
+  }
+  const accepted: MyOrder = { ...order, fulfilment_date: '2026-12-23', change_until: '2026-12-21' }
+  const ACCEPT = 'POST /api/orders/128/accept'
+  function renderProposal(answer: Answer, orders: Answer = () => json(200, { orders: [late, proposed, old] })) {
+    const fetchMock = mockFetch({ 'GET /api/orders': orders, [ACCEPT]: answer })
+    renderAt('/comenzile-mele', <MyOrders />)
+    return () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/accept')).map(([, init]) => JSON.parse(String(init?.body)))
+  }
+  const acceptButton = () => screen.findByRole('button', { name: 'Accept ziua propusă pentru comanda 128' })
+
+  it('shows the day that is gone, the one proposed, until when to answer, and the three answers', async () => {
+    render([proposed])
+    await screen.findByText('Nr. 128')
+    const c = card(128)
+    expect(c.getByRole('heading', { level: 3, name: 'joi, 24 decembrie' })).toBeInTheDocument()
+    expect(c.getByText('Livrare, 12:00 – 15:00')).toBeInTheDocument()
+    expect(c.getByText('În această zi nu mai putem livra. Îți propunem altă zi.')).toBeInTheDocument()
+    expect(c.getByText('miercuri, 23 decembrie, 12:00 – 15:00')).toBeInTheDocument()
+    expect(c.getByText('Răspunde până luni, 21 decembrie, inclusiv. Fără răspuns, comanda se anulează.')).toBeInTheDocument()
+    expect(await acceptButton()).toBeEnabled()
+    expect(c.getByRole('link', { name: 'Altă zi sau ridicare, comanda 128' })).toHaveAttribute('href', '/comanda?modifica=128')
+    expect(c.getByRole('button', { name: 'Anulează comanda 128' })).toBeInTheDocument()
+    expect(c.queryByText(/O poți modifica sau anula/)).not.toBeInTheDocument()
+  })
+
+  it.each(['closed', 'capacity'] as const)('a day the shop cannot make the order for (%s) offers only another day', async (reason) => {
+    render([{ ...proposed, proposal: { ...proposed.proposal!, reason } }])
+    expect(await screen.findByText('Pentru această zi nu mai putem pregăti comanda. Îți propunem altă zi.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Altă zi, comanda 128' })).toBeInTheDocument()
+  })
+
+  it('on the last day to answer it says until midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T22:30:00Z') }) // already the 21st in the shop
+    try {
+      render([proposed])
+      expect(await screen.findByText('Răspunde până azi, la miezul nopții. Fără răspuns, comanda se anulează.')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('once the deadline has passed, the answers are gone', async () => {
+    render([{ ...proposed, can_change: false }])
+    await screen.findByText('Nr. 128')
+    expect(card(128).queryByRole('button')).not.toBeInTheDocument()
+    expect(card(128).queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  it('accepts the day shown, once, and says the order is confirmed', async () => {
+    let answer: (r: Response) => void = () => {}
+    const sent = renderProposal(() => new Promise<Response>((r) => (answer = r)))
+    await userEvent.click(await acceptButton())
+    expect(await acceptButton()).toHaveTextContent('Se trimite…')
+    expect(await acceptButton()).toBeDisabled()
+    expect(card(128).getByRole('button', { name: 'Anulează comanda 128' })).toBeDisabled()
+    answer(json(200, accepted))
+
+    const notice = await screen.findByRole('status')
+    expect(notice).toHaveTextContent('Comanda nr. 128 e confirmatăO pregătim pentru miercuri, 23 decembrie. Ți-am trimis și un email.')
+    expect(notice).toHaveFocus()
+    expect(sent()).toEqual([{ date: '2026-12-23' }])
+    expect(card(128).getByRole('heading', { level: 3, name: 'miercuri, 23 decembrie' })).toBeInTheDocument()
+    expect(card(128).getByText(ro['status.confirmed'])).toBeInTheDocument()
+  })
+
+  it.each<[string, Answer, string]>([
+    ['the answer was lost', () => Promise.reject(new TypeError('network')), 'Nu am primit răspunsS-ar putea ca acceptarea să fi reușit.'],
+    ['the server failed', () => json(500), 'Ziua nu s-a acceptat'],
+  ])('says what is known when %s, and lets them try again', async (_, first, text) => {
+    let tries = 0
+    renderProposal(() => (++tries === 1 ? first() : json(200, accepted)))
+    await userEvent.click(await acceptButton())
+    expect(await card(128).findByRole('alert')).toHaveTextContent(text)
+    expect(await acceptButton()).toHaveFocus()
+    await userEvent.click(await acceptButton())
+    expect(await screen.findByRole('status')).toHaveTextContent('Comanda nr. 128 e confirmată')
+  })
+
+  it.each([
+    ['too_late', { ...cancelled, unanswered: true }, 'Nu se mai poate acceptaTermenul pentru comanda nr. 128 a trecut între timp. O vezi la „Încheiate”.'],
+    ['changed', { ...proposed, fulfilment_date: '2026-12-29' }, 'Ziua propusă s-a schimbatÎntre timp ți-am propus altă zi pentru comanda nr. 128. O vezi mai jos.'],
+  ])('when it can no longer be accepted (%s) it says why and loads the orders again', async (message, now, text) => {
+    let tries = 0
+    renderProposal(() => json(409, { message }), () => json(200, { orders: [++tries === 1 ? proposed : now] }))
+    await userEvent.click(await acceptButton())
+    const notice = await screen.findByRole('status')
+    expect(notice).toHaveTextContent(text)
+    expect(notice).toHaveFocus()
+    await waitFor(() => expect(tries).toBe(2))
+  })
+
+  it('an order cancelled without an answer says so among the finished ones', async () => {
+    render([{ ...cancelled, unanswered: true }, old])
+    const finished = within(await screen.findByRole('region', { name: ro['orders.finished'] }))
+    expect(finished.getByText('Nu am primit un răspuns la ziua propusă, așa că am anulat comanda. Nu ai nimic de plătit.')).toBeInTheDocument()
+  })
+
+  it.each<OrderStatus>(['confirmed', 'in_production', 'ready_for_pickup'])('a delivery that became a pickup says where it waits (%s)', async (status) => {
+    render([{ ...late, status, pickup_instead: true }])
+    expect(await screen.findByText('De ridicat')).toBeInTheDocument()
+    expect(screen.getByText('În această zi nu putem livra. Comanda ta te așteaptă la cofetărie.')).toBeInTheDocument()
+    expect(screen.queryByText(/Nu se mai poate modifica/)).not.toBeInTheDocument()
   })
 
   it('marks product names as Romanian, not the amounts (D-030)', async () => {

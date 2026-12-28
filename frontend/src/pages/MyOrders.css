@@ -32,6 +32,11 @@
 .my-orders .until { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
 .my-orders .acts .until { flex-basis: 100%; }
 .my-orders .linkish { min-height: var(--hit-target); border: 0; padding: 0; background: none; cursor: pointer; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 3px; }
+/* plan 17: the day that is no longer possible, and the one proposed */
+.my-orders .offer { display: grid; gap: var(--space-1); padding: var(--space-4); border: var(--rule) solid var(--color-gold-strong); }
+.my-orders .offer .new { color: var(--color-gold-strong); font: italic var(--text-xl) var(--font-display); }
+.my-orders .order.moved h3, .my-orders .order.moved .how { text-decoration: line-through; text-decoration-thickness: 1px; }
+@media (max-width: 599px) { .my-orders .order.moved .acts .btn { flex: 1 1 100%; } }
 
 /* finished orders: one line each, opened for the details */
 .my-orders .past { border-bottom: var(--rule) solid var(--color-hairline); }

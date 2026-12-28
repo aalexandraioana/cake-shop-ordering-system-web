@@ -231,16 +231,18 @@ class OwnerCalendarApiTest extends TestCase
         $this->save([$this->day('2027-01-08', ['capacity' => ['cake' => 19]])])->assertOk();
     }
 
-    public function test_a_capacity_already_below_what_is_ordered_can_be_raised_but_not_lowered(): void
+    /** Since plan 17 the orders that still do not fit move, so raising it is not enough by itself (D-024). */
+    public function test_a_capacity_already_below_what_is_ordered_is_saved_once_everything_fits(): void
     {
-        $this->order('2027-01-09', [], array_fill(0, 19, []));
+        $order = $this->order('2027-01-09', [], array_fill(0, 19, []));
         CalendarDay::query()->create(['date' => '2027-01-08'])
             ->capacities()->create(['category_id' => Category::query()->where('key', 'cake')->value('id'), 'capacity' => 10]);
         $this->as(Role::Owner);
 
         $this->save([$this->day('2027-01-08', ['capacity' => ['cake' => 9]])])->assertConflict();
-        $this->save([$this->day('2027-01-08', ['capacity' => ['cake' => 15]])])->assertOk();
-        $this->assertSame(15, app(Feasibility::class)->usage('2027-01-08')['cake']['capacity']);
+        $this->save([$this->day('2027-01-08', ['capacity' => ['cake' => 15]])])->assertConflict()->assertJsonPath('moves.0.order', $order->id);
+        $this->save([$this->day('2027-01-08', ['capacity' => ['cake' => 19]])])->assertOk();
+        $this->assertSame(19, app(Feasibility::class)->usage('2027-01-08')['cake']['capacity']);
     }
 
     public function test_a_busy_day_asks_for_the_longer_notice(): void

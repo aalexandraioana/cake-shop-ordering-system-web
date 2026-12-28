@@ -541,14 +541,19 @@ const MY_STATUSES = [
   { ...MY_PICKUP, id: 132, status: 'ready_for_pickup', fulfilment_date: '2026-12-21' },
   { ...MY_DELIVERY, id: 133, status: 'unfulfilled', fulfilment_date: '2026-12-21' },
   { ...MY_DELIVERY, id: 130, status: 'in_production', fulfilment_date: '2026-12-22' },
-  { ...MY_DELIVERY, id: 134, status: 'waiting_for_customer', fulfilment_date: '2026-12-24' },
 ].map((o) => ({ ...o, can_change: false }))
+/** Plan 17: order 134, for Thursday 24, proposed for Tuesday 29. */
+const MY_PROPOSAL = { ...MY_DELIVERY, id: 134, status: 'waiting_for_customer', fulfilment_date: '2026-12-29', change_until: '2026-12-27', items: [MY_CAKE], estimate: '285.00', proposal: { date: '2026-12-24', from: '12:00', to: '15:00', reason: 'no_delivery' } }
 async function myOrders(browser, theme) {
   if (!passwords.customer) return
   const customer = await sessionOf(browser, 'customer')
   const shown = (p) => p.getByRole('heading', { level: 3 }).first().waitFor()
-  const state = (id, after = shown, { list, cancel } = {}) => () =>
+  /** `answers`: as a function, made again for each window size. */
+  const state = (id, after = shown, answers = {}) => () =>
     shoot(browser, `DS-cake-my-orders${id}`, theme, async (p) => {
+      const { list, cancel, accept, now = '2026-12-21T08:00:00Z' } = typeof answers === 'function' ? answers() : answers
+      await p.clock.setFixedTime(new Date(now))
+      await p.route('**/api/orders/134/accept', accept ?? ((r) => r.fulfill({ json: { ...MY_PROPOSAL, status: 'confirmed', proposal: undefined } })))
       await p.route('**/api/orders', list ?? ((r) => r.fulfill({ json: { orders: MY_ORDERS } })))
       await p.route('**/api/orders/*/cancel', cancel ?? ((r) => r.fulfill({ json: { ...MY_DELIVERY, status: 'cancelled', finished: true, can_change: false } })))
       await p.goto(`${base}/comenzile-mele`)
@@ -564,7 +569,34 @@ async function myOrders(browser, theme) {
     await p.getByRole('alert').waitFor()
   }
   const orders = (list) => ({ list: (r) => r.fulfill({ json: { orders: list } }) })
+  const accept = (p) => p.getByRole('button', { name: 'Accept ziua propusă pentru comanda 134' }).click()
+  const proposal = orders([MY_PROPOSAL])
+  /** Accepted, refused or failed, as `role` says it; then the orders are `list`. */
+  const answered = (role) => async (p) => {
+    await accept(p)
+    await p.getByRole(role).waitFor()
+  }
+  /** The server refuses with `message`; from then on the orders are `list`. */
+  const conflict = (message, list) => () => {
+    let orders = [MY_PROPOSAL, ...MY_FINISHED]
+    return {
+      list: (r) => r.fulfill({ json: { orders } }),
+      accept: (r) => { orders = list; return r.fulfill({ status: 409, json: { message } }) },
+    }
+  }
+  const unanswered = { ...MY_PROPOSAL, status: 'cancelled', proposal: undefined, unanswered: true, finished: true, can_change: false }
   const shots = [
+    // Plan 17: another day proposed, and a pickup instead of a delivery.
+    state('-proposal', shown, proposal),
+    state('-proposal-closed', shown, orders([{ ...MY_PROPOSAL, fulfilment_date: '2026-12-23', change_until: '2026-12-21', proposal: { ...MY_PROPOSAL.proposal, reason: 'closed' } }])),
+    state('-accepting', accept, { ...proposal, accept: () => {} }),
+    state('-accept-error', answered('alert'), { ...proposal, accept: (r) => r.abort() }),
+    state('-accept-late', async (p) => { await answered('status')(p); await p.getByRole('heading', { level: 3 }).waitFor({ state: 'detached' }) }, conflict('too_late', [unanswered, ...MY_FINISHED])),
+    // Not in the mock: another day was proposed since the page was opened.
+    state('-accept-changed', async (p) => { await answered('status')(p); await p.getByText('miercuri, 30 decembrie').waitFor() }, conflict('changed', [{ ...MY_PROPOSAL, fulfilment_date: '2026-12-30', change_until: '2026-12-28' }, ...MY_FINISHED])),
+    state('-accepted', answered('status'), proposal),
+    state('-no-answer', (p) => p.locator('summary').first().click(), orders([unanswered, ...MY_FINISHED])),
+    state('-pickup-instead', shown, orders([{ ...MY_DELIVERY, id: 134, status: 'in_production', fulfilment: 'pickup', fulfilment_date: '2026-12-22', from: '10:00', to: '18:00', address: null, can_change: false, pickup_instead: true, items: [MY_CAKE], estimate: '285.00' }])),
     state(''),
     state('-open', (p) => p.locator('summary').first().click()),
     state('-statuses', shown, orders(MY_STATUSES)),
@@ -754,13 +786,24 @@ const calendarDay = (i, over = {}) => {
     capacity: CALENDAR_LIMITS.map(([category, base], k) => ({ category, used: used[k], capacity: base, default: base })), ...special, ...over,
   }
 }
-const calendarAnswer = (month, from, length) => ({
-  month, today: '2027-02-09', last_date: '2028-02-09', notice_days: 2, busy_notice_days: 4, days: Array.from({ length }, (_, i) => calendarDay(from + i)),
+const calendarAnswer = (month, from, length, special = {}) => ({
+  month, today: '2027-02-09', last_date: '2028-02-09', notice_days: 2, busy_notice_days: 4, waiting: [], days: Array.from({ length }, (_, i) => calendarDay(from + i, special[from + i])),
 })
+// Plan 17: what saving does to the orders. Each option: its day, the hours, and the last day to answer, two days before.
+const calendarOption = (date, sunday = new Date(`${date}T00:00:00Z`).getUTCDay() === 0) =>
+  ({ date, from: sunday ? '10:00' : '12:00', to: sunday ? '13:00' : '15:00', answer_until: new Date(Date.parse(date) - 2 * 864e5).toISOString().slice(0, 10) })
+const calendarMove = (order, date, zone, items = [['Tort de probă', 2000]], over = {}) => ({
+  order, fulfilment: 'delivery', zone, items: items.map(([name, weight_g, boxes = null]) => ({ name, weight_g, boxes, pieces: null })), from: '2027-02-14', reason: 'no_delivery', date,
+  options: ['2027-02-11', '2027-02-12', '2027-02-13', '2027-02-16', '2027-02-17', '2027-02-18'].map((d) => calendarOption(d)), ...over,
+})
+const COURIER_ILL = [
+  calendarMove(1203, '2027-02-13', 'Sibiu'), calendarMove(1207, '2027-02-16', 'Șelimbăr', [['Tort de probă', 1500]]),
+  calendarMove(1211, '2027-02-13', 'Sibiu', [['Prăjituri de probă', null, 2]]), calendarMove(1214, '2027-02-11', 'Cisnădie', [['Tort de probă', 3000], ['Alt tort de probă', 2000]]),
+]
+const calendarPlan = (plan) => (r) => r.fulfill({ json: { moves: [], pickups: [], making: [], no_date: [], collect: [], ...plan } })
 async function ownerCalendar(browser, theme) {
   if (!passwords.owner) return
   const owner = await sessionOf(browser, 'owner')
-  const february = (r) => r.fulfill({ json: calendarAnswer('2027-02', 0, 89) })
   const day = (p, name) => p.getByRole('button', { name: new RegExp(`^${name}(,|$)`) }).click()
   const until = (p, label) => p.getByLabel('Până la').selectOption({ label })
   const mark = (p, name) => p.getByRole('checkbox', { name: new RegExp(`^${name}`) }).check()
@@ -771,11 +814,26 @@ async function ownerCalendar(browser, theme) {
     for (let i = 0; i < 4; i++) await more('torturi').click()
     for (let i = 0; i < 4; i++) await more('la bucată').click()
   }
-  const state = (id, after, { load = february, put } = {}) => () =>
+  const ill = async (p) => { await day(p, 'duminică, 14 februarie'); await mark(p, 'Fără livrări') }
+  const listed = async (p) => { await ill(p); await p.locator('.move').first().waitFor() }
+  const send = async (p) => { await listed(p); await p.getByRole('button', { name: 'Salvează și trimite' }).click() }
+  const proposals = { preview: calendarPlan({ moves: COURIER_ILL }) }
+  const tomorrow = { 9: { deliveries: [1190, 1192], pickups: [1193] } }
+  const noDeliveries = async (p) => { await day(p, 'miercuri, 10 februarie'); await mark(p, 'Fără livrări'); await p.locator('.move').first().waitFor() }
+  const instead = {
+    special: tomorrow,
+    preview: calendarPlan({ pickups: [[1190, 'Sibiu'], [1192, 'Cisnădie']].map(([order, zone]) => ({ ...calendarMove(order, '', zone), date: '2027-02-10', from: '10:00', to: '18:00' })) }),
+  }
+  // The last 15 of the 40 cakes ordered for Sunday 7 March.
+  const tooMany = Array.from({ length: 15 }, (_, i) => calendarMove(1326 + i, i < 9 ? '2027-03-06' : '2027-03-09', null, undefined, {
+    from: '2027-03-07', reason: 'capacity', fulfilment: 'pickup', options: ['2027-03-05', '2027-03-06', '2027-03-09', '2027-03-10'].map((d) => ({ ...calendarOption(d), from: '10:00', to: '18:00' })),
+  }))
+  const state = (id, after, { special = {}, load = (r) => r.fulfill({ json: calendarAnswer('2027-02', 0, 89, special) }), put, preview = calendarPlan({}) } = {}) => () =>
     shoot(browser, `DS-cake-owner-calendar${id}`, theme, async (p) => {
       // Before the server answers, the screen shows the browser's month.
       await p.clock.setFixedTime(new Date('2027-02-09T08:00:00Z'))
-      await p.route('**/api/calendar?month=2027-03', (r) => r.fulfill({ json: calendarAnswer('2027-03', 28, 92) }))
+      await p.route('**/api/calendar?month=2027-03', (r) => r.fulfill({ json: calendarAnswer('2027-03', 28, 92, special) }))
+      await p.route('**/api/calendar/preview', preview)
       await p.route('**/api/calendar', (r) => (r.request().method() === 'PUT' ? put(r) : load(r)))
       await p.goto(`${base}/calendar`)
       await after(p)
@@ -790,15 +848,45 @@ async function ownerCalendar(browser, theme) {
       await day(p, 'sâmbătă, 27 martie'); await until(p, 'duminică, 4 aprilie'); await mark(p, 'Închis')
     }),
     state('-monday', (p) => day(p, 'luni, 15 februarie')),
-    state('-blocked', async (p) => { await day(p, 'sâmbătă, 13 februarie'); await mark(p, 'Închis') }),
-    state('-blocked-delivery', async (p) => { await day(p, 'duminică, 14 februarie'); await mark(p, 'Fără livrări') }),
-    // Not in the mock: orders placed while the capacity was being lowered.
-    state('-blocked-capacity', async (p) => {
-      await day(p, 'miercuri, 17 februarie')
+    // Plan 17: the orders that no longer fit.
+    state('-courier', listed, proposals),
+    state('-close', async (p) => { await day(p, 'sâmbătă, 13 februarie'); await mark(p, 'Închis'); await p.locator('.move').first().waitFor() }, {
+      preview: calendarPlan({ moves: [
+        calendarMove(1158, '2027-02-12', 'Sibiu', undefined, { from: '2027-02-13', reason: 'closed' }), calendarMove(1162, '2027-02-12', null, [['Prăjituri de probă', null, 3]], { from: '2027-02-13', reason: 'closed', fulfilment: 'pickup' }),
+        ...COURIER_ILL.map((m) => ({ ...m, reason: 'closed', date: '2027-02-16' })),
+      ] }),
+    }),
+    state('-capacity', async (p) => {
+      await day(p, 'sâmbătă, 13 februarie')
       await p.getByRole('group', { name: 'Capacitate, torturi' }).getByRole('button', { name: 'Mai puțin' }).click()
-      await save(p)
-      await p.getByRole('alert').waitFor()
-    }, { put: (r) => r.fulfill({ status: 409, json: { message: 'has_orders', days: [calendarDay(16, { capacity: calendarDay(16).capacity.map((l, k) => (k ? l : { ...l, used: 18 })) })] } }) }),
+      await p.locator('.move').first().waitFor()
+    }, { preview: calendarPlan({ moves: COURIER_ILL.map((m) => ({ ...m, reason: 'capacity' })) }) }),
+    state('-over', async (p) => { await p.getByRole('button', { name: 'Luna următoare' }).click(); await day(p, 'sâmbătă, 6 martie'); await p.locator('.move').first().waitFor() }, {
+      special: { 33: { capacity: calendarDay(33).capacity.map((l, k) => (k ? l : { ...l, used: 40, capacity: 25 })) } }, preview: calendarPlan({ moves: tooMany }),
+    }),
+    state('-searching', async (p) => { await ill(p); await p.getByText('Căutăm zile libere').waitFor() }, { preview: () => {} }),
+    state('-search-error', async (p) => { await ill(p); await p.getByRole('alert').waitFor() }, { preview: (r) => r.fulfill({ status: 500, json: {} }) }),
+    state('-sending', send, { ...proposals, put: () => {} }),
+    state('-sent', async (p) => { await send(p); await p.getByText('Am trimis 4 propuneri').waitFor() }, {
+      ...proposals,
+      put: (r) => r.fulfill({ json: { notice_days: 2, busy_notice_days: 4, days: [calendarDay(13, { no_delivery: true, deliveries: [] })],
+        waiting: COURIER_ILL.map(({ order, from, date }) => ({ order, name: 'Client de probă', phone: '0722 000 000', from, date, answer_until: calendarOption(date).answer_until })).sort((x, y) => x.date.localeCompare(y.date)) } }),
+    }),
+    state('-conflict', async (p) => { await send(p); await p.getByText('Nu am salvat încă').waitFor() }, {
+      ...proposals,
+      put: (r) => r.fulfill({ status: 409, json: { message: 'has_orders', days: [calendarDay(13, { deliveries: [1203, 1207, 1211, 1214, 1230] })], moves: [...COURIER_ILL, calendarMove(1230, '2027-02-16', 'Sibiu')], pickups: [], making: [], no_date: [], collect: [] } }),
+    }),
+    state('-pickup-instead', noDeliveries, instead),
+    state('-pickup-sent', async (p) => { await noDeliveries(p); await p.getByRole('button', { name: 'Salvează și anunță' }).click(); await p.getByText('Am anunțat 2 clienți').waitFor() }, {
+      ...instead, put: (r) => r.fulfill({ json: { notice_days: 2, busy_notice_days: 4, waiting: [], days: [calendarDay(9, { no_delivery: true, pickups: [1190, 1192, 1193] })] } }),
+    }),
+    state('-blocked', async (p) => { await day(p, 'miercuri, 10 februarie'); await mark(p, 'Închis'); await p.getByRole('alert').waitFor() }, {
+      special: tomorrow, preview: calendarPlan({ making: [1190, 1192, 1193].map((order) => ({ order, date: '2027-02-10' })) }),
+    }),
+    state('-no-date', async (p) => { await ill(p); await p.getByRole('alert').waitFor() }, { preview: calendarPlan({ moves: COURIER_ILL.slice(0, 3), no_date: [{ order: 1214, date: '2027-02-14' }] }) }),
+    state('-uncollected', async (p) => { await day(p, 'miercuri, 10 februarie'); await mark(p, 'Închis'); await p.getByText('gata de ridicare azi').waitFor() }, {
+      preview: calendarPlan({ collect: [{ orders: 2, date: '2027-02-09', was: '2027-02-10', until: '2027-02-11' }] }),
+    }),
     state('-saving', async (p) => { await raise(p); await save(p) }, { put: () => {} }),
     state('-save-error', async (p) => { await raise(p); await save(p); await p.getByRole('alert').waitFor() }, { put: (r) => r.abort() }),
     state('-saved', async (p) => { await raise(p); await save(p); await p.getByText('Clienții văd acum').waitFor() }, {

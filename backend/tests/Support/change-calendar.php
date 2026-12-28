@@ -2,7 +2,7 @@
 
 /*
  * Closes one day in the owner's calendar in its own PHP process, for SimultaneousOrdersTest (PATTERN-004).
- * Usage: php tests/Support/change-calendar.php <date>
+ * Usage: php tests/Support/change-calendar.php <date> [<order> <the day proposed for it>]
  * Prints one JSON line: {"placed": <the date closed>} or {"refused": "has_orders", "orders": [<their numbers>]}.
  * Refuses to run on any database but app_test.
  */
@@ -22,6 +22,7 @@ if (DB::connection()->getDatabaseName() !== 'app_test') {
 }
 
 [, $date] = $argv;
+$moves = isset($argv[2]) ? [['order' => (int) $argv[2], 'date' => $argv[3]]] : [];
 
-$refused = app(ChangeCalendar::class)->change([], [['date' => $date, 'closed' => true]]);
-echo json_encode($refused === [] ? ['placed' => $date] : ['refused' => 'has_orders', 'orders' => $refused[0]['pickups']]), "\n";
+$plan = app(ChangeCalendar::class)->change([], [['date' => $date, 'closed' => true]], $moves);
+echo json_encode($plan['saved'] ? ['placed' => $date] : ['refused' => 'has_orders', 'orders' => array_map(fn (array $move) => $move['order']->id, $plan['moves'])]), "\n";

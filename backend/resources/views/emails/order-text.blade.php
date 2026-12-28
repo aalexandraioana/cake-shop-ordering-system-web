@@ -5,7 +5,7 @@
 
 Numărul comenzii: {!! $number !!}
 {!! $whenLabel !!}: {!! $when !!}
-@if ($kind !== 'cancelled')
+@if (! $cancelled)
 {!! $whereLabel !!}: {!! $where !!}
 @if ($recipient !== null)
 Destinatar: {!! $recipient !!}
@@ -21,7 +21,7 @@ Telefon: {!! $phone !!}
   {!! $item['options'] !!}
 @endif
 @endforeach
-@if ($kind !== 'cancelled')
+@if (! $cancelled)
 
 {!! $totalLabel !!}: {!! $total !!}
 @endif

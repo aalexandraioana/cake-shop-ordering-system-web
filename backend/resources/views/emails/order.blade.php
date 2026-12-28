@@ -38,7 +38,7 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #E3D9C6;">
       <tr><td width="38%" style="padding:12px 0 6px;{{ $label }}">Numărul comenzii</td><td style="padding:12px 0 6px;{{ $value }}">{{ $number }}</td></tr>
       <tr><td style="padding:6px 0;{{ $label }}">{{ $whenLabel }}</td><td style="padding:6px 0;{{ $value }}">{{ $when }}</td></tr>
-      @if ($kind !== 'cancelled')
+      @if (! $cancelled)
       <tr><td style="padding:6px 0;{{ $label }}">{{ $whereLabel }}</td><td style="padding:6px 0;{{ $value }}">{{ $where }}</td></tr>
       @if ($recipient !== null)
       <tr><td style="padding:6px 0;{{ $label }}">Destinatar</td><td style="padding:6px 0;{{ $value }}">{{ $recipient }}</td></tr>
@@ -64,7 +64,7 @@
     </table>
   </td></tr>
 
-  @if ($kind !== 'cancelled')
+  @if (! $cancelled)
   <tr><td style="padding:16px 32px 0;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-bottom:1px solid #E3D9C6;">
       <tr><td style="padding:8px 0 16px;font:600 11px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#2A3329;">{{ $totalLabel }}</td>
@@ -76,7 +76,7 @@
   <tr><td style="padding:16px 32px 0;">
     <p style="margin:0;{{ $muted }}">{{ $note }}</p>
     @if ($until !== null)
-    <p style="margin:10px 0 0;{{ $muted }}">{{ $until }}</p>
+    <p style="margin:10px 0 0;{{ $muted }}@if ($deadline)color:#2A3329;@endif">{{ $until }}</p>
     @endif
   </td></tr>
 

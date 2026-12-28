@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Mail;
  */
 class CancelOrder
 {
-    /** Null when it is too late, or the order is past "confirmed"; an order already cancelled is returned as it is. */
+    /** Null when it is too late, or the order is being made; an order already cancelled is returned as it is. */
     public function cancel(User $customer, int $id): ?Order
     {
         $production = $customer->orders()->findOrFail($id)->production_date->toDateString();
@@ -31,6 +31,7 @@ class CancelOrder
             if (! $order->canChange()) {
                 return null;
             }
+            $order->closeProposal('declined');
             // Without its one-time id, the same basket sent again is a new order, not this one (C-007).
             $order->forceFill(['status' => OrderStatus::Cancelled, 'cancelled_at' => now(), 'request_id' => null])->save();
 

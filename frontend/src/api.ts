@@ -42,17 +42,20 @@ export class ApiError extends Error {
   /** Seconds to wait before asking again, from a 429's Retry-After header. */
   readonly retryAfter: number | null
   readonly notFeasible: NotFeasible | null
-  /** The days that orders keep as they are, from the calendar's 409 (C-010). */
-  readonly days: OwnerDay[]
+  /** What saving the calendar would do now, from its 409 (C-010). */
+  readonly calendar: NotSaved | null
+  /** Why, in the server's own word, from a 409: "too_late", "changed"… */
+  readonly code: string | null
 
-  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null, notFeasible: NotFeasible | null = null, days: OwnerDay[] = []) {
+  constructor(kind: ApiErrorKind, status: number, fields: FieldErrors = {}, retryAfter: number | null = null, notFeasible: NotFeasible | null = null, calendar: NotSaved | null = null, code: string | null = null) {
     super(kind)
     this.kind = kind
     this.status = status
     this.fields = fields
     this.retryAfter = retryAfter
     this.notFeasible = notFeasible
-    this.days = days
+    this.calendar = calendar
+    this.code = code
   }
 }
 
@@ -87,20 +90,25 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
 
   if (!response.ok) {
     const retryAfter = response.status === 429 ? Number(response.headers.get('Retry-After')) || null : null
-    const { fields, notFeasible, days } = await refusal(response)
-    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, fields, retryAfter, notFeasible, days)
+    const { fields, notFeasible, calendar, code } = await refusal(response)
+    throw new ApiError(KIND_BY_STATUS[response.status] ?? 'server', response.status, fields, retryAfter, notFeasible, calendar, code)
   }
   return response
 }
 
 /** What a 422 or a 409 says besides its status. */
-async function refusal(response: Response): Promise<{ fields: FieldErrors; notFeasible: NotFeasible | null; days: OwnerDay[] }> {
-  const nothing = { fields: {}, notFeasible: null, days: [] }
+async function refusal(response: Response): Promise<{ fields: FieldErrors; notFeasible: NotFeasible | null; calendar: NotSaved | null; code: string | null }> {
+  const nothing = { fields: {}, notFeasible: null, calendar: null, code: null }
   if (response.status !== 422 && response.status !== 409) return nothing
   try {
-    const body = (await response.json()) as { message?: string; errors?: FieldErrors; days?: OwnerDay[] } & Partial<NotFeasible>
+    const body = (await response.json()) as { message?: string; errors?: FieldErrors } & Partial<NotFeasible>
     const notFeasible = body.message === 'not_feasible' ? { categories: body.categories ?? [], alternatives: body.alternatives ?? [] } : null
-    return { fields: body.errors ?? {}, notFeasible, days: (body.message === 'has_orders' && body.days) || [] }
+    return {
+      fields: body.errors ?? {},
+      notFeasible,
+      calendar: body.message === 'has_orders' ? (body as unknown as NotSaved) : null,
+      code: response.status === 409 ? (body.message ?? null) : null,
+    }
   } catch {
     return nothing
   }
@@ -524,9 +532,15 @@ export interface MyOrder {
   finished: boolean
   /** Ready for pickup and not collected on its day: the last day it still can be (D-020), and whether that is today. */
   collect?: { date: string; until: string; today: boolean }
-  /** The server decides: confirmed, and no later than `change_until` (D-008). */
+  /** The server decides: confirmed or waiting for the customer, and no later than `change_until` (D-008). */
   can_change: boolean
   change_until: string
+  /** While it waits for the customer: the day it was for, and why another is proposed, which `fulfilment_date` is (D-024). */
+  proposal?: { date: string; from: string | null; to: string | null; reason: MoveReason }
+  /** Cancelled because the proposed day got no answer. */
+  unanswered?: boolean
+  /** It was to be delivered, but nobody could and it was already being made (Q-023). */
+  pickup_instead?: boolean
   items: {
     name: string
     weight_g: number | null
@@ -548,6 +562,12 @@ export async function myOrders(): Promise<MyOrder[]> {
 /** Cancels an order; a 409 means it is too late. Sent again after no answer, it changes nothing. */
 export async function cancelOrder(id: number): Promise<MyOrder> {
   return (await (await request(`/api/orders/${id}/cancel`, { method: 'POST' })).json()) as MyOrder
+}
+
+/** Accepts the proposed day, the one shown: a 409 "changed" means another is proposed now, "too_late" that it is over. Sent again, it changes nothing. */
+export async function acceptProposal(id: number, date: string): Promise<MyOrder> {
+  const response = await request(`/api/orders/${id}/accept`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ date }) })
+  return (await response.json()) as MyOrder
 }
 
 /** One of the customer's orders, to be changed: its lines with their ids and products too (C-007). */
@@ -589,7 +609,45 @@ export interface OwnerCalendar extends Notice {
   last_date: string
   /** The month, then the days a range starting in it can reach. */
   days: OwnerDay[]
+  waiting?: WaitingOrder[]
 }
+
+/** An order whose customer has not answered the proposed day yet, with how to reach them. */
+export interface WaitingOrder {
+  order: number
+  name: string
+  phone: string
+  from: string
+  date: string
+  answer_until: string
+}
+
+/** Why an order leaves its day (D-024). */
+export type MoveReason = 'closed' | 'no_delivery' | 'capacity'
+
+/** An order that a change of the calendar touches. */
+export interface TouchedOrder {
+  order: number
+  fulfilment: Fulfilment
+  zone: string | null
+  items: { name: string; weight_g: number | null; boxes: number | null; pieces: number | null }[]
+}
+
+/** What saving would do to the orders already placed (D-024, Q-023). */
+export interface CalendarPlan {
+  /** Each goes from its day to `date`, or to another of the `options`, and waits for its customer. */
+  moves: (TouchedOrder & { from: string; reason: MoveReason; date: string; options: { date: string; from: string; to: string; answer_until: string }[] })[]
+  /** Deliveries already being made: they become pickups that day. */
+  pickups: (TouchedOrder & { date: string; from: string; to: string })[]
+  /** Already being made on a day to be closed, or without any other free day: nothing can be saved. */
+  making: { order: number; date: string }[]
+  no_date: { order: number; date: string }[]
+  /** Orders ready at the shop whose last day to be collected is closed. */
+  collect: { orders: number; date: string; was: string; until: string }[]
+}
+
+/** The calendar's 409: the plan as it is now, and the days it is about. */
+export type NotSaved = CalendarPlan & { days: OwnerDay[] }
 
 /** A month such as "2027-02"; without one, the current month. */
 export async function ownerCalendar(month: string | null): Promise<OwnerCalendar> {
@@ -598,7 +656,19 @@ export async function ownerCalendar(month: string | null): Promise<OwnerCalendar
 
 export type ChangedDay = Partial<DayMarks> & { date: string; capacity?: Partial<Record<CategoryKey, number>> }
 
-/** Saves everything or nothing, and what is left out stays as it is; a 409 brings the days that orders keep as they are (`ApiError.days`). */
-export async function saveCalendar(change: Partial<Notice> & { days: ChangedDay[] }): Promise<Notice & { days: OwnerDay[] }> {
-  return (await (await put('/api/calendar', change)).json()) as Notice & { days: OwnerDay[] }
+/** What is left out stays as it is; a day sent without a change only has to fit its capacity. */
+export type CalendarChange = Partial<Notice> & { days: ChangedDay[]; moves?: { order: number; date: string }[] }
+
+/** What saving would do to the orders. `moves`: the days the owner chose instead of the nearest. Nothing is saved. */
+export async function previewCalendar(change: CalendarChange, signal?: AbortSignal): Promise<CalendarPlan> {
+  const response = await request('/api/calendar/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(change), signal })
+  return (await response.json()) as CalendarPlan
+}
+
+/**
+ * Saves everything or nothing. `moves` and `pickups` are all the orders the owner saw: when saving would do anything else
+ * by now, a 409 brings what it would do (`ApiError.calendar`).
+ */
+export async function saveCalendar(change: CalendarChange & { pickups?: number[] }): Promise<Notice & { days: OwnerDay[]; waiting?: WaitingOrder[] }> {
+  return (await (await put('/api/calendar', change)).json()) as Notice & { days: OwnerDay[]; waiting?: WaitingOrder[] }
 }

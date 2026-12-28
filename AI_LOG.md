@@ -268,7 +268,7 @@ Ce am primit: patru recomandări: termenul până la care se poate modifica o co
 Ce am făcut cu ea: le-am acceptat pe toate patru, fără modificări. Cel mai mult m-am gândit la momentul în care data se verifică din nou. 
  
 ## 2026-12-21 · Review înainte de merge (PR #34)
-Unealta: Claude Code (cei trei agenți de review: performanță, securitate, SEO).
+Unealta: Claude Code (cei trei agenți de review: performanță, securitate, SEO & GEO).
 Ce am cerut: am spus da la merge, dar am cerut întâi cele trei review-uri.
 Ce am primit: două probleme reale în codul scris de Claude: o comandă anulată putea apărea mai târziu drept „Comanda e confirmată”, iar mesajul „Comanda nu s-a anulat” putea fi fals dacă răspunsul serverului se pierdea pe drum. În total, șapte corecturi propuse.
 Ce am făcut cu ea: am aprobat toate cele șapte corecturi și abia apoi merge-ul. Fără review, ambele erori ar fi ajuns în producție și i-ar fi spus clientului ceva fals despre comanda lui.
@@ -324,4 +324,113 @@ Unealta: Claude Code (cei trei agenți de review: performanță, securitate, SEO
 Ce am cerut: după deschiderea PR-ului, review înainte de merge.
 Ce am primit: doi dintre cei trei agenți au găsit, independent, aceeași eroare: dacă apăsai Enter la finalizarea comenzii, se trimitea numărul vechi de bucăți. Au mai găsit: focusul tastaturii se pierdea după + sau −; o notă „0” trecea pe un rând cu bucăți sau cu cutii; o listă goală trimisă drept preț dădea eroare de server (500), nu eroare de validare. A rămas și o întrebare deschisă pentru mine: o comandă doar cu bucăți să arate un total exact?
 Ce am făcut cu ea: am aprobat corecturile. Au fost scrise întâi testele, apoi codul, iar merge-ul s-a făcut cu CI verde. La întrebarea deschisă am fost de acord, iar ea a devenit Q-028. După merge, unealta a adăugat cele 8 produse la bucată pe site-ul live, iar eu am acceptat numele alese pentru cele patru cannoli. Faptul că doi agenți au găsit independent aceeași eroare mi-a demonstrat că problema era reală. 
+
+## 2026-12-22 · Total exact pentru o comandă alcătuită doar din produse vândute la bucată (plan 20c, PR #41)
+Unealta: Claude Code (prompt liber) și GitHub Actions.
+Ce am cerut: planul 20c, care rezolvă Q-028: o comandă care conține doar produse vândute la bucată arată un total exact.
+Ce am primit: implementarea și o cerere de aprobare pentru restrângerea unei linii dintr-un test din `Pieces.test.tsx`, care nu se mai potrivea cu noua regulă.
+Ce am făcut cu ea: am aprobat schimbarea testului. 
+
+ 
+## 2026-12-22 · Emailurile către clienți (plan 10, PR #43)
+Unealta: Claude Code (prompt liber, apoi cei trei agenți de review).
+Ce am cerut: planul 10, email-urile trimise clienților.
+Ce am primit: planul și întrebarea de la ce adresă se trimit emailurile.
+Ce am făcut cu ea: înainte să aleg, am întrebat ce fel de adresă trebuie. Am ales o adresă nouă, doar pentru proiect. Am hotărât ca modificarea și anularea unei comenzi să trimită și ele email, nu doar plasarea. După deschiderea PR-ului am cerut review-ul celor trei agenți. 
+
+## 2026-12-22 · Adresele unor străini (Q-029)
+Unealta: Claude Code (review de securitate).
+Ce am cerut: review-ul pe PR #43.
+Ce am primit: problema că oricine își putea face cont cu adresa altcuiva și astfel cofetăria i-ar fi trimis email-uri unui străin. Ca soluții, o limită zilnică de email-uri pentru comenzi sau confirmarea adresei.
+Ce am făcut cu ea: am ales confirmarea adresei. Limita zilnică ar fi redus doar numărul email-urilor, dar străinul le-ar fi primit în continuare. 
+
+## 2026-12-22 · Confirmarea emailului (plan 10b, PR #44)
+Unealta: Claude Code (prompt liber).
+Ce am cerut: planul 10b, confirmarea adresei de email.
+Ce am primit: trei întrebări și semnalarea unui conflict între plan și mock.
+Ce am făcut cu ea: am răspuns la cele trei întrebări: conturile existente se consideră confirmate; un client neconfirmat nu poate plasa, modifica sau anula o comandă; link-ul de confirmare e valabil 24 de ore. La conflict, am hotărât ca un client neconfirmat să vadă totuși prețurile și zilele disponibile. 
+
+## 2026-12-22 · Corecturile din review la PR #44
+Unealta: Claude Code (cei trei agenți de review).
+Ce am cerut: review-ul pe PR #44.
+Ce am primit: corecturile propuse și o rectificare: limita de email-uri de confirmare funcționa altfel decât fusese descrisă la început. Peste limită, email-ul nu este păstrat pentru a doua zi, ci nu se mai trimite.
+Ce am făcut cu ea: am aprobat toate corecturile și am stabilit eu limita la 100 de email-uri de confirmare pe zi pentru tot magazinul. Un cont neconfirmat în 24 de ore își pierde adresa, care poate fi folosită de un cont nou. Numele dat la înregistrare a fost scos din email, ca cineva să nu poată trimite text ales de el la o adresă străină. 
+
+## 2026-12-22 · Planificatorul de rute (plan 15, PR #45)
+Unealta: Claude Code (prompt liber).
+Ce am cerut: planul 15, calculul rutei de livrare.
+Ce am primit: întrebări despre factorul de drum, despre ce se optimizează și despre coordonatele magazinului.
+Ce am făcut cu ea: nu am înțeles întrebarea despre factorul de drum și am cerut-o din nou. După exemplu, am ales ×1,3. Am fost de acord să se optimizeze timpul până la ultimul tort livrat și am acceptat că o zi poate apărea liberă în calendar, dar să fie refuzată la trimiterea comenzii. Coordonatele magazinului am ales să fie căutate pe OpenStreetMap, nu date de mine. 
+
+## 2026-12-22 · Corecturile din review la PR #45
+Unealta: Claude Code (cei trei agenți de review) și GitHub Actions.
+Ce am cerut: review-ul pe PR #45.
+Ce am primit: corecturile, printre care un text nou pentru ziua de livrare refuzată. Riscul de blocare a zilelor a fost notat ca Q-030.
+Ce am făcut cu ea: am aprobat noul text. Riscul nu l-am rezolvat acum, ci l-am lăsat notat ca întrebare deschisă. După merge, CI-ul a picat de două ori din cauza mașinii GitHub și a trecut la rulările următoare. 
+
+## 2026-12-22 · Cum lucrăm: planurile în chat
+Unealta: Claude Code.
+Ce am cerut: ca planurile să fie scrise direct în chat, nu în panoul lateral.
+Ce am primit: planurile, de atunci, în chat.
+Ce am făcut cu ea: am schimbat felul în care primesc planurile, nu conținutul lor. Am luat această decizie pentru a putea citi mai facil planurile înainte de a le aproba.
+
+## 2026-12-22 · Aplicația curierului (plan 16)
+Unealta: Claude Code (prompt liber).
+Ce am cerut: planul 16, aplicația folosită de curier.
+Ce am primit: variante pentru emailul „pe drum”, pentru butonul „Navighează” și pentru hărți, plus stările noi de email.
+Ce am făcut cu ea: am ales un interval de 30 de minute în email-ul „pe drum”, link-ul Google Maps pentru „Navighează” și, deocamdată, fără undo (notat ca Q-031). Înainte să permit imaginile de hartă de la OpenStreetMap, am întrebat dacă unealta e de acord. Am aprobat stările de email „pe drum” și „nelivrată”. 
+
+## 2026-12-23 · Aplicația curierului, partea de server (plan 16, PR #46)
+Unealta: Claude Code (`/plan`, `/build` și cei trei agenți de review).
+Ce am cerut: partea de server a planului 16 și review-ul ei.
+Ce am primit: propunerea ca review-urile să ruleze în timp ce se construiește ecranul. Agenții nu au găsit nimic exploatabil, dar au propus corecturi. Unealta a pus separat, într-o listă „Poate aștepta”, două riscuri: lipsa unei limite de cereri pentru acțiunile curierului și un email care se poate pierde dacă serverul cade.
+Ce am făcut cu ea: am aprobat ca review-urile să ruleze în paralel cu ecranul și am aprobat cinci corecturi:
+- emailul „pe drum” dă intervalul orar al livrărilor când strada nu are un punct pe hartă;
+- emailul „nelivrată” spune că ridicarea se poate face „după ce se întoarce curierul”;
+- intervalul nu începe înainte de ora de început a livrărilor (12:00, duminica 10:00);
+- destinatarul unui cadou e numit;
+- ruta se încarcă o singură dată la o apăsare.
+
+Am reconfirmat C-009, D-007, D-013, D-017 și D-022, iar ștergerea pozelor am mutat-o în planul 14. La cele două riscuri nu am hotărât separat: am răspuns „da” la tot mesajul, deci am acceptat amânarea propusă de unealtă. Acțiunile curierului nu au încă o limită de cereri. După merge, versiunea a ajuns live și toate verificările live au trecut. 
+
+## 2026-12-23 · Aplicația curierului, ecranul (plan 16, PR #47)
+Unealta: Claude Code (`/plan`, apoi `/build`).
+Ce am cerut: ecranul aplicației curierului.
+Ce am primit: ecranul, cu 9 stări care nu erau în mock. Câmpul „Detalii” apare doar la „Altă problemă”, altfel decât în mock. Un test existent a fost schimbat, dar cu aceleași verificări.
+Ce am făcut cu ea: am aprobat cele 9 stări noi. Ecranul nu a fost încă încercat pe un telefon real, deși e făcut pentru curieri, care îl folosesc pe telefon. 
+
+## 2026-12-23 · Planificarea planului 14
+Unealta: Claude Code (`/plan`).
+Ce am cerut: planul 14, comenzile gata de ridicare și cele neridicate.
+Ce am primit: regulile propuse, mock-urile și o listă de decizii anterioare de confirmat.
+Ce am făcut cu ea: am fost de acord ca o comandă să devină „gata de ridicare” automat la ora 10:00, cu email. Pentru comenzile neridicate am spus întâi 2 zile, apoi m-am răzgândit: încă o singură zi, după care comanda devine „Neridicată”. Ziua comenzii nu se mută; ziua în plus este întotdeauna următoarea zi în care magazinul e deschis. De exemplu, o comandă de duminică poate fi ridicată până marți, pentru că lunea e închis. Se sar și zilele închise marcate de proprietară, iar o sărbătoare legală contează doar dacă ea o marchează ca închisă. Am aprobat mock-urile și am confirmat D-023, PATTERN-008, D-026 și D-028. Unealta a propus ca închiderile lungi să rămână pentru planul 12. 
+ 
+## 2026-12-23 · Implementarea planului 14
+Unealta: Claude Code (`/build`).
+Ce am cerut: implementarea planului 14 aprobat.
+Ce am primit: codul. Un fixture de test a fost schimbat, pentru că noua mea regulă inversa ce presupunea el. Ștergerea pozelor a fost testată pe o copie de unică folosință a configurației de producție. D-013, D-017, D-020 și D-025 au fost actualizate.
+Ce am făcut cu ea: am aprobat actualizarea celor patru decizii.
+ 
+## 2026-12-27 · Ultimele schimbări înainte de merge (PR #48)
+Unealta: Claude Code (prompt liber).
+Ce am cerut: pregătirea planului 14 pentru merge.
+Ce am primit: încă trei commituri înainte de merge:
+- o corectură: o ridicare ratată toată ziua de procesul automat poate fi totuși făcută;
+- actualizarea pachetului nesbot/carbon pentru două alerte de securitate;
+- confirmarea C-007 și C-008 după review-ul PR #48.
+Ce am făcut cu ea: PR #48 a fost unit pe 27 decembrie. 
+ 
+## 2026-12-27 · Calendarul proprietarei (plan 12, PR #49)
+Unealta: Claude Code (`/plan`, apoi implementare și cei trei agenți de review).
+Ce am cerut: planul 12, calendarul în care proprietara își marchează zilele.
+Ce am primit: un contract nou, C-010 (API-ul calendarului), un mock redesenat și review-ul celor trei agenți pe PR.
+Ce am făcut cu ea: am aprobat mock-ul redesenat, un calendar pe un an înainte, intervale de până la 62 de zile și limitele de preaviz. 
+ 
+## 2026-12-27 · Propunerile de reprogramare (plan 17, în lucru)
+Unealta: Claude Code (`/plan`).
+Ce am cerut: planul 17, propunerile de reprogramare, pe ramura `feat/reschedule-proposals`.
+Ce am primit: planul și întrebarea deschisă Q-023: ce se întâmplă cu comenzile când într-o zi nu se fac livrări.
+Ce am făcut cu ea: la Q-023 am răspuns „ridicare”. Proprietara marchează ziua ca fără livrări. Livrările de azi și de mâine devin ridicări în aceeași zi, cu email, iar cele de mai târziu primesc o propunere de reprogramare. Dacă livrează altcineva, în aplicație nu se schimbă nimic. Am aprobat planul pe 27 decembrie. C-007 și C-010 așteaptă încă confirmarea mea. 
+
+
 
