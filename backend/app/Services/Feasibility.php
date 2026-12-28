@@ -177,9 +177,10 @@ class Feasibility
      * @param  array{notice_days?: int, busy_notice_days?: int}  $notice
      * @param  list<array{date: string, busy: bool, closed: bool, no_delivery: bool, capacity?: array<string, int>}>  $changed
      * @param  array<int, string>  $chosen  by order
+     * @param  bool  $options  false while saving: only the screen shows them
      * @return array<int, array{date: string|null, options: list<string>}> by order; no date when none is free
      */
-    public function places(Collection $orders, array $notice, array $changed, array $chosen): array
+    public function places(Collection $orders, array $notice, array $changed, array $chosen, bool $options = true): array
     {
         $today = today()->toImmutable();
         $last = $today->addDays(self::HORIZON_DAYS);
@@ -221,6 +222,10 @@ class Feasibility
             $near = [...(isset($chosen[$id]) ? [$chosen[$id]] : []), ...array_keys($away)];
             $dates[$id] = array_find($near, fn (string $date) => $free($id, $date));
             $this->count($context, $needs[$id], $dates[$id], $id, 1);
+        }
+
+        if (! $options) {
+            return array_map(fn (?string $date) => ['date' => $date, 'options' => []], $dates);
         }
 
         // What each could be changed to, with all the others where they are now.

@@ -46,7 +46,7 @@ class ChangeCalendar
      */
     public function change(array $notice, array $days, array $moves = [], array $pickups = []): array
     {
-        return DB::transaction(function () use ($notice, $days, $moves, $pickups) {
+        $done = DB::transaction(function () use ($notice, $days, $moves, $pickups) {
             // An order holds only its production day (PATTERN-003): the day before each is held too, or one could be placed for a day being closed.
             CalendarDay::hold(...array_column($days, 'date'), ...array_map(
                 fn (array $day) => CarbonImmutable::parse($day['date'])->subDay()->toDateString(), [...$days, ...$moves],
@@ -55,7 +55,7 @@ class ChangeCalendar
             [$days, $now] = $this->asTheyWouldBe($days);
             $plan = $this->orders->plan($notice, $days, $now, array_column($moves, 'date', 'order'), held: true);
             if ($plan['making'] !== [] || $plan['no_date'] !== [] || ! $this->seen($plan, $moves, $pickups)) {
-                return ['saved' => false] + $plan;
+                return null;
             }
 
             $this->saveDays($days);
@@ -64,6 +64,9 @@ class ChangeCalendar
 
             return ['saved' => true] + $plan;
         });
+
+        // Refused: what saving would do now, with the other free days, looked for once the days are no longer held.
+        return $done ?? ['saved' => false] + $this->preview($notice, $days, $moves);
     }
 
     /** @return array{0: list<array<string, mixed>>, 1: array<string, array<string, mixed>>} each day with all its marks, and as it is now */

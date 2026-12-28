@@ -9,6 +9,8 @@ import './OwnerCalendar.css'
 
 /** The longest range, and the most days in one save (C-010). */
 const MAX_DAYS = 62
+/** Changes closer together than this are asked about once, when they stop: the server finishes every request it gets. */
+const QUIET_MS = 300
 const MAX_NOTICE = 60
 /** What − and + change: cakes and boxes by 5, single pieces by 25. */
 const stepOf = (category: CategoryKey) => (category === 'bucata' ? 25 : 5)
@@ -95,6 +97,7 @@ export default function OwnerCalendar() {
   const [tries, setTries] = useState(0)
   // The last question answered: not asked again, and after a refused save its answer is already here.
   const answered = useRef<string | null>(null)
+  const changedAt = useRef(0)
   // Changes when a save starts and when it ends.
   const saves = useRef(0)
   // A day was chosen on a small screen, where the panel is below the month.
@@ -195,10 +198,19 @@ export default function OwnerCalendar() {
       answered.current = asked
       setAnswer(next)
     }
-    previewCalendar(JSON.parse(asked), controller.signal)
-      .then((plan) => settle(() => ({ asked, about, plan, failed: false })))
-      .catch(() => settle((before) => ({ asked, about, plan: before?.about === about ? before.plan : null, failed: true })))
-    return () => controller.abort()
+    // The first change is asked about at once; the ones right after it, once they stop.
+    const now = Date.now()
+    const wait = now - changedAt.current < QUIET_MS ? QUIET_MS : 0
+    changedAt.current = now
+    const timer = setTimeout(() => {
+      previewCalendar(JSON.parse(asked), controller.signal)
+        .then((plan) => settle(() => ({ asked, about, plan, failed: false })))
+        .catch(() => settle((before) => ({ asked, about, plan: before?.about === about ? before.plan : null, failed: true })))
+    }, wait)
+    return () => {
+      clearTimeout(timer)
+      controller.abort()
+    }
   }, [asked, about, tries])
 
   function searchAgain() {

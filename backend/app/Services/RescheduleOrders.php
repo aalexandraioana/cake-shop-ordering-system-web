@@ -27,7 +27,7 @@ class RescheduleOrders
      * @param  list<array{date: string, busy: bool, closed: bool, no_delivery: bool, capacity?: array<string, int>}>  $days  as they would be
      * @param  array<string, array<string, mixed>>  $now  the same days as they are, from Feasibility::calendar
      * @param  array<int, string>  $chosen  the owner's own choice of a day, by order
-     * @param  bool  $held  called while saving, with the days held: the orders are held too
+     * @param  bool  $held  called while saving, with the days held: the orders are held too, and the other free days are not looked for
      * @return array{moves: list<array{order: Order, from: string, reason: string, date: string, options: list<string>}>, pickups: list<Order>, making: list<Order>, no_date: list<Order>, collect: list<array{orders: Collection<int, Order>, date: string, was: string, until: string}>}
      */
     public function plan(array $notice, array $days, array $now, array $chosen, bool $held = false): array
@@ -65,7 +65,7 @@ class RescheduleOrders
         ksort($reasons);
 
         $moving = $orders->only(array_keys($reasons));
-        $places = $moving->isEmpty() ? [] : $this->feasibility->places($moving, $notice, $days, $chosen);
+        $places = $moving->isEmpty() ? [] : $this->feasibility->places($moving, $notice, $days, $chosen, options: ! $held);
         [$without, $moves] = $moving->values()->partition(fn (Order $order) => $places[$order->id]['date'] === null);
 
         return [
