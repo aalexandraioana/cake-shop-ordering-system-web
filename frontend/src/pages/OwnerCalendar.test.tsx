@@ -352,6 +352,19 @@ describe('OwnerCalendar (DS-cake-owner-calendar)', () => {
     expect(puts(fetchMock)[0].days).toEqual([{ date: SAT, capacity: { cake: 15 } }])
   })
 
+  it('quick changes in a row ask the server once more when they stop, not once each', async () => {
+    const fetchMock = renderCalendar({ [PREVIEW]: plans({ moves: [moveOf(1214, { reason: 'capacity', fulfilment: 'pickup', zone: null })] }) })
+    await pick('sâmbătă, 13 februarie')
+    await step('Capacitate, torturi', 'Mai puțin')
+    await step('Capacitate, torturi', 'Mai puțin')
+    await step('Capacitate, torturi', 'Mai puțin')
+
+    await waitFor(() => expect(bodies(fetchMock)).toHaveLength(2))
+    expect(bodies(fetchMock)[1]).toEqual({ days: [{ date: SAT, capacity: { cake: 5 } }] })
+    expect(await within(effect()).findByRole('listitem')).toHaveTextContent('Nr. 1214 · Ridicare')
+    expect(bodies(fetchMock)).toHaveLength(2)
+  })
+
   it('a day already over its capacity shows its orders as soon as it is chosen, and they can be sent without another change', async () => {
     const over = { '2027-02-19': { used: [40], capacity: [25] } }
     const moves = Array.from({ length: 20 }, (_, i) => moveOf(1300 + i, { from: '2027-02-20', reason: 'capacity' }))

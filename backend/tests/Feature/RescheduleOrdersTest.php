@@ -15,6 +15,7 @@ use App\Models\RescheduleProposal;
 use App\Models\ShopSetting;
 use App\Models\User;
 use App\Services\Feasibility;
+use App\Services\RescheduleOrders;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -326,6 +327,32 @@ class RescheduleOrdersTest extends TestCase
         $this->assertSame([$shown->id, $new->id], $response->json('days.0.pickups'));
         $this->assertSame(2, ShopSetting::query()->sole()->notice_days);
         $this->assertNothingMoved($shown, $new);
+    }
+
+    public function test_a_refused_save_still_offers_every_free_day(): void
+    {
+        $shown = $this->order('2027-01-16', $this->delivery());
+        $close = [['date' => '2027-01-16', 'closed' => true]];
+        $moves = [['order' => $shown->id, 'date' => $this->proposed($this->preview($close))[$shown->id]]];
+        $new = $this->order('2027-01-16');
+
+        $response = $this->save($close, $moves)->assertConflict();
+
+        $this->assertEquals($this->preview($close)->json('moves'), $response->json('moves'));
+        $this->assertNotEmpty($response->json('moves.1.options'));
+        $this->assertNothingMoved($shown, $new);
+    }
+
+    public function test_while_the_days_are_held_the_other_free_days_are_not_looked_for(): void
+    {
+        $order = $this->order('2027-01-16', $this->delivery());
+        $days = [['date' => '2027-01-16', 'busy' => false, 'closed' => true, 'no_delivery' => false]];
+        $now = app(Feasibility::class)->calendar('2027-01-16', '2027-01-16');
+
+        $plan = app(RescheduleOrders::class)->plan([], $days, $now, [], held: true);
+
+        // Only the nearest day: the save compares it with the one the owner saw; the others are for the screen.
+        $this->assertSame([[$order->id, '2027-01-15', []]], array_map(fn (array $move) => [$move['order']->id, $move['date'], $move['options']], $plan['moves']));
     }
 
     public function test_an_order_cancelled_or_a_day_filled_meanwhile_stops_the_save_too(): void
