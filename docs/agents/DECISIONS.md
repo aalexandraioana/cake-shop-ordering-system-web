@@ -179,6 +179,7 @@
 - **Rejected:** SMS, WhatsApp (cost, provider accounts).
 - **Evidence:** Q-010; user decision 2026-12-07; production-day timing: user decision 2026-12-10; the change and cancel emails: user decision 2026-12-22 (plan 10); code: `backend/app/Mail/OrderEmail.php`, queued by `PlaceOrder`, `ChangeOrder`, `CancelOrder` (plan 10); the courier's emails, queued by `CourierRoute` (plan 16); the "ready for pickup" email: user decision 2026-12-23 (plan 14); the production and ready emails: backend/app/Console/Commands/AdvanceOrders.php; the proposal emails: user decision 2026-12-27 (plan 17), queued by backend/app/Services/RescheduleOrders.php, AcceptProposal.php and AdvanceOrders.php
 - **Source:** user (shop interview) · confidence high
+- **Confirmed:** 2026-12-28
 
 ## D-014 · The owner can do everything a confectioner can
 - **Status:** approved
@@ -248,6 +249,7 @@
 - **Rejected:** making an order whose proposal got no answer; the owner approving each order before it is confirmed.
 - **Evidence:** user decision 2026-12-10; D-008, D-013, D-017, Q-020; user decisions 2026-12-21 and 2026-12-23 (plan 14); backend/app/Console/Commands/AdvanceOrders.php; backend/app/Services/CancelOrder.php; backend/app/Services/AcceptProposal.php and backend/tests/Feature/AnswerProposalTest.php (plan 17); frontend/src/pages/MyOrders.tsx
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-28
 
 ## D-021 · Contact: the phone number is given with each order; sign-up asks name, email, password
 - **Status:** approved
@@ -287,6 +289,7 @@
 - **Rejected:** proposing only later days.
 - **Evidence:** user decisions 2026-12-10 and 2026-12-27 (plans 12 and 17); Q-020, Q-023; DS-cake-owner-calendar; backend/app/Services/RescheduleOrders.php, backend/app/Services/ChangeCalendar.php, backend/app/Services/Feasibility.php (`places`), backend/tests/Feature/RescheduleOrdersTest.php
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-28
 
 ## D-025 · The owner marks pickups from "Comenzi ridicate astăzi"
 - **Status:** approved

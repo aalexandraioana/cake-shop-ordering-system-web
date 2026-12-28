@@ -110,6 +110,7 @@
 - **Rules:** price, units, status, production day and owner are set by the server; the same fields in the input are ignored. The address is ignored for a pickup. Limits (technical, not the shop's): 20 items, 1000 boxes an item, 300 pieces an item (the day's limit for all pieces, D-009: 301 to 1000 get `piece_count`, more than 1000 `max`), message 100 characters (Q-027), notes 1000, address 255, recipient 120, a photo JPEG, PNG or WebP of 2 MB. Photos follow D-037: private, opened only by the staff through C-008.
 - **Evidence:** backend/routes/api.php, backend/app/Http/Controllers/OrderController.php, backend/app/Http/Controllers/MyOrdersController.php, backend/app/Services/PlaceOrder.php, backend/app/Services/ChangeOrder.php, backend/app/Services/CancelOrder.php, backend/app/Services/AcceptProposal.php, backend/tests/Feature/AnswerProposalTest.php, backend/tests/Feature/OrdersApiTest.php, backend/tests/Feature/MyOrdersApiTest.php, backend/tests/Feature/ChangeOrderApiTest.php, backend/tests/Feature/PiecesTest.php, backend/tests/Feature/ScheduledStatusesTest.php
 - **Source:** user (plan 9 approved 2026-12-16; who opens the photos with plan 13, the list, changing and cancelling with plan 11, single pieces with plan 20b, 2026-12-21; the proposals with plan 17, 2026-12-27) · confidence high
+- **Confirmed:** 2026-12-28
 
 ### C-008 · Production API — the board and the day's pickups
 - **Status:** approved
@@ -161,6 +162,7 @@
 - **Rules:** the server holds each changed day and the day before it while it checks and saves (PATTERN-003), and the production days of the moves. Which orders move, and where to, is the server's (D-024); an order takes its place on the proposed day at once. Answers with names and phones are `Cache-Control: private, no-store`.
 - **Evidence:** backend/app/Http/Controllers/OwnerCalendarController.php; backend/app/Services/ChangeCalendar.php; backend/app/Services/RescheduleOrders.php; backend/app/Services/Feasibility.php (`calendar`, `places`); backend/tests/Feature/OwnerCalendarApiTest.php, backend/tests/Feature/RescheduleOrdersTest.php; frontend/src/api.ts, frontend/src/pages/OwnerCalendar.tsx (plans 12 and 17)
 - **Source:** user (plan 12 approved 2026-12-27: the year ahead, 62 days, the notice's limits; plan 17 approved 2026-12-27: the proposals instead of the refusal) · confidence high
+- **Confirmed:** 2026-12-28
 
 ## Consumed
 
