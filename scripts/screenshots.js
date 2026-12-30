@@ -899,7 +899,54 @@ async function ownerCalendar(browser, theme) {
   while (shots.length) await Promise.all(shots.splice(0, 6).map((shot) => shot()))
 }
 
-const GROUPS = { login, signup, catalog, shell, products, checkout, production, myOrders, changing, courier, ownerCalendar }
+// DS-cake-reports: every state of the mock, with its made-up products and counts, in C-011's shape (PATTERN-007). Today is
+// Tuesday 9 February 2027 in the samples; the month shown is January, one step back.
+const reportCapacity = (used, cakes = 20) => CALENDAR_LIMITS.map(([category, base], k) => ({ category, used: used[k], capacity: k ? base : cakes }))
+const REPORT_CAKES = [0, 6, 0, 7, 9, 8, 11, 14, 17, 0, 6, 8, 10, 12, 16, 15, 0, 7, 9, 0, 11, 15, 20, 0, 5, 8, 9, 13, 18, 14, 0]
+const REPORT_LOAD = REPORT_CAKES.flatMap((c, i) => (c ? [{ date: `2027-01-${String(i + 1).padStart(2, '0')}`, capacity: reportCapacity([c, Math.min(50, c * 2 + 3), Math.floor(c / 2), c * 9]) }] : []))
+const reportProducts = (rows) => rows.map(([name, orders, weight_g, boxes = null, pieces = null], i) => ({ id: i + 1, name, orders, weight_g, boxes, pieces }))
+const REPORT = {
+  month: '2027-01', first_month: '2026-02', last_month: '2027-04', load: REPORT_LOAD, deliveries: { on_time: 46, late: 3, early: 1, failed: 2, unmarked: 0 },
+  products: reportProducts([
+    ['Tort de probă', 31, 68500], ['Alt tort de probă', 24, 51000], ['Prăjituri de probă', 19, null, 27], ['Bucată de probă', 12, null, null, 164],
+    ['Tarte de probă', 9, null, 11], ['Eclere de probă', 7, null, 8], ['Sărățele de probă', 4, null, 5], ['Altă bucată de probă', 1, null, null, 12],
+  ]),
+}
+// A full menu with a long name, a day over its lowered capacity and one with a raised capacity.
+const REPORT_MANY = {
+  ...REPORT,
+  products: reportProducts([['Tort de probă cu un nume mai lung, scris pe două rânduri', 31, 168500],
+    ...Array.from({ length: 20 }, (_, i) => (i % 3 ? [`Produs de probă ${i + 1}`, 28 - i, null, 40 - i] : [`Produs de probă ${i + 1}`, 28 - i, null, null, 1240 - i * 50]))]),
+  load: REPORT_LOAD.map((day, i) => (i === 7 ? { ...day, capacity: reportCapacity([18, 15, 3, 54], 15) } : i === 16 ? { ...day, capacity: reportCapacity([34, 50, 12, 300], 40) } : day)),
+}
+const NO_DELIVERIES = { on_time: 0, late: 0, early: 0, failed: 0, unmarked: 0 }
+async function reports(browser, theme) {
+  if (!passwords.owner) return
+  const owner = await sessionOf(browser, 'owner')
+  const loaded = (p) => p.getByRole('heading', { name: 'Comenzi pe produs' }).waitFor()
+  const state = (id, january, after = loaded) => shoot(browser, `DS-cake-reports${id}`, theme, async (p) => {
+    await p.clock.setFixedTime(new Date('2027-02-09T08:00:00Z'))
+    await p.route('**/api/reports', (r) => r.fulfill({ json: { ...REPORT, month: '2027-02' } }))
+    await p.route('**/api/reports?month=2027-01', january)
+    await p.goto(`${base}/rapoarte`)
+    await loaded(p)
+    await p.getByRole('button', { name: 'Luna anterioară' }).click()
+    await p.getByRole('heading', { name: 'ianuarie 2027' }).waitFor()
+    await after(p)
+    await p.mouse.move(0, 0)
+  }, owner)
+  const json = (over) => (r) => r.fulfill({ json: { ...REPORT, ...over } })
+  await Promise.all([
+    state('', json({})),
+    state('-many', json(REPORT_MANY)),
+    state('-no-deliveries', json({ deliveries: { ...NO_DELIVERIES, failed: 1, unmarked: 2 } })),
+    state('-empty', json({ products: [], load: [], deliveries: NO_DELIVERIES })),
+    state('-loading', () => {}, (p) => p.getByRole('status').waitFor()),
+    state('-load-error', (r) => r.fulfill({ status: 500, json: {} }), (p) => p.getByRole('alert').waitFor()),
+  ])
+}
+
+const GROUPS = { login, signup, catalog, shell, products, checkout, production, myOrders, changing, courier, ownerCalendar, reports }
 
 ;(async () => {
   const unknown = only.filter((name) => !GROUPS[name])

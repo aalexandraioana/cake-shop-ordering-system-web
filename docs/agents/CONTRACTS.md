@@ -18,6 +18,7 @@
 - C-008 · Production API — the board and the day's pickups · provided
 - C-009 · Courier API — today's route, starting it, delivered with a photo, a problem · provided
 - C-010 · Calendar API — the owner's month, what a change does to the orders, and one save for both · provided
+- C-011 · Reports API — the owner's three reports for a month · provided
 - C-006 · Nominatim — OpenStreetMap's address search · external
 
 ---
@@ -163,6 +164,20 @@
 - **Evidence:** backend/app/Http/Controllers/OwnerCalendarController.php; backend/app/Services/ChangeCalendar.php; backend/app/Services/RescheduleOrders.php; backend/app/Services/Feasibility.php (`calendar`, `places`); backend/tests/Feature/OwnerCalendarApiTest.php, backend/tests/Feature/RescheduleOrdersTest.php; frontend/src/api.ts, frontend/src/pages/OwnerCalendar.tsx (plans 12 and 17)
 - **Source:** user (plan 12 approved 2026-12-27: the year ahead, 62 days, the notice's limits; plan 17 approved 2026-12-27: the proposals instead of the refusal) · confidence high
 - **Confirmed:** 2026-12-28
+
+### C-011 · Reports API — the owner's three reports for a month
+- **Status:** approved
+- **Interface:** HTTP, cookie session (D-004), owner only: `GET /api/reports`
+- **Consumers:** the React SPA's reports at `/rapoarte` (`frontend/src/pages/Reports.tsx`)
+- **Shape:** `GET /api/reports?month=2027-01` → 200 `{month, first_month, last_month, products, load, deliveries}`. Without `month`, the current one.
+  - `products`: `[{id, name, orders, weight_g, boxes, pieces}]`, the orders delivered or picked up in the month, the product in the most orders first; one of the three quantities is a number, the others null. The same product twice in an order is one order; a hidden product is there too.
+  - `load`: `[{date, capacity: [{category, used, capacity}]}]`, the month's production days with something made on them, in order; `capacity` as on the production board (C-008), without the simulated orders.
+  - `deliveries`: `{on_time, late, early, failed, unmarked}`, the month's deliveries: made inside the window (its last minute included), after it, before it; not delivered (D-017), also when picked up later; and those of past days that the courier never marked. Today's and later ones not marked yet are in none.
+  - 422 `{errors: {month: ["invalid"]}}`: a month before `first_month` (12 months back) or after `last_month` (the one of the last day customers can order for, D-026). 401 | 403.
+- **Rules:** cancelled and simulated orders count in none of the three (D-027). Only totals: no customer, address or amount in lei.
+- **Evidence:** backend/app/Http/Controllers/ReportsController.php; backend/app/Services/Feasibility.php (`loadByDay`); backend/tests/Feature/ReportsApiTest.php (plan 18)
+- **Source:** user (plan 18 approved 2026-12-30) · confidence high
+- **Confirmed:** 2026-12-30
 
 ## Consumed
 

@@ -11,7 +11,7 @@
 - PATTERN-003 · Lock the production day's calendar_days row before changing its load or capacity · candidate
 - PATTERN-004 · Concurrency test with two child PHP processes held at a lock barrier · candidate
 - PATTERN-005 · Outside reference data is committed with its provenance and seeded idempotently from the file · candidate
-- PATTERN-006 · A screen enters the app through the route table, replacing its placeholder · candidate
+- PATTERN-006 · A screen enters the app through the route table · candidate
 - PATTERN-007 · Screenshots of screens without real data answer the API in the browser with labelled samples · candidate
 - PATTERN-008 · An email about a record is queued by the service after the commit, with only the record's id · candidate
 
@@ -77,16 +77,16 @@
 - **Confirmed:** 2026-12-16
 
 
-## PATTERN-006 · A screen enters the app through the route table, replacing its placeholder
+## PATTERN-006 · A screen enters the app through the route table
 - **Status:** candidate
 - **Date:** 2026-12-14
-- **Rule:** Every screen has one entry in `frontend/src/routes.ts` (its fixed Romanian path from D-035, the roles that may open it, its title key, whether it is in the nav). A plan that builds a screen swaps that route's `Placeholder` for the screen in `App.tsx`; it never adds a second path or a role check of its own.
+- **Rule:** Every screen has one entry in `frontend/src/routes.ts` (its fixed Romanian path from D-035, the roles that may open it, its title key, whether it is in the nav). A plan that builds a screen adds that entry and the screen for its path in `App.tsx` (`screensFor`); it never adds a second path or a role check of its own. The `Placeholder` page for screens to come goes with plan 18, the last one (D-035).
 - **How:** The roles in the table decide the nav, the start pages and the guard together: a guest is sent to `/autentificare` and returned after login, any other role to its own start page. The server still checks the role on every API call (C-002); the table only decides what the browser shows. A new path is a change to D-035.
 - **Example:** frontend/src/routes.ts, frontend/src/App.tsx (the `ROUTES.map` with `guard`)
 - **Why:** One table keeps the header links, the redirects and the email links in step; a screen built later cannot forget the guard or the nav.
 - **Evidence:** frontend/src/routes.ts, frontend/src/App.test.tsx
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-12-20
+- **Confirmed:** 2026-12-30
 
 ## PATTERN-007 · Screenshots of screens without real data answer the API in the browser with labelled samples
 - **Status:** candidate

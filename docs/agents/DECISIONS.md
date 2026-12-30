@@ -41,7 +41,7 @@
 - D-032 · A box is priced per 100 g of its weight
 - D-033 · Each delivery zone is the administrative unit, its largest part only; its boundary counts as inside
 - D-034 · What counts against capacity, and how dates are counted
-- D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
+- D-035 · Fixed Romanian paths; guests browse the catalog
 - D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 - D-037 · A reference photo stays in the browser until the order is sent, then is shrunk and kept private
 - D-038 · A product is hidden, never deleted; its category is fixed; a box needs a weight; a piece has a price per piece
@@ -234,12 +234,12 @@
 ## D-019 · Zones are the localities' boundaries; one courier route a day; the catalog is home; three reports
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Rule:** The delivery zones are the official boundaries of Sibiu, Șelimbăr and Cisnădie from OpenStreetMap, stored as coordinate lists (D-002); the owner does not draw them. There is one courier route per day. The customer's home is the catalog. The owner's reports are orders per product, load per production day, and deliveries on time (inside their window).
-- **Why:** The user (2026-12-10) accepted each recommendation. One person from the shop delivers (INTERVIEW.md Q28); the reports are the brief's three.
-- **Rejected:** zones drawn by the owner on a zones screen; several routes a day; a separate home page.
-- **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; no code yet
+- **Rule:** The delivery zones are the official boundaries of Sibiu, Șelimbăr and Cisnădie from OpenStreetMap, stored as coordinate lists (D-002); the owner does not draw them. There is one courier route per day. The customer's home is the catalog. The owner's reports are orders per product, load per production day, and deliveries on time (inside their window). Made precise 2026-12-30 (plan 18): they show one calendar month at a time, from 12 months back to the month of the last day customers can order for (D-026). Orders per product: the number of orders and the quantity (kg, boxes or pieces), by fulfilment date, without amounts in lei; a hidden product that was ordered is listed too. Load: by production date, against that day's capacity (D-009). On time: delivered inside the delivery window, both ends included, as a share of the deliveries made; one delivered before the window opens is not on time and is shown as "mai devreme", apart from "mai târziu"; failed deliveries (D-017), also when picked up later, and past ones never marked are shown beside the share, not in it. Cancelled and simulated orders (D-027) count in none of the three; orders waiting for the customer count on their proposed day, as for capacity (D-034).
+- **Why:** The user (2026-12-10) accepted each recommendation. One person from the shop delivers (INTERVIEW.md Q28); the reports are the brief's three. The user (2026-12-30) approved plan 18 with these answers.
+- **Rejected:** zones drawn by the owner on a zones screen; several routes a day; a separate home page; failed deliveries inside the on-time share; a delivery before the window counted as on time.
+- **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; user decision 2026-12-30 (plan 18); reports: backend/app/Http/Controllers/ReportsController.php, backend/tests/Feature/ReportsApiTest.php, frontend/src/pages/Reports.tsx (C-011)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-30
 
 ## D-020 · Order statuses; confirmation is automatic
 - **Status:** approved
@@ -318,7 +318,7 @@
 - **Rejected:** an estimate from the owner for the number of orders.
 - **Evidence:** user decision 2026-12-10; catalog-de-proiecte-web.md, P34 "Context real"; Q-021; no code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-30
 
 ## D-028 · Photos are deleted 30 days after the order is fulfilled
 - **Status:** approved
@@ -387,17 +387,17 @@
 - **Rejected:** none considered.
 - **Evidence:** user decision 2026-12-13; docs/PLAN.md plan 2; no capacity code yet
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-13
+- **Confirmed:** 2026-12-30
 
-## D-035 · Fixed Romanian paths; guests browse the catalog; screens to come show "în pregătire"
+## D-035 · Fixed Romanian paths; guests browse the catalog
 - **Status:** approved
 - **Date:** 2026-12-14
-- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5), /catalog/<id> (a product page, for guests and customers) and /comanda (the order being built, customers only; a guest is sent to log in), both added 2026-12-14 with plan 6, and /produse (the owner's menu and prices, owner only, in the nav as "Produse"), added 2026-12-16 with plan 7; emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). A screen not built yet is reachable from the menu and shows "în pregătire". A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
+- **Rule:** Screens have fixed Romanian paths, the same in both languages: /catalog, /comenzile-mele, /productie, /calendar, /rapoarte, /traseu, /autentificare, /cont-nou (sign-up, added 2026-12-14 with plan 5), /catalog/<id> (a product page, for guests and customers) and /comanda (the order being built, customers only; a guest is sent to log in), both added 2026-12-14 with plan 6, and /produse (the owner's menu and prices, owner only, in the nav as "Produse"), added 2026-12-16 with plan 7; emails link to them. A guest can browse the catalog without an account; login is asked for at checkout (D-018). Until plan 18, a screen not built yet was reachable from the menu and showed "în pregătire"; /rapoarte is the last one, so that page is removed with it (2026-12-30). A user on another role's page is sent to their own start page; after login, the user returns to the page they asked for when their role allows it.
 - **Why:** The user's answers 2026-12-14 to plan 4's questions 3, 4 and 5, and the plan's assumptions A2 and A3, confirmed the same day. Fixed paths keep links in old emails working whatever the language. "Produse" and not "Meniu" (the user, 2026-12-16): on phones the header button is already called "Meniu".
 - **Rejected:** paths per language; the login form as the first screen for a guest; links shown only once a screen is built.
-- **Evidence:** user decision 2026-12-14; docs/PLAN.md plans 4, 6 and 7; DS-cake-shell; frontend/src/routes.ts
+- **Evidence:** user decision 2026-12-14; docs/PLAN.md plans 4, 6, 7 and 18 (user decision 2026-12-30); DS-cake-shell; frontend/src/routes.ts
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-20
+- **Confirmed:** 2026-12-30
 
 ## D-036 · Password strength: 8 to 72 characters, lower and upper case, a digit and a symbol
 - **Status:** approved

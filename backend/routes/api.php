@@ -12,6 +12,7 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OwnerCalendarController;
 use App\Http\Controllers\PickupController;
 use App\Http\Controllers\ProductionController;
+use App\Http\Controllers\ReportsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
@@ -79,6 +80,9 @@ Route::middleware(['auth:sanctum', 'role:owner'])->prefix('calendar')->group(fun
     Route::put('/', [OwnerCalendarController::class, 'update']);
     Route::post('/preview', [OwnerCalendarController::class, 'preview']);
 });
+
+// The owner's reports of a month (D-019, C-011).
+Route::get('/reports', [ReportsController::class, 'index'])->middleware(['auth:sanctum', 'role:owner']);
 
 // Today's route, the courier's (C-009, plan 16); one route a day (D-019).
 Route::middleware(['auth:sanctum', 'role:courier'])->prefix('route')->group(function () {

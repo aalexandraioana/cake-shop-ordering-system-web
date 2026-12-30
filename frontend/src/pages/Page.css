@@ -2,7 +2,7 @@
 .wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--space-5); }
 @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
 
-/* a screen to come (D-035), and the 404 */
+/* the 404 */
 .page-hero { padding: var(--space-8) 0; text-align: center; display: grid; justify-items: center; gap: var(--space-4); }
 .page-hero .label { color: var(--color-text-muted); }
 .page-hero .script { font-size: 3rem; margin-bottom: calc(-1 * var(--space-3)); }
