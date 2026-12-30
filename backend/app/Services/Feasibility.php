@@ -78,9 +78,28 @@ class Feasibility
     public function usage(string $productionDate): array
     {
         $day = CarbonImmutable::parse($productionDate);
-        $context = $this->load($day, $day);
-        $date = $day->toDateString();
 
+        return $this->usageOn($day->toDateString(), $this->load($day, $day));
+    }
+
+    /**
+     * The same for each day from $from to $to with something made on it, as the owner's reports count it (C-011): without
+     * the simulated orders, which use the day's capacity all the same (D-027, D-034).
+     *
+     * @return array<string, array<string, array{used: int, capacity: int}>> by date, the earliest first
+     */
+    public function loadByDay(string $from, string $to): array
+    {
+        $context = $this->load(CarbonImmutable::parse($from), CarbonImmutable::parse($to), simulated: false);
+        $dates = array_keys($context['used']);
+        sort($dates);
+
+        return array_combine($dates, array_map(fn (string $date) => $this->usageOn($date, $context), $dates));
+    }
+
+    /** @return array<string, array{used: int, capacity: int}> */
+    private function usageOn(string $date, array $context): array
+    {
         $usage = [];
         foreach ($this->remainingOn($date, $context) as $key => $remaining) {
             $used = $context['used'][$date][$key] ?? 0;
@@ -385,8 +404,9 @@ class Feasibility
      * The settings, marked days, capacities, used units and deliveries from $from to $to, in six queries; with a street, the stops too.
      *
      * @param  int|list<int>|null  $except  orders that do not count
+     * @param  bool  $simulated  false: the used units leave the simulated orders out
      */
-    private function load(CarbonImmutable $from, CarbonImmutable $to, int|array|null $except = null, ?array $point = null): array
+    private function load(CarbonImmutable $from, CarbonImmutable $to, int|array|null $except = null, ?array $point = null, bool $simulated = true): array
     {
         $range = [$from->toDateString(), $to->toDateString()];
 
@@ -409,6 +429,7 @@ class Feasibility
             ->join('categories', 'categories.id', '=', 'products.category_id')
             ->where('orders.status', '<>', 'cancelled')
             ->when($except, fn ($orders) => $orders->whereNotIn('orders.id', (array) $except))
+            ->when(! $simulated, fn ($orders) => $orders->where('orders.is_simulation', false))
             ->whereBetween('orders.production_date', $range)
             ->groupBy('orders.production_date', 'categories.key')
             ->get(['orders.production_date', 'categories.key', DB::raw('sum(order_items.units) as used')]);
