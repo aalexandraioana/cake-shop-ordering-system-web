@@ -52,5 +52,6 @@
 @media (max-width: 599px) { .reports thead th { letter-spacing: 0.04em; } .reports .products td { font-size: var(--text-md); }
   .reports .days :is(th, td):not(:first-child) { padding-left: var(--space-2); } .reports .days thead th { text-transform: none; letter-spacing: 0; } .reports .days td { letter-spacing: 0; } .reports .days th:first-child { width: 18%; } }
 
-.reports .skeleton { display: grid; gap: var(--space-3); padding-bottom: var(--space-8); }
+/* a screen high: a shorter page would move the arrows from under the finger while another month loads */
+.reports .skeleton { display: grid; gap: var(--space-3); padding-bottom: var(--space-8); min-height: 100vh; align-content: start; }
 .reports .skeleton span { height: 44px; background: var(--color-surface); border-bottom: var(--rule) solid var(--color-hairline); }

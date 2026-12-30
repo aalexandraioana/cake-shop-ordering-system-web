@@ -139,7 +139,9 @@ function Products({ products }: { products: OwnerReports['products'] }) {
           <tbody>
             {products.map((product) => (
               <tr key={product.id}>
-                <th scope="row">{product.name}</th>
+                <th scope="row" lang="ro">
+                  {product.name}
+                </th>
                 <td>{product.orders}</td>
                 <td>{amount(product)}</td>
               </tr>
