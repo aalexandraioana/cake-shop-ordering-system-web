@@ -13,14 +13,14 @@ import Login from './pages/Login'
 import MyOrders from './pages/MyOrders'
 import NotFound from './pages/NotFound'
 import OwnerCalendar from './pages/OwnerCalendar'
-import Placeholder from './pages/Placeholder'
 import Production from './pages/Production'
 import Product from './pages/Product'
 import Products from './pages/Products'
+import Reports from './pages/Reports'
 import SignUp from './pages/SignUp'
-import { BASKET_PATH, CONFIRM_EMAIL_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, navFor, startPath, type AppRoute, type Viewer } from './routes'
+import { BASKET_PATH, CONFIRM_EMAIL_PATH, LOGIN_PATH, ROUTES, SIGNUP_PATH, allows, startPath, type AppRoute, type Viewer } from './routes'
 
-// The screens built so far; every other route shows its placeholder (PATTERN-006).
+// The screen of each route (PATTERN-006).
 const screensFor = (viewer: Viewer, user: User | null): Record<string, ReactNode> => ({
   '/catalog': <Catalog />,
   '/catalog/:id': <Product />,
@@ -29,6 +29,7 @@ const screensFor = (viewer: Viewer, user: User | null): Record<string, ReactNode
   '/comenzile-mele': <MyOrders />,
   '/produse': <Products />,
   '/calendar': <OwnerCalendar />,
+  '/rapoarte': <Reports />,
   '/productie': <Production owner={viewer === 'owner'} />,
   '/traseu': <Courier />,
 })
@@ -143,11 +144,7 @@ export default function App() {
       >
         <Route index element={<Navigate to={startPath(viewer)} replace />} />
         {ROUTES.map((route) => (
-          <Route
-            key={route.path}
-            path={route.path}
-            element={guard(route, screens[route.path] ?? <Placeholder title={route.title} hasMenu={navFor(viewer).length > 0} />)}
-          />
+          <Route key={route.path} path={route.path} element={guard(route, screens[route.path])} />
         ))}
         <Route path="*" element={<NotFound home={startPath(viewer)} />} />
       </Route>

@@ -43,7 +43,7 @@ function renderReports(routes: Parameters<typeof mockFetch>[0] = {}) {
 
 const section = (name: string) => screen.findByRole('region', { name })
 const rows = async (name: string) =>
-  within(await section(name)).getAllByRole('row').map((row) => within(row).getAllByRole(/^(columnheader|rowheader|cell)$/ as never).map((cell) => cell.textContent))
+  within(await section(name)).getAllByRole<HTMLTableRowElement>('row').map((row) => Array.from(row.cells, (cell) => cell.textContent))
 /** What is counted beside the share, by its name. */
 const counts = async () => {
   const list = await section('Livrări la timp')
@@ -140,7 +140,7 @@ describe('Reports (DS-cake-reports)', () => {
   })
 
   it('never shows the answer for a month that was left', async () => {
-    let answerMarch = (_: Response) => {}
+    let answerMarch: (response: Response) => void = () => {}
     renderReports({
       'GET /api/reports?month=2027-03': () => new Promise<Response>((resolve) => (answerMarch = resolve)),
       'GET /api/reports?month=2027-04': loads('2027-04', { products: [{ id: 1, name: 'Tort de aprilie', orders: 2, ...quantity({ weight_g: 4000 }) }] }),

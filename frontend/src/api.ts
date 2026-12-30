@@ -654,6 +654,25 @@ export async function ownerCalendar(month: string | null): Promise<OwnerCalendar
   return (await (await request(`/api/calendar${month ? `?month=${month}` : ''}`)).json()) as OwnerCalendar
 }
 
+/** The owner's reports of a month (C-011): totals only, without cancelled and simulated orders. */
+export interface OwnerReports {
+  month: string
+  /** How far the months go. */
+  first_month: string
+  last_month: string
+  /** By the day of delivery or pickup, the product in the most orders first; one of the three quantities is a number. */
+  products: { id: number; name: string; orders: number; weight_g: number | null; boxes: number | null; pieces: number | null }[]
+  /** The production days with something made on them, each with its limits as on the production board. */
+  load: { date: string; capacity: { category: CategoryKey; used: number; capacity: number }[] }[]
+  /** Made in the window, after it, before it; not delivered; of past days and never marked by the courier. */
+  deliveries: { on_time: number; late: number; early: number; failed: number; unmarked: number }
+}
+
+/** A month such as "2027-02"; without one, the current month. */
+export async function ownerReports(month: string | null): Promise<OwnerReports> {
+  return (await (await request(`/api/reports${month ? `?month=${month}` : ''}`)).json()) as OwnerReports
+}
+
 export type ChangedDay = Partial<DayMarks> & { date: string; capacity?: Partial<Record<CategoryKey, number>> }
 
 /** What is left out stays as it is; a day sent without a change only has to fit its capacity. */

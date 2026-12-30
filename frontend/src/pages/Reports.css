@@ -1,0 +1,56 @@
+/* DS-cake-reports, copied from docs/design/mocks/DS-cake-reports.html (PATTERN-001). Tokens only. */
+.reports .wrap { max-width: 1280px; }
+.reports .hero { padding: var(--space-7) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
+.reports .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); }
+.reports .hero .kicker { color: var(--color-text-muted); }
+.reports .hero h1 { font-size: var(--text-2xl); --d: 0.3s; }
+@media (min-width: 600px) { .reports .hero .script { font-size: 3.25rem; } .reports .hero h1 { font-size: 3.25rem; } }
+.reports .hero p { --d: 0.8s; max-width: 60ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+.reports .month-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); margin-bottom: var(--space-6); }
+.reports .month-head h2 { font-size: var(--text-xl); }
+.reports .icon-btn { min-width: var(--hit-target); min-height: var(--hit-target); border: 0; background: none; color: var(--color-gold-strong); font: var(--text-lg) var(--font-display); cursor: pointer; }
+.reports .icon-btn:disabled { color: var(--color-hairline); cursor: not-allowed; }
+.reports .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); padding: var(--space-3) 0; }
+.reports .alert.load { align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-8); }
+.reports .alert.load button { border: 0; background: none; cursor: pointer; }
+
+/* three reports: products and deliveries on the left, the days on the right; one under the other below 1100 px */
+.reports .layout { display: grid; gap: var(--space-7); padding-bottom: var(--space-8); align-items: start; }
+.reports .side { display: grid; gap: var(--space-7); }
+@media (min-width: 1100px) { .reports .layout { grid-template-columns: 1fr 1fr; gap: var(--space-8); } }
+.reports .report { display: grid; gap: var(--space-3); }
+.reports .report h3 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+.reports .report .hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+.reports .report .none { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); padding: var(--space-3) var(--space-4); border: var(--rule) dashed var(--color-gold); }
+
+.reports table { width: 100%; border-collapse: collapse; }
+.reports th, .reports td { padding: var(--space-3) 0 var(--space-3) var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); text-align: right; vertical-align: baseline; font-variant-numeric: lining-nums tabular-nums; }
+.reports th:first-child, .reports td:first-child { padding-left: 0; text-align: left; }
+.reports thead th { color: var(--color-text-muted); vertical-align: bottom; }
+.reports tbody th { font: var(--text-md) var(--font-body); overflow-wrap: anywhere; }
+.reports .products td { font: italic var(--text-lg) var(--font-display); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+
+/* on time: one number, then what is behind it */
+.reports .share { font: 500 var(--text-3xl) / 1 var(--font-display); font-variant-numeric: lining-nums; }
+.reports .share-of { font: italic var(--text-lg) var(--font-display); font-variant-numeric: lining-nums; }
+.reports .counts { margin: 0; }
+.reports .counts div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: var(--rule) solid var(--color-hairline); }
+.reports .counts dd { margin: 0; font: italic var(--text-lg) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+
+/* load: number first, the bar only repeats it (as on the production board) */
+.reports .days { table-layout: fixed; }
+.reports .days th:first-child { width: 22%; }
+.reports .days thead th { letter-spacing: 0.08em; }
+.reports .days tbody th { font: italic var(--text-md) var(--font-display); font-variant-numeric: lining-nums; white-space: nowrap; }
+.reports .days td { font: 500 var(--text-xs) var(--font-label); letter-spacing: 0.04em; white-space: nowrap; }
+.reports .days .full { color: var(--color-gold-strong); font-weight: 600; }
+.reports .days .over { color: var(--color-error); font-weight: 600; }
+.reports .days .meter { display: block; height: 3px; margin-top: var(--space-2); background: var(--color-hairline); }
+.reports .days .meter span { display: block; height: 100%; background: var(--color-gold-strong); }
+/* on a phone the names keep their room, and the four limits fit in small letters */
+@media (max-width: 599px) { .reports thead th { letter-spacing: 0.04em; } .reports .products td { font-size: var(--text-md); }
+  .reports .days :is(th, td):not(:first-child) { padding-left: var(--space-2); } .reports .days thead th { text-transform: none; letter-spacing: 0; } .reports .days td { letter-spacing: 0; } .reports .days th:first-child { width: 18%; } }
+
+.reports .skeleton { display: grid; gap: var(--space-3); padding-bottom: var(--space-8); }
+.reports .skeleton span { height: 44px; background: var(--color-surface); border-bottom: var(--rule) solid var(--color-hairline); }
