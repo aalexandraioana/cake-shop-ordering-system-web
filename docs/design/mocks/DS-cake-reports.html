@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DS-cake-reports · Rapoartele proprietarei (mock)</title>
+<!-- Mock only: fonts from Google for preview. The app self-hosts them (CSP allows only its own domain). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@500;600&display=swap">
+<link rel="stylesheet" href="mock.css">
+<style>
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--space-5); }
+  @media (min-width: 900px) { .wrap { padding: 0 var(--space-7); } }
+
+  /* header: DS-cake-shell, with the owner's fourth link, "Produse"; four links need 1100 px, below that the menu button */
+  header { border-bottom: var(--rule) solid var(--color-hairline); }
+  .bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; min-height: 88px; }
+  .bar nav, .bar .account { display: none; }
+  .bar nav { gap: var(--space-6); }
+  .bar nav a { text-decoration: none; padding: var(--space-3) 0; color: var(--color-text-muted); }
+  .bar nav a[aria-current="page"] { color: var(--color-text); border-bottom: var(--rule) solid var(--color-gold-strong); }
+  .bar .logo { justify-self: center; }
+  .bar .logo img { height: 52px; }
+  .bar .right { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-5); }
+  .bar .account { color: var(--color-text-muted); }
+  .menu-btn { min-height: var(--hit-target); padding: 0; border: 0; background: none; color: var(--color-text); cursor: pointer; }
+  @media (max-width: 1199px) { .bar nav { gap: var(--space-5); } }
+  @media (min-width: 1100px) { .bar { grid-template-columns: 1fr auto 1fr; } .bar nav, .bar .account { display: flex; } .menu-btn { display: none; } .bar .logo img { height: 64px; } }
+
+  .hero { padding: var(--space-7) 0 var(--space-5); text-align: center; display: grid; justify-items: center; gap: var(--space-3); }
+  .hero .script { font-size: 2.75rem; margin-bottom: var(--space-2); }
+  .hero h1 { font-size: var(--text-2xl); }
+  @media (min-width: 600px) { .hero .script { font-size: 3.25rem; } .hero h1 { font-size: 3.25rem; } }
+  .hero p { max-width: 60ch; color: var(--color-text-muted); font-size: var(--text-lg); }
+
+  .month-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); margin-bottom: var(--space-6); }
+  .month-head h2 { font-size: var(--text-xl); }
+  .icon-btn { min-width: var(--hit-target); min-height: var(--hit-target); border: 0; background: none; color: var(--color-gold-strong); font: var(--text-lg) var(--font-display); cursor: pointer; }
+  .icon-btn:disabled { color: var(--color-hairline); cursor: not-allowed; }
+  .state { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); padding: var(--space-3) 0; }
+  .alert.load { align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-8); }
+  .alert.load button { border: 0; background: none; cursor: pointer; }
+
+  /* three reports: products and deliveries on the left, the days on the right; one under the other below 1100 px */
+  .layout { display: grid; gap: var(--space-7); padding-bottom: var(--space-8); align-items: start; }
+  .side { display: grid; gap: var(--space-7); }
+  @media (min-width: 1100px) { .layout { grid-template-columns: 1fr 1fr; gap: var(--space-8); } }
+  .report { display: grid; gap: var(--space-3); }
+  .report h3 { font: 600 var(--text-sm) var(--font-label); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
+  .report .hint { color: var(--color-text-muted); font: italic var(--text-md) var(--font-display); }
+  .report .none { color: var(--color-text-muted); font: italic var(--text-lg) var(--font-display); padding: var(--space-3) var(--space-4); border: var(--rule) dashed var(--color-gold); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: var(--space-3) 0 var(--space-3) var(--space-3); border-bottom: var(--rule) solid var(--color-hairline); text-align: right; vertical-align: baseline; font-variant-numeric: lining-nums tabular-nums; }
+  th:first-child, td:first-child { padding-left: 0; text-align: left; }
+  thead th { color: var(--color-text-muted); vertical-align: bottom; }
+  tbody th { font: var(--text-md) var(--font-body); overflow-wrap: anywhere; }
+  .products td { font: italic var(--text-lg) var(--font-display); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+
+  /* on time: one number, then what is behind it */
+  .share { font: 500 var(--text-3xl) / 1 var(--font-display); font-variant-numeric: lining-nums; }
+  .share-of { font: italic var(--text-lg) var(--font-display); font-variant-numeric: lining-nums; }
+  .counts { margin: 0; }
+  .counts div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); padding: var(--space-3) 0; border-bottom: var(--rule) solid var(--color-hairline); }
+  .counts dd { margin: 0; font: italic var(--text-lg) var(--font-display); font-variant-numeric: lining-nums tabular-nums; }
+
+  /* load: number first, the bar only repeats it (as on the production board) */
+  .days { table-layout: fixed; }
+  .days th:first-child { width: 22%; }
+  .days thead th { letter-spacing: 0.08em; }
+  .days tbody th { font: italic var(--text-md) var(--font-display); font-variant-numeric: lining-nums; white-space: nowrap; }
+  .days td { font: 500 var(--text-xs) var(--font-label); letter-spacing: 0.04em; white-space: nowrap; }
+  .days .full { color: var(--color-gold-strong); font-weight: 600; }
+  .days .over { color: var(--color-error); font-weight: 600; }
+  .days .meter { display: block; height: 3px; margin-top: var(--space-2); background: var(--color-hairline); }
+  .days .meter span { display: block; height: 100%; background: var(--color-gold-strong); }
+  /* on a phone the names keep their room, and the four limits fit in small letters */
+  @media (max-width: 599px) { thead th { letter-spacing: 0.04em; } .products td { font-size: var(--text-md); }
+    .days :is(th, td):not(:first-child) { padding-left: var(--space-2); } .days thead th { text-transform: none; letter-spacing: 0; } .days td { letter-spacing: 0; } .days th:first-child { width: 18%; } }
+
+  .skeleton { display: grid; gap: var(--space-3); padding-bottom: var(--space-8); }
+  .skeleton span { height: 44px; background: var(--color-surface); border-bottom: var(--rule) solid var(--color-hairline); }
+  footer { border-top: var(--rule) solid var(--color-hairline); padding: var(--space-6) 0; text-align: center; color: var(--color-text-muted); }
+  footer .diamond { margin-bottom: var(--space-3); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <nav class="label" aria-label="Principal">
+      <a href="DS-cake-production.html">Producție</a>
+      <a href="DS-cake-products.html">Produse</a>
+      <a href="DS-cake-owner-calendar.html">Calendar</a>
+      <a href="#" aria-current="page">Rapoarte</a>
+    </nav>
+    <button class="menu-btn label" type="button">☰ Meniu</button>
+    <a class="logo" href="#" aria-label="Cofetăria Doi Frați, la început"><img class="on-light" src="../../../frontend/src/assets/logo-light.png" alt="" width="400" height="238"><img class="on-dark" src="../../../frontend/src/assets/logo-dark.png" alt="" width="400" height="238"></a>
+    <div class="right">
+      <span class="account label">Contul meu</span>
+      <div class="lang" role="group" aria-label="Limba">
+        <button type="button" aria-pressed="true" aria-label="Română">RO</button><span class="sep" aria-hidden="true">·</span><button type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- From the ledger: three reports, one calendar month at a time, from 12 months back to the month of the last day customers can order for (D-019,
+     made precise by plan 18, approved 2026-12-30). Orders per product by delivery or pickup day; load by production day, the day before (D-009), against
+     that day's capacity; on time = delivered inside the window, out of the deliveries made. Cancelled and simulated orders never count (D-027).
+     "Today" is Tuesday 9 February 2027; the month shown is January.
+     EXAMPLE DATA: products, counts and days are placeholders, not real orders (Q-018). -->
+<main class="wrap">
+  <section class="hero">
+    <span class="label rise" style="color: var(--color-text-muted)">Proprietar</span>
+    <span class="script write" aria-hidden="true">luna în cifre</span>
+    <h1 class="caps rise" style="--d: .3s">Rapoarte</h1>
+    <div class="diamond grow" aria-hidden="true">◆</div>
+    <p class="italic rise" style="--d: .8s">Ce s-a comandat, cât de plină a fost producția și câte livrări au ajuns la timp. Comenzile anulate nu se numără.</p>
+  </section>
+
+  <div class="month-head">
+    <button class="icon-btn" type="button" aria-label="Luna trecută">‹</button>
+    <h2 class="caps" aria-live="polite">Ianuarie 2027</h2>
+    <button class="icon-btn" type="button" aria-label="Luna viitoare">›</button>
+  </div>
+
+  <p class="state" role="status" id="loading" hidden>Se încarcă…</p>
+  <div class="skeleton" aria-hidden="true" id="skeleton" hidden><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="alert load" role="alert" id="load-error" hidden><span>Nu am putut încărca rapoartele.</span><button class="arrow-link" type="button">Încearcă din nou</button></div>
+
+  <div class="layout" id="reports">
+    <div class="side">
+      <section class="report" aria-labelledby="products-title">
+        <h3 id="products-title">Comenzi pe produs</h3>
+        <p class="hint">După ziua livrării sau a ridicării.</p>
+        <table class="products" id="products">
+          <thead><tr class="label"><th scope="col">Produs</th><th scope="col">Comenzi</th><th scope="col">Cantitate</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="none" id="products-none" hidden>Nicio comandă pentru această lună.</p>
+      </section>
+
+      <section class="report" aria-labelledby="deliveries-title">
+        <h3 id="deliveries-title">Livrări la timp</h3>
+        <div id="deliveries">
+          <p class="share" id="share"></p>
+          <p class="share-of" id="share-of"></p>
+        </div>
+        <p class="none" id="deliveries-none" hidden>Nicio livrare făcută în această lună.</p>
+        <dl class="counts" id="counts"></dl>
+      </section>
+    </div>
+
+    <section class="report" aria-labelledby="days-title">
+      <h3 id="days-title">Încărcare pe zi</h3>
+      <p class="hint">Comandat / capacitate, în ziua producției: cu o zi înainte de livrare sau ridicare.</p>
+      <table class="days" id="days">
+        <thead><tr class="label"><th scope="col">Zi</th><th scope="col">Torturi</th><th scope="col">Platouri și cutii</th><th scope="col">Sărățele</th><th scope="col">La bucată</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint" id="days-hint">Zilele fără nimic de produs nu apar.</p>
+      <p class="none" id="days-none" hidden>Nimic de produs în această lună.</p>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="diamond" aria-hidden="true">◆</div>
+  <p class="label">Comenzi cofetărie</p>
+</footer>
+
+<div class="mock-bar"><button type="button" id="theme">Light / Dark</button></div>
+<script>
+  // Mock only. ?theme=dark; ?state=: many (every product of a full menu, a long name, a day over its capacity) · no-deliveries (none made: one failed, two never marked) ·
+  // empty · loading · load-error.
+  const q = new URLSearchParams(location.search), root = document.documentElement, state = q.get('state'), $ = id => document.getElementById(id);
+  if (q.get('theme') === 'dark') root.dataset.theme = 'dark';
+  $('theme').onclick = () => root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+
+  const many = n => n % 100 >= 1 && n % 100 <= 19 ? '' : 'de ';
+  const kg = n => `${n.toLocaleString('ro-RO', { minimumFractionDigits: 1 })} kg`, boxes = n => n === 1 ? '1 cutie' : `${n} ${many(n)}cutii`, pieces = n => `${n} ${many(n)}bucăți`;
+  let products = [['Tort de probă', 31, kg(68.5)], ['Alt tort de probă', 24, kg(51)], ['Prăjituri de probă', 19, boxes(27)], ['Bucată de probă', 12, pieces(164)], ['Tarte de probă', 9, boxes(11)], ['Eclere de probă', 7, boxes(8)], ['Sărățele de probă', 4, boxes(5)], ['Altă bucată de probă', 1, pieces(12)]];
+  if (state === 'many') products = [['Tort de probă cu un nume mai lung, scris pe două rânduri', 31, kg(168.5)], ...Array.from({ length: 20 }, (_, i) => [`Produs de probă ${i + 1}`, 28 - i, i % 3 ? boxes(40 - i) : pieces(1240 - i * 50)])];
+
+  // January 2027 starts on a Friday; nothing is made on Sundays (D-011), and the 1st is a closed day.
+  const LIMITS = [20, 50, 50, 300], short = ['dum.', 'lun.', 'mar.', 'mie.', 'joi', 'vin.', 'sâm.'];
+  const cakes = [0, 6, 0, 7, 9, 8, 11, 14, 17, 0, 6, 8, 10, 12, 16, 15, 0, 7, 9, 0, 11, 15, 20, 0, 5, 8, 9, 13, 18, 14, 0];
+  const days = cakes.map((c, i) => ({ name: `${short[(5 + i) % 7]} ${i + 1}`, used: [c, Math.min(50, c * 2 + 3), Math.floor(c / 2), c * 9], cap: [...LIMITS] })).filter(d => d.used[0]);
+  if (state === 'many') { const d = days[7]; d.used[0] = 18; d.cap[0] = 15; const r = days[16]; r.used = [34, 50, 12, 300]; r.cap = [40, 50, 50, 300]; }
+
+  $('products').tBodies[0].innerHTML = products.map(([name, orders, amount]) => `<tr><th scope="row">${name}</th><td>${orders}</td><td>${amount}</td></tr>`).join('');
+  $('days').tBodies[0].innerHTML = days.map(d => `<tr><th scope="row">${d.name}</th>${d.used.map((u, i) => { const c = d.cap[i];
+    return `<td${u > c ? ' class="over"' : u === c ? ' class="full"' : ''}>${u} / ${c}<span class="meter" aria-hidden="true"><span style="width:${Math.min(100, 100 * u / c)}%"></span></span></td>`; }).join('')}</tr>`).join('');
+
+  // in the window, later, earlier, failed, never marked
+  const counts = state === 'empty' ? null : state === 'no-deliveries' ? [0, 0, 0, 1, 2] : [46, 3, 1, 2, 0], made = counts ? counts[0] + counts[1] + counts[2] : 0;
+  if (made) { $('share').textContent = `${Math.floor(100 * counts[0] / made)}%`; $('share-of').textContent = `${counts[0]} din ${made} ${many(made)}livrări făcute au ajuns în interval`; }
+  $('deliveries').hidden = !made; $('deliveries-none').hidden = !!made;
+  if (counts) $('counts').innerHTML = ['Mai târziu', 'Mai devreme', 'Nelivrate', 'Nemarcate de curier'].map((name, i) => `<div><dt class="label">${name}</dt><dd>${counts[i + 1]}</dd></div>`).join('');
+
+  if (state === 'empty') { ['products', 'days', 'days-hint', 'counts'].forEach(id => $(id).hidden = true); ['products-none', 'days-none'].forEach(id => $(id).hidden = false); }
+  if (state === 'loading' || state === 'load-error') { $(state).hidden = $('skeleton').hidden = $('reports').hidden = true; $(state).hidden = false; $('skeleton').hidden = state !== 'loading'; }
+</script>
+</body>
+</html>
