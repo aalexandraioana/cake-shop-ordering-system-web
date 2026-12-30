@@ -2,7 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import App from './App'
-import Placeholder from './pages/Placeholder'
 import { en } from './i18n/en'
 import { ro } from './i18n/ro'
 import { catalogBody, confectioner, courier, customer, json, mockFetch, owner, renderAt, sampleDays } from './test/helpers'
@@ -157,13 +156,23 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: en['account.label'] })).toBeInTheDocument()
   })
 
-  it('does not point the courier, who has no menu, to the menu', async () => {
-    // The courier's own page is built (plan 16), so the placeholder is rendered by itself.
-    renderAt('/traseu', <Placeholder title="nav.route" hasMenu={false} />)
+  it('opens the reports for the owner from the menu (PATTERN-006)', async () => {
+    mockFetch({
+      'GET /api/me': () => json(200, owner),
+      'GET /api/reports': () => json(200, {
+        month: '2027-02', first_month: '2026-02', last_month: '2027-04', products: [], load: [],
+        deliveries: { on_time: 0, late: 0, early: 0, failed: 0, unmarked: 0 },
+      }),
+    })
+    renderAt('/productie', <App />)
+    const user = userEvent.setup()
 
-    await screen.findByRole('heading', { level: 1, name: ro['nav.route'] })
-    expect(screen.getByText(ro['placeholder.text_no_menu'])).toBeInTheDocument()
-    expect(screen.queryByText(ro['placeholder.text'])).not.toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1, name: ro['nav.production'] })
+    await user.click(within(nav()).getByRole('link', { name: ro['nav.reports'] }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: ro['nav.reports'] })).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Comenzi pe produs' })).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/rapoarte')
   })
 
   it('goes from the login page to sign-up and back', async () => {
