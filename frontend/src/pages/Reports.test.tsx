@@ -178,6 +178,7 @@ describe('Reports (DS-cake-reports)', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Reports' })).toBeInTheDocument()
     expect((await rows('Orders per product')).slice(0, 2)).toEqual([['Product', 'Orders', 'Quantity'], ['Tort de probă', '31', '68.5 kg']])
+    expect(screen.getByRole('rowheader', { name: 'Tort de probă' })).toHaveAttribute('lang', 'ro')
     expect(screen.getByText('46 of 50 deliveries made arrived in the window')).toBeInTheDocument()
     expect(await section('Load per day')).toBeInTheDocument()
   })
