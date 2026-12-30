@@ -239,6 +239,7 @@
 - **Rejected:** zones drawn by the owner on a zones screen; several routes a day; a separate home page; failed deliveries inside the on-time share; a delivery before the window counted as on time.
 - **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; user decision 2026-12-30 (plan 18); reports: backend/app/Http/Controllers/ReportsController.php, backend/tests/Feature/ReportsApiTest.php, frontend/src/pages/Reports.tsx (C-011)
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-30
 
 ## D-020 · Order statuses; confirmation is automatic
 - **Status:** approved

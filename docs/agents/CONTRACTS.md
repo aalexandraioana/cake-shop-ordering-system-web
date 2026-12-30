@@ -177,6 +177,7 @@
 - **Rules:** cancelled and simulated orders count in none of the three (D-027). Only totals: no customer, address or amount in lei.
 - **Evidence:** backend/app/Http/Controllers/ReportsController.php; backend/app/Services/Feasibility.php (`loadByDay`); backend/tests/Feature/ReportsApiTest.php (plan 18)
 - **Source:** user (plan 18 approved 2026-12-30) · confidence high
+- **Confirmed:** 2026-12-30
 
 ## Consumed
 
