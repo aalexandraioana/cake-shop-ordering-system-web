@@ -53,7 +53,9 @@ describe('App', () => {
     renderAt('/', <App />)
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: ro['account.label'] }))
+    // The start page first: the redirect to it closes a menu opened before it.
+    await screen.findByRole('heading', { level: 1, name: ro['nav.production'] })
+    await user.click(screen.getByRole('button', { name: ro['account.label'] }))
     await user.click(screen.getByRole('button', { name: ro['account.logout'] }))
 
     expect(await screen.findByRole('heading', { name: ro['login.title'] })).toBeInTheDocument()
