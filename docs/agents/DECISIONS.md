@@ -237,9 +237,8 @@
 - **Rule:** The delivery zones are the official boundaries of Sibiu, Șelimbăr and Cisnădie from OpenStreetMap, stored as coordinate lists (D-002); the owner does not draw them. There is one courier route per day. The customer's home is the catalog. The owner's reports are orders per product, load per production day, and deliveries on time (inside their window). Made precise 2026-12-30 (plan 18): they show one calendar month at a time, from 12 months back to the month of the last day customers can order for (D-026). Orders per product: the number of orders and the quantity (kg, boxes or pieces), by fulfilment date, without amounts in lei; a hidden product that was ordered is listed too. Load: by production date, against that day's capacity (D-009). On time: delivered inside the delivery window, both ends included, as a share of the deliveries made; one delivered before the window opens is not on time and is shown as "mai devreme", apart from "mai târziu"; failed deliveries (D-017), also when picked up later, and past ones never marked are shown beside the share, not in it. Cancelled and simulated orders (D-027) count in none of the three; orders waiting for the customer count on their proposed day, as for capacity (D-034).
 - **Why:** The user (2026-12-10) accepted each recommendation. One person from the shop delivers (INTERVIEW.md Q28); the reports are the brief's three. The user (2026-12-30) approved plan 18 with these answers.
 - **Rejected:** zones drawn by the owner on a zones screen; several routes a day; a separate home page; failed deliveries inside the on-time share; a delivery before the window counted as on time.
-- **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; user decision 2026-12-30 (plan 18); reports: no code yet
+- **Evidence:** user decision 2026-12-10; D-002, D-007, D-011, Q-016; user decision 2026-12-30 (plan 18); reports: backend/app/Http/Controllers/ReportsController.php, backend/tests/Feature/ReportsApiTest.php, frontend/src/pages/Reports.tsx (C-011)
 - **Source:** user · confidence high
-- **Confirmed:** 2026-12-30
 
 ## D-020 · Order statuses; confirmation is automatic
 - **Status:** approved
